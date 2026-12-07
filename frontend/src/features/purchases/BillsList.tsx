@@ -391,7 +391,7 @@ export const BillsList: React.FC = () => {
         activeViewId={activeView}
         onViewChange={(vId) => setActiveView(vId)}
         newAction={{
-          label: '+ New',
+          label: 'New',
           onClick: () => navigate('/bills/new'),
           splitItems: [
             { label: 'New Bill', onClick: () => navigate('/bills/new') },

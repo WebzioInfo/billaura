@@ -388,12 +388,15 @@ export const ExpensesDashboard: React.FC = () => {
 
   // Filter expenses based on search, current view, and date
   const filteredExpenses = expenses.filter((e: any) => {
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      (e.expenseNo || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (e.category?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (e.vendor?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (e.reference || e.billNumber || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      formatDate(e.date).toLowerCase().includes(searchQuery.toLowerCase());
+      (e.expenseNo || '').toLowerCase().includes(q) ||
+      (e.category?.name || '').toLowerCase().includes(q) ||
+      (e.vendor?.name || '').toLowerCase().includes(q) ||
+      (e.reference || e.billNumber || '').toLowerCase().includes(q) ||
+      (e.notes || e.description || '').toLowerCase().includes(q) ||
+      (e.customerName || '').toLowerCase().includes(q) ||
+      formatDate(e.date).toLowerCase().includes(q);
 
     if (!matchesSearch) return false;
 
@@ -591,6 +594,21 @@ export const ExpensesDashboard: React.FC = () => {
           {exp.category?.name || 'General Expense'}
         </button>
       ),
+    },
+    {
+      key: 'notes',
+      label: 'NOTES',
+      render: (exp) => {
+        const noteText = exp.notes || exp.description;
+        return (
+          <span
+            className="text-[13px] text-[#6B7280] block max-w-[220px] truncate"
+            title={noteText || undefined}
+          >
+            {noteText || '—'}
+          </span>
+        );
+      },
     },
     {
       key: 'reference',

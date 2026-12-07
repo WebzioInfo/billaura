@@ -280,7 +280,7 @@ export const BankingDashboard: React.FC = () => {
         activeViewId="Active Accounts"
         onViewChange={() => {}}
         newAction={{
-          label: '+ Add Bank/Cash Account',
+          label: 'Add Bank/Cash Account',
           onClick: () => setIsAddModalOpen(true),
         }}
         moreActions={[
@@ -366,7 +366,7 @@ export const BankingDashboard: React.FC = () => {
             <div className="w-7 h-7 rounded-full bg-blue-50 text-[#408DFB] flex items-center justify-center">
               <Plus className="w-4 h-4" />
             </div>
-            <span className="font-medium text-[#408DFB]">+ New Account</span>
+            <span className="font-medium text-[#408DFB]">New Account</span>
           </button>
         </div>
       </div>

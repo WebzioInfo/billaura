@@ -965,7 +965,7 @@ export const ChartOfAccounts: React.FC = () => {
         onSearchChange={setSearchQuery}
         searchPlaceholder="Search accounts by name, code, type..."
         newAction={{
-          label: '+ New Account',
+          label: 'New Account',
           onClick: () => handleOpenCreate(),
         }}
         moreActions={[

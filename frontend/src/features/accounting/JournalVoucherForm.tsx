@@ -407,7 +407,7 @@ const FloatingAccountSelector: React.FC<FloatingAccountSelectorProps> = ({
           onClick={() => onQuickCreate(search)}
           className="text-[#408DFB] hover:underline font-medium flex items-center gap-1 cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" /> + New Account
+          <Plus className="w-3.5 h-3.5" /> New Account
         </button>
         <span className="text-[11px] text-gray-400">Esc to close</span>
       </div>

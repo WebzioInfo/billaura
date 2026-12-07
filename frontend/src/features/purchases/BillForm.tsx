@@ -1139,7 +1139,7 @@ export const BillForm: React.FC = () => {
               className="text-xs text-[#408DFB] hover:underline flex items-center gap-1 font-medium cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              + Create New Vendor
+              Create New Vendor
             </button>
             <button
               type="button"

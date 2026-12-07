@@ -282,7 +282,7 @@ export const DocumentsList: React.FC = () => {
         activeViewId={activeFolder}
         onViewChange={(f) => setActiveFolder(f)}
         newAction={{
-          label: '+ Upload',
+          label: 'Upload',
           onClick: () => setIsUploadModalOpen(true),
         }}
       />

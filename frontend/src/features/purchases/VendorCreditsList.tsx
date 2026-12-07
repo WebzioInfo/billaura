@@ -198,7 +198,7 @@ export const VendorCreditsList: React.FC = () => {
         activeViewId={activeView}
         onViewChange={(vId) => setActiveView(vId)}
         newAction={{
-          label: '+ New',
+          label: 'New',
           onClick: () => navigate('/debit-notes/new'),
         }}
         onRefresh={() => queryClient.invalidateQueries({ queryKey: ['vendor-credits'] })}

@@ -309,7 +309,7 @@ export const PaymentsMadeList: React.FC = () => {
         activeViewId={activeView}
         onViewChange={(vId) => setActiveView(vId)}
         newAction={{
-          label: '+ New',
+          label: 'New',
           onClick: () => navigate('/payments-made/new'),
         }}
         onRefresh={() => queryClient.invalidateQueries({ queryKey: ['purchases', 'payments'] })}

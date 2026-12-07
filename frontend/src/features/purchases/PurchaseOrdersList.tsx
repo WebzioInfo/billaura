@@ -245,7 +245,7 @@ export const PurchaseOrdersList: React.FC = () => {
         activeViewId={activeView}
         onViewChange={(vId) => setActiveView(vId)}
         newAction={{
-          label: '+ New',
+          label: 'New',
           onClick: () => navigate('/purchase-orders/new'),
         }}
         onRefresh={() => queryClient.invalidateQueries({ queryKey: ['purchase-orders'] })}

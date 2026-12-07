@@ -164,7 +164,7 @@ export const ZohoPageHeader: React.FC<ZohoPageHeaderProps> = ({
               )}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{newAction.label}</span>
+              <span>{newAction.label.replace(/^\+\s*/, '')}</span>
             </button>
 
             {newAction.splitItems && (

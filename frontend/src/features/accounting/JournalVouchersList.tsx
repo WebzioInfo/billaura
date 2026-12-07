@@ -373,7 +373,7 @@ export const JournalVouchersList: React.FC = () => {
         }}
         searchPlaceholder="Search journals (Journal#, Reference, Notes, Account)..."
         newAction={{
-          label: '+ New Journal',
+          label: 'New Journal',
           onClick: () => navigate('/journal-entries/new'),
         }}
         onRefresh={() => queryClient.invalidateQueries({ queryKey: ['journal-entries'] })}
