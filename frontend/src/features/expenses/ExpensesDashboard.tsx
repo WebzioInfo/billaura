@@ -104,7 +104,7 @@ export const ExpensesDashboard: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<string>(''); // YYYY-MM-DD
   const [dateFilterPreset, setDateFilterPreset] = useState<string>('ALL'); // 'ALL' | 'TODAY' | 'YESTERDAY' | 'THIS_MONTH' | 'LAST_MONTH' | 'CUSTOM'
   const [sortField, setSortField] = useState<'date' | 'expenseNo' | 'amount'>('date');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // Modals
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
@@ -636,8 +636,8 @@ export const ExpensesDashboard: React.FC = () => {
         const label = exp.isInvoiced
           ? 'INVOICED'
           : exp.isBillable
-          ? 'BILLABLE'
-          : 'NON-BILLABLE';
+            ? 'BILLABLE'
+            : 'NON-BILLABLE';
         return (
           <span className="text-[11px] font-semibold tracking-wider text-[#6B7280]">
             {label}
@@ -1101,193 +1101,193 @@ export const ExpensesDashboard: React.FC = () => {
                     </div>
                   </ZohoPDFPreview>
                 ) : (
-                    <div className="p-6 space-y-6 overflow-y-auto max-h-[calc(100vh-140px)]">
-                      {/* Top Highlight Box matching Prompt 05 specification */}
-                      <div className="flex items-start justify-between border-b border-[#E5E7EB] pb-5">
-                        <div>
-                          <div className="text-2xl font-bold text-[#DC2626] tracking-tight">
-                            {formatCurrency(selectedExpense.totalAmount || selectedExpense.amount)}{' '}
-                            <span className="text-sm font-normal text-[#6B7280]">
-                              on {formatDate(selectedExpense.date)}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2 mt-2">
-                            <span className="px-2 py-0.5 text-[11px] font-semibold bg-[#F3F4F6] text-[#4B5563] rounded">
-                              {selectedExpense.isBillable ? 'BILLABLE' : 'NON-BILLABLE'}
-                            </span>
-                            <span className="px-2.5 py-0.5 text-xs font-medium bg-[#EEF2F6] text-[#1E2540] rounded">
-                              {selectedExpense.category?.name || 'General Expense'}
-                            </span>
-                          </div>
+                  <div className="p-6 space-y-6 overflow-y-auto max-h-[calc(100vh-140px)]">
+                    {/* Top Highlight Box matching Prompt 05 specification */}
+                    <div className="flex items-start justify-between border-b border-[#E5E7EB] pb-5">
+                      <div>
+                        <div className="text-2xl font-bold text-[#DC2626] tracking-tight">
+                          {formatCurrency(selectedExpense.totalAmount || selectedExpense.amount)}{' '}
+                          <span className="text-sm font-normal text-[#6B7280]">
+                            on {formatDate(selectedExpense.date)}
+                          </span>
                         </div>
 
-                        {/* Drop Zone Box */}
-                        <div className="w-56 p-3 border border-dashed border-[#D1D5DB] rounded bg-[#F9FAFB] text-center">
-                          <Paperclip className="w-4 h-4 text-[#408DFB] mx-auto mb-1" />
-                          <p className="text-[11px] font-medium text-[#1E2540]">
-                            Drag or Drop Receipts
-                          </p>
-                          <p className="text-[10px] text-[#6B7280]">max 10MB • Upload File</p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <span className="px-2 py-0.5 text-[11px] font-semibold bg-[#F3F4F6] text-[#4B5563] rounded">
+                            {selectedExpense.isBillable ? 'BILLABLE' : 'NON-BILLABLE'}
+                          </span>
+                          <span className="px-2.5 py-0.5 text-xs font-medium bg-[#EEF2F6] text-[#1E2540] rounded">
+                            {selectedExpense.category?.name || 'General Expense'}
+                          </span>
                         </div>
                       </div>
 
-                      {/* Detail Fields Grid */}
-                      <div className="grid grid-cols-2 gap-4 text-xs">
-                        <div>
-                          <span className="text-[#6B7280] block mb-0.5">Paid Through</span>
-                          <span className="font-medium text-[#1E2540]">
-                            {selectedExpense.bankAccount?.name ||
-                              (selectedExpense.paidFromType === 'CASH' ||
+                      {/* Drop Zone Box */}
+                      <div className="w-56 p-3 border border-dashed border-[#D1D5DB] rounded bg-[#F9FAFB] text-center">
+                        <Paperclip className="w-4 h-4 text-[#408DFB] mx-auto mb-1" />
+                        <p className="text-[11px] font-medium text-[#1E2540]">
+                          Drag or Drop Receipts
+                        </p>
+                        <p className="text-[10px] text-[#6B7280]">max 10MB • Upload File</p>
+                      </div>
+                    </div>
+
+                    {/* Detail Fields Grid */}
+                    <div className="grid grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <span className="text-[#6B7280] block mb-0.5">Paid Through</span>
+                        <span className="font-medium text-[#1E2540]">
+                          {selectedExpense.bankAccount?.name ||
+                            (selectedExpense.paidFromType === 'CASH' ||
                               selectedExpense.paymentMethod === 'CASH' ||
                               selectedExpense.cashAccount ||
                               (selectedExpense.cashAccountId && !selectedExpense.bankAccountId)
-                                ? 'Cash'
-                                : 'Bank Account')}
-                          </span>
-                        </div>
-
-                        <div>
-                          <span className="text-[#6B7280] block mb-0.5">GST Treatment</span>
-                          <span className="font-medium text-[#1E2540]">
-                            {selectedExpense.taxApplicable
-                              ? `Taxable (${selectedExpense.gstRate || 0}%)`
-                              : 'Out of Scope'}
-                          </span>
-                        </div>
-
-                        <div>
-                          <span className="text-[#6B7280] block mb-0.5">Vendor</span>
-                          <span className="font-medium text-[#1E2540]">
-                            {selectedExpense.vendor?.name || '—'}
-                          </span>
-                        </div>
-
-                        <div>
-                          <span className="text-[#6B7280] block mb-0.5">Reference# / Invoice#</span>
-                          <span className="font-medium text-[#1E2540]">
-                            {selectedExpense.reference || selectedExpense.billNumber || '—'}
-                          </span>
-                        </div>
-
-                        <div>
-                          <span className="text-[#6B7280] block mb-0.5">Customer Name</span>
-                          <span className="font-medium text-[#1E2540]">
-                            {selectedExpense.customerName || '—'}
-                          </span>
-                        </div>
-
-                        <div>
-                          <span className="text-[#6B7280] block mb-0.5">Notes</span>
-                          <span className="text-[#1E2540]">
-                            {selectedExpense.notes || selectedExpense.description || '—'}
-                          </span>
-                        </div>
+                              ? 'Cash'
+                              : 'Bank Account')}
+                        </span>
                       </div>
 
-                      {/* Journal Table matching Prompt 05 specification */}
-                      <div className="mt-8 pt-4 border-t border-[#E5E7EB]">
-                        <h4 className="text-xs font-semibold text-[#1E2540] mb-2 uppercase tracking-wider">
-                          Accounting Journal
-                        </h4>
-                        <div className="border border-[#E5E7EB] rounded overflow-hidden">
-                          <table className="w-full text-xs">
-                            <thead className="bg-[#F8F9FB] border-b border-[#E5E7EB] text-[#6B7280]">
-                              <tr>
-                                <th className="py-2 px-3 text-left font-medium">Account</th>
-                                <th className="py-2 px-3 text-right font-medium">Debit</th>
-                                <th className="py-2 px-3 text-right font-medium">Credit</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#E5E7EB]">
-                              <tr>
-                                <td className="py-2 px-3 text-[#1E2540]">
-                                  {selectedExpense.category?.name || 'Expense Account'}
-                                </td>
-                                <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
-                                  {formatCurrency(selectedExpense.taxableAmount || selectedExpense.amount)}
-                                </td>
-                                <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
-                              </tr>
-                              {Boolean(selectedExpense.taxApplicable && (selectedExpense.taxAmount > 0 || selectedExpense.cgstAmount > 0)) && (
-                                <>
-                                  {Number(selectedExpense.cgstAmount) > 0 && (
-                                    <tr>
-                                      <td className="py-2 px-3 text-[#1E2540]">Input CGST</td>
-                                      <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
-                                        {formatCurrency(selectedExpense.cgstAmount)}
-                                      </td>
-                                      <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
-                                    </tr>
-                                  )}
-                                  {Number(selectedExpense.sgstAmount) > 0 && (
-                                    <tr>
-                                      <td className="py-2 px-3 text-[#1E2540]">Input SGST</td>
-                                      <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
-                                        {formatCurrency(selectedExpense.sgstAmount)}
-                                      </td>
-                                      <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
-                                    </tr>
-                                  )}
-                                  {Number(selectedExpense.igstAmount) > 0 && (
-                                    <tr>
-                                      <td className="py-2 px-3 text-[#1E2540]">Input IGST</td>
-                                      <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
-                                        {formatCurrency(selectedExpense.igstAmount)}
-                                      </td>
-                                      <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
-                                    </tr>
-                                  )}
-                                  {!selectedExpense.cgstAmount && !selectedExpense.sgstAmount && !selectedExpense.igstAmount && Number(selectedExpense.taxAmount) > 0 && (
-                                    <tr>
-                                      <td className="py-2 px-3 text-[#1E2540]">Input GST Tax Ledger</td>
-                                      <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
-                                        {formatCurrency(selectedExpense.taxAmount)}
-                                      </td>
-                                      <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
-                                    </tr>
-                                  )}
-                                </>
-                              )}
-                              <tr>
-                                <td className="py-2 px-3 text-[#1E2540]">
-                                  {selectedExpense.bankAccount?.name ||
-                                    (selectedExpense.paidFromType === 'CASH' ||
+                      <div>
+                        <span className="text-[#6B7280] block mb-0.5">GST Treatment</span>
+                        <span className="font-medium text-[#1E2540]">
+                          {selectedExpense.taxApplicable
+                            ? `Taxable (${selectedExpense.gstRate || 0}%)`
+                            : 'Out of Scope'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[#6B7280] block mb-0.5">Vendor</span>
+                        <span className="font-medium text-[#1E2540]">
+                          {selectedExpense.vendor?.name || '—'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[#6B7280] block mb-0.5">Reference# / Invoice#</span>
+                        <span className="font-medium text-[#1E2540]">
+                          {selectedExpense.reference || selectedExpense.billNumber || '—'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[#6B7280] block mb-0.5">Customer Name</span>
+                        <span className="font-medium text-[#1E2540]">
+                          {selectedExpense.customerName || '—'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[#6B7280] block mb-0.5">Notes</span>
+                        <span className="text-[#1E2540]">
+                          {selectedExpense.notes || selectedExpense.description || '—'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Journal Table matching Prompt 05 specification */}
+                    <div className="mt-8 pt-4 border-t border-[#E5E7EB]">
+                      <h4 className="text-xs font-semibold text-[#1E2540] mb-2 uppercase tracking-wider">
+                        Accounting Journal
+                      </h4>
+                      <div className="border border-[#E5E7EB] rounded overflow-hidden">
+                        <table className="w-full text-xs">
+                          <thead className="bg-[#F8F9FB] border-b border-[#E5E7EB] text-[#6B7280]">
+                            <tr>
+                              <th className="py-2 px-3 text-left font-medium">Account</th>
+                              <th className="py-2 px-3 text-right font-medium">Debit</th>
+                              <th className="py-2 px-3 text-right font-medium">Credit</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#E5E7EB]">
+                            <tr>
+                              <td className="py-2 px-3 text-[#1E2540]">
+                                {selectedExpense.category?.name || 'Expense Account'}
+                              </td>
+                              <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
+                                {formatCurrency(selectedExpense.taxableAmount || selectedExpense.amount)}
+                              </td>
+                              <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
+                            </tr>
+                            {Boolean(selectedExpense.taxApplicable && (selectedExpense.taxAmount > 0 || selectedExpense.cgstAmount > 0)) && (
+                              <>
+                                {Number(selectedExpense.cgstAmount) > 0 && (
+                                  <tr>
+                                    <td className="py-2 px-3 text-[#1E2540]">Input CGST</td>
+                                    <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
+                                      {formatCurrency(selectedExpense.cgstAmount)}
+                                    </td>
+                                    <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
+                                  </tr>
+                                )}
+                                {Number(selectedExpense.sgstAmount) > 0 && (
+                                  <tr>
+                                    <td className="py-2 px-3 text-[#1E2540]">Input SGST</td>
+                                    <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
+                                      {formatCurrency(selectedExpense.sgstAmount)}
+                                    </td>
+                                    <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
+                                  </tr>
+                                )}
+                                {Number(selectedExpense.igstAmount) > 0 && (
+                                  <tr>
+                                    <td className="py-2 px-3 text-[#1E2540]">Input IGST</td>
+                                    <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
+                                      {formatCurrency(selectedExpense.igstAmount)}
+                                    </td>
+                                    <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
+                                  </tr>
+                                )}
+                                {!selectedExpense.cgstAmount && !selectedExpense.sgstAmount && !selectedExpense.igstAmount && Number(selectedExpense.taxAmount) > 0 && (
+                                  <tr>
+                                    <td className="py-2 px-3 text-[#1E2540]">Input GST Tax Ledger</td>
+                                    <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
+                                      {formatCurrency(selectedExpense.taxAmount)}
+                                    </td>
+                                    <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
+                                  </tr>
+                                )}
+                              </>
+                            )}
+                            <tr>
+                              <td className="py-2 px-3 text-[#1E2540]">
+                                {selectedExpense.bankAccount?.name ||
+                                  (selectedExpense.paidFromType === 'CASH' ||
                                     selectedExpense.paymentMethod === 'CASH' ||
                                     selectedExpense.cashAccount ||
                                     (selectedExpense.cashAccountId && !selectedExpense.bankAccountId)
-                                      ? 'Cash'
-                                      : 'Bank Account')}
-                                </td>
-                                <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
-                                <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
-                                  {formatCurrency(
-                                    selectedExpense.totalAmount || selectedExpense.amount
-                                  )}
-                                </td>
-                              </tr>
-                            </tbody>
-                            <tfoot className="bg-[#F9FAFB] font-semibold border-t border-[#E5E7EB]">
-                              <tr>
-                                <td className="py-2 px-3 text-[#1E2540]">Total</td>
-                                <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
-                                  {formatCurrency(
-                                    selectedExpense.totalAmount || selectedExpense.amount
-                                  )}
-                                </td>
-                                <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
-                                  {formatCurrency(
-                                    selectedExpense.totalAmount || selectedExpense.amount
-                                  )}
-                                </td>
-                              </tr>
-                            </tfoot>
-                          </table>
-                        </div>
+                                    ? 'Cash'
+                                    : 'Bank Account')}
+                              </td>
+                              <td className="py-2 px-3 text-right text-[#9CA3AF]">—</td>
+                              <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
+                                {formatCurrency(
+                                  selectedExpense.totalAmount || selectedExpense.amount
+                                )}
+                              </td>
+                            </tr>
+                          </tbody>
+                          <tfoot className="bg-[#F9FAFB] font-semibold border-t border-[#E5E7EB]">
+                            <tr>
+                              <td className="py-2 px-3 text-[#1E2540]">Total</td>
+                              <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
+                                {formatCurrency(
+                                  selectedExpense.totalAmount || selectedExpense.amount
+                                )}
+                              </td>
+                              <td className="py-2 px-3 text-right tabular-nums text-[#1E2540]">
+                                {formatCurrency(
+                                  selectedExpense.totalAmount || selectedExpense.amount
+                                )}
+                              </td>
+                            </tr>
+                          </tfoot>
+                        </table>
                       </div>
                     </div>
-                  )}
-                </ZohoSplitDetail>
+                  </div>
+                )}
+              </ZohoSplitDetail>
             ) : (
               <div className="w-full h-full flex flex-col">
                 {/* Active Date Filter Alert / Indicator */}
@@ -1301,12 +1301,12 @@ export const ExpensesDashboard: React.FC = () => {
                           {selectedDate
                             ? formatDate(selectedDate)
                             : dateFilterPreset === 'TODAY'
-                            ? 'Today'
-                            : dateFilterPreset === 'YESTERDAY'
-                            ? 'Yesterday'
-                            : dateFilterPreset === 'THIS_MONTH'
-                            ? 'This Month'
-                            : 'Last Month'}
+                              ? 'Today'
+                              : dateFilterPreset === 'YESTERDAY'
+                                ? 'Yesterday'
+                                : dateFilterPreset === 'THIS_MONTH'
+                                  ? 'This Month'
+                                  : 'Last Month'}
                         </strong>
                         {' '}({sortedExpenses.length} {sortedExpenses.length === 1 ? 'expense' : 'expenses'} • Total:{' '}
                         <strong>
