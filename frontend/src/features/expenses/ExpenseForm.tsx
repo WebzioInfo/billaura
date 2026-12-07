@@ -471,12 +471,12 @@ export const ExpenseForm: React.FC = () => {
   const [hsnSac, setHsnSac] = useState<string>('');
   const [vendorId, setVendorId] = useState<string>('');
   const [vendorGstin, setVendorGstin] = useState<string>('');
-  const [isGstApplicable, setIsGstApplicable] = useState<boolean>(true);
+  const [isGstApplicable, setIsGstApplicable] = useState<boolean>(false);
   const [gstTreatment, setGstTreatment] = useState<string>('Registered Business - Regular');
   const [sourceOfSupply, setSourceOfSupply] = useState<string>('');
   const [destinationOfSupply, setDestinationOfSupply] = useState<string>('');
   const [reverseCharge, setReverseCharge] = useState<boolean>(false);
-  const [selectedTaxId, setSelectedTaxId] = useState<string>('GST18');
+  const [selectedTaxId, setSelectedTaxId] = useState<string>('GST0');
   const [amountIs, setAmountIs] = useState<'TAX_EXCLUSIVE' | 'TAX_INCLUSIVE'>('TAX_EXCLUSIVE');
   const [invoiceNumber, setInvoiceNumber] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
@@ -1011,10 +1011,10 @@ export const ExpenseForm: React.FC = () => {
     setHsnSac('');
     setVendorId('');
     setVendorGstin('');
-    setIsGstApplicable(true);
+    setIsGstApplicable(false);
     setGstTreatment('Registered Business - Regular');
     setReverseCharge(false);
-    setSelectedTaxId('GST18');
+    setSelectedTaxId('GST0');
     setAmountIs('TAX_EXCLUSIVE');
     setCustomerId('');
     setIsBillable(false);
