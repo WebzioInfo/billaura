@@ -611,15 +611,6 @@ export const ExpensesDashboard: React.FC = () => {
       },
     },
     {
-      key: 'reference',
-      label: 'REFERENCE#',
-      render: (exp) => (
-        <span className="text-[13px] text-[#6B7280]">
-          {exp.reference || exp.billNumber || '—'}
-        </span>
-      ),
-    },
-    {
       key: 'vendor',
       label: 'VENDOR NAME',
       render: (exp) => (
@@ -637,15 +628,6 @@ export const ExpensesDashboard: React.FC = () => {
           (exp.paymentMethod === 'CASH' ? 'Petty Cash' : 'Bank Account');
         return <span className="text-[13px] text-[#1E2540]">{name}</span>;
       },
-    },
-    {
-      key: 'customerName',
-      label: 'CUSTOMER NAME',
-      render: (exp) => (
-        <span className="text-[13px] text-[#6B7280]">
-          {exp.customerName || '—'}
-        </span>
-      ),
     },
     {
       key: 'status',
