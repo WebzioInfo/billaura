@@ -17,48 +17,60 @@ const CustomToast: React.FC<CustomToastProps> = ({ t, kind, title, description }
   const getIcon = () => {
     switch (kind) {
       case 'success':
-        return <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />;
+        return <CheckCircle2 className="w-6 h-6 text-white flex-shrink-0 mt-0.5" />;
       case 'error':
-        return <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />;
+        return <XCircle className="w-6 h-6 text-white flex-shrink-0 mt-0.5" />;
       case 'warning':
-        return <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0" />;
+        return <AlertTriangle className="w-6 h-6 text-white flex-shrink-0 mt-0.5" />;
       case 'info':
-        return <Info className="w-5 h-5 text-blue-500 flex-shrink-0" />;
+        return <Info className="w-6 h-6 text-white flex-shrink-0 mt-0.5" />;
       case 'loading':
-        return <Loader2 className="w-5 h-5 text-blue-500 animate-spin flex-shrink-0" />;
+        return <Loader2 className="w-6 h-6 text-white animate-spin flex-shrink-0 mt-0.5" />;
     }
   };
 
-  const getBorderColor = () => {
+  const getContainerStyle = () => {
     switch (kind) {
-      case 'success': return 'border-green-500/20 bg-green-500/5';
-      case 'error': return 'border-red-500/20 bg-red-500/5';
-      case 'warning': return 'border-amber-500/20 bg-amber-500/5';
-      case 'info': return 'border-blue-500/20 bg-blue-500/5';
-      case 'loading': return 'border-slate-500/20 bg-slate-500/5';
+      case 'success':
+        return 'bg-emerald-600 border-emerald-700 text-white';
+      case 'error':
+        return 'bg-red-600 border-red-700 text-white';
+      case 'warning':
+        return 'bg-amber-500 border-amber-600 text-white';
+      case 'info':
+        return 'bg-sky-600 border-sky-700 text-white';
+      case 'loading':
+        return 'bg-blue-600 border-blue-700 text-white';
     }
   };
 
-  const defaultTitle = kind.charAt(0).toUpperCase() + kind.slice(1);
+  const defaultTitle =
+    kind === 'loading'
+      ? 'Processing...'
+      : kind === 'success'
+        ? 'Success'
+        : kind === 'error'
+          ? 'Failed'
+          : kind.charAt(0).toUpperCase() + kind.slice(1);
 
   return (
     <div
-      className={`max-w-md w-full bg-surface border ${getBorderColor()} shadow-premium rounded-2xl pointer-events-auto flex ring-1 ring-black/5 p-4 transition-all duration-300 ${
-        t.visible ? 'animate-in fade-in slide-in-from-top-4' : 'animate-out fade-out'
-      }`}
+      className={`min-w-[340px] max-w-lg w-full border-2 ${getContainerStyle()} shadow-2xl rounded-xl pointer-events-auto flex p-4 sm:p-5 transition-all duration-300 ${t.visible ? 'animate-in fade-in slide-in-from-top-4' : 'animate-out fade-out'
+        }`}
     >
-      <div className="flex items-start gap-3 w-full">
+      <div className="flex items-start gap-3.5 w-full">
         {getIcon()}
         <div className="flex-1 text-left">
-          <p className="text-sm font-bold text-foreground">{title || defaultTitle}</p>
-          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{description}</p>
-          <span className="text-[10px] text-muted-foreground/60 block mt-2 font-mono">
+          <p className="text-base font-bold text-white leading-tight">{title || defaultTitle}</p>
+          <p className="text-sm font-medium text-white/95 mt-1 leading-snug">{description}</p>
+          <span className="text-[11px] text-white/75 block mt-2 font-mono">
             {new Date().toLocaleTimeString()}
           </span>
         </div>
         <button
           onClick={() => toast.dismiss(t.id)}
-          className="text-muted-foreground hover:text-foreground text-xs font-semibold cursor-pointer px-1.5 py-0.5 rounded hover:bg-muted"
+          className="text-white/80 hover:text-white text-sm font-bold cursor-pointer px-2 py-1 rounded-lg hover:bg-white/15 transition-colors"
+          aria-label="Dismiss notification"
         >
           ✕
         </button>
@@ -76,7 +88,7 @@ const duration: Record<Exclude<NotificationKind, "loading">, number> = {
 
 function publish(kind: NotificationKind, message: any, options: NotificationOptions = {}): string {
   let safeMessage = "Request could not be completed.";
-  
+
   if (typeof message === 'string') {
     safeMessage = message.trim() || safeMessage;
   } else if (Array.isArray(message)) {

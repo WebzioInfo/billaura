@@ -1365,6 +1365,95 @@ export const ReportViewer: React.FC = () => {
                 </div>
               )}
 
+              {/* GENERAL LEDGER */}
+              {reportDef.key === 'general-ledger' && (() => {
+                const glRows: any[] = Array.isArray(reportData)
+                  ? reportData
+                  : Array.isArray(reportData?.data)
+                  ? reportData.data
+                  : [];
+                const totalDebit = glRows.reduce((sum, r) => sum + Number(r.debit || 0), 0);
+                const totalCredit = glRows.reduce((sum, r) => sum + Number(r.credit || 0), 0);
+
+                if (glRows.length === 0) {
+                  return (
+                    <div className="py-12 text-center text-[13px] text-[#6c7380] border border-dashed border-[#e5e7eb] rounded bg-[#f9f9fb]">
+                      No general ledger transactions found for the selected period.
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6c7380] px-1">
+                      <span>
+                        Showing <strong className="text-[#333333]">{glRows.length}</strong> ledger entries
+                      </span>
+                      <div className="flex items-center gap-4 tabular-nums">
+                        <span>
+                          Total Debit: <strong className="text-[#333333]">₹{formatNumber(totalDebit)}</strong>
+                        </span>
+                        <span>
+                          Total Credit: <strong className="text-[#333333]">₹{formatNumber(totalCredit)}</strong>
+                        </span>
+                      </div>
+                    </div>
+
+                    <table className="w-full text-left text-[13px] border-collapse">
+                      <thead className="bg-[#f9f9fb] border-b border-[#e5e7eb]">
+                        <tr className="h-9 text-[11px] uppercase tracking-wider font-semibold text-[#6c7380]">
+                          <th className="py-2 px-3 w-28">Date</th>
+                          <th className="py-2 px-3">Account</th>
+                          <th className="py-2 px-3 w-36">Voucher#</th>
+                          <th className="py-2 px-3">Description</th>
+                          <th className="py-2 px-3 text-right w-32">Debit</th>
+                          <th className="py-2 px-3 text-right w-32">Credit</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#f7f8fa]">
+                        {glRows.map((row: any, idx: number) => (
+                          <tr key={row.id || idx} className="hover:bg-[#f7f9ff]">
+                            <td className="py-1.5 px-3 text-[#6c7380] whitespace-nowrap">
+                              {formatDateDisplay(row.date)}
+                            </td>
+                            <td className="py-1.5 px-3">
+                              {row.accountId ? (
+                                <Link to={getLedgerLink(row.accountId)} className="text-[#408dfb] hover:underline font-medium">
+                                  {row.accountName}
+                                </Link>
+                              ) : (
+                                <span className="font-medium text-[#333333]">{row.accountName}</span>
+                              )}
+                            </td>
+                            <td className="py-1.5 px-3 text-[#6c7380] font-mono text-[12px]">
+                              {row.voucherNo || '—'}
+                            </td>
+                            <td className="py-1.5 px-3 text-[#333333] max-w-[320px] truncate" title={row.description || undefined}>
+                              {row.description || '—'}
+                            </td>
+                            <td className="py-1.5 px-3 text-right tabular-nums text-[#333333]">
+                              {Number(row.debit) > 0 ? formatNumber(row.debit) : '—'}
+                            </td>
+                            <td className="py-1.5 px-3 text-right tabular-nums text-[#333333]">
+                              {Number(row.credit) > 0 ? formatNumber(row.credit) : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr className="font-bold border-t-2 border-b-2 border-[#333333] text-[#333333] bg-[#f9f9fb]">
+                          <td colSpan={4} className="py-2.5 px-3">Total</td>
+                          <td className="py-2.5 px-3 text-right tabular-nums text-[13px]">
+                            {formatNumber(totalDebit)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right tabular-nums text-[13px]">
+                            {formatNumber(totalCredit)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
+
               {/* BUSINESS PERFORMANCE RATIOS (Reference Image 5) */}
               {reportDef.key === 'business-performance-ratios' && (
                 <div className="space-y-6">
@@ -1436,7 +1525,7 @@ export const ReportViewer: React.FC = () => {
               )}
 
               {/* SALES / PURCHASES / DEPARTMENTAL / TAX / BANKING GENERIC TABLE */}
-              {!['balance-sheet', 'profit-and-loss', 'cash-flow-statement', 'trial-balance', 'business-performance-ratios'].includes(reportDef.key) && (
+              {!['balance-sheet', 'profit-and-loss', 'cash-flow-statement', 'trial-balance', 'general-ledger', 'business-performance-ratios'].includes(reportDef.key) && (
                 <div className="space-y-4">
                   {reportData.invoices && (
                     <table className="w-full text-left text-[13px] border-collapse">

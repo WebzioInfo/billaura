@@ -135,6 +135,7 @@ const FloatingExpenseCard: React.FC<FloatingExpenseCardProps> = ({
     }
 
     setIsSaving(true);
+    const toastId = notification.loading(`Processing ${draft.title}...`, { title: 'Processing' });
     try {
       const matchedAccount = expenseAccounts.find((a) => a.id === draft.accountId);
       const resolvedCategoryId =
@@ -172,7 +173,7 @@ const FloatingExpenseCard: React.FC<FloatingExpenseCardProps> = ({
       };
 
       await apiClient.post('/expenses', payload);
-      notification.success(`${draft.title} recorded successfully!`);
+      notification.update(toastId, 'success', `${draft.title} recorded successfully!`, { title: 'Done' });
 
       if (andClone) {
         onCloneAnother(draft);
@@ -181,7 +182,7 @@ const FloatingExpenseCard: React.FC<FloatingExpenseCardProps> = ({
     } catch (err: any) {
       const msg = err.response?.data?.message;
       const formatted = Array.isArray(msg) ? msg.join(', ') : msg;
-      notification.error(formatted || `Failed to save ${draft.title}`);
+      notification.update(toastId, 'error', formatted || `Failed to save ${draft.title}`, { title: 'Failed' });
     } finally {
       setIsSaving(false);
     }
@@ -627,9 +628,9 @@ export const ExpenseForm: React.FC = () => {
     const seenIds = new Set<string>();
 
     allAccounts
-      .filter((a: any) => 
-        !a.isGroup && 
-        !a.deletedAt && 
+      .filter((a: any) =>
+        !a.isGroup &&
+        !a.deletedAt &&
         (a.category === 'EXPENSE' || a.accountType === 'EXPENSE' || a.subCategory?.includes('EXPENSE'))
       )
       .forEach((a: any) => {
@@ -661,8 +662,8 @@ export const ExpenseForm: React.FC = () => {
         const displayName = isCash
           ? rawName
           : b.accountNumber
-          ? `${rawName} (${b.accountNumber})`
-          : rawName;
+            ? `${rawName} (${b.accountNumber})`
+            : rawName;
 
         const normalizedKey = rawName.toLowerCase().trim();
         if (!seenKeys.has(normalizedKey)) {
@@ -1059,8 +1060,13 @@ export const ExpenseForm: React.FC = () => {
   };
 
   // Save Mutation
+  const saveToastIdRef = useRef<string | undefined>(undefined);
   const saveMutation = useMutation({
     mutationFn: async ({ payload }: { payload: any; isSaveAndNew: boolean }) => {
+      saveToastIdRef.current = notification.loading(
+        isEditMode ? 'Updating expense...' : 'Processing expense...',
+        { title: 'Processing' }
+      );
       if (isEditMode) {
         return apiClient.put(`/expenses/${id}`, payload);
       }
@@ -1070,7 +1076,13 @@ export const ExpenseForm: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
-      notification.success(isEditMode ? 'Expense updated successfully' : 'Expense recorded successfully');
+      const msg = isEditMode ? 'Expense updated successfully!' : 'Expense created successfully!';
+      if (saveToastIdRef.current) {
+        notification.update(saveToastIdRef.current, 'success', msg, { title: 'Done' });
+        saveToastIdRef.current = undefined;
+      } else {
+        notification.success(msg, { title: 'Done' });
+      }
 
       if (variables.isSaveAndNew) {
         resetForm();
@@ -1081,7 +1093,13 @@ export const ExpenseForm: React.FC = () => {
     onError: (err: any) => {
       const msg = err.response?.data?.message;
       const formatted = Array.isArray(msg) ? msg.join(', ') : msg;
-      notification.error(formatted || 'Failed to save expense. Please check all required fields.');
+      const errMsg = formatted || 'Failed to save expense. Please check all required fields.';
+      if (saveToastIdRef.current) {
+        notification.update(saveToastIdRef.current, 'error', errMsg, { title: 'Failed' });
+        saveToastIdRef.current = undefined;
+      } else {
+        notification.error(errMsg, { title: 'Failed' });
+      }
     },
   });
 
@@ -1455,8 +1473,8 @@ export const ExpenseForm: React.FC = () => {
                         {isLoadingVendors
                           ? 'Loading vendors...'
                           : isVendorsError
-                          ? 'Failed to load vendors (click retry)'
-                          : 'Select or search a vendor'}
+                            ? 'Failed to load vendors (click retry)'
+                            : 'Select or search a vendor'}
                       </option>
                       {vendors.map((v: any) => {
                         const displayName = v.name || v.companyName || 'Unnamed Vendor';
@@ -1537,117 +1555,143 @@ export const ExpenseForm: React.FC = () => {
                 {isGstApplicable && (
                   <>
                     {/* 8. GST Treatment */}
-                <div className="grid grid-cols-[160px_1fr] items-start gap-3">
-                  <label className="text-xs text-[#DC2626] font-medium pt-1.5">
-                    GST Treatment<span className="text-[#DC2626]">*</span>
-                  </label>
-                  <div className="w-full max-w-[360px] space-y-1.5">
-                    <select
-                      value={gstTreatment}
-                      onChange={(e) => handleGstTreatmentChange(e.target.value)}
-                      className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
-                    >
-                      {GST_TREATMENTS.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-
-                    {/* Dynamic Zoho contextual hints */}
-                    {gstTreatment === 'Registered Business - Composition' && (
-                      <div className="p-2 bg-amber-50 border border-amber-200 rounded text-[11px] text-amber-800 leading-tight">
-                        <strong>Composition Scheme:</strong> Supplier cannot charge GST or issue a tax invoice. Tax rate is locked to 0%.
-                      </div>
-                    )}
-                    {gstTreatment === 'Unregistered Business' && (
-                      <div className="p-2 bg-blue-50 border border-blue-200 rounded text-[11px] text-blue-800 leading-tight">
-                        <strong>Unregistered Supplier:</strong> No GST charged by vendor. Enable <em>Reverse Charge</em> below if recipient is liable to pay tax under RCM.
-                      </div>
-                    )}
-                    {gstTreatment === 'Overseas' && (
-                      <div className="p-2 bg-indigo-50 border border-indigo-200 rounded text-[11px] text-indigo-800 leading-tight">
-                        <strong>Overseas Import:</strong> Domestic GST is not billed. Enable <em>Reverse Charge</em> below if import of service/goods is subject to IGST under RCM.
-                      </div>
-                    )}
-                    {gstTreatment === 'Special Economic Zone (SEZ)' && (
-                      <div className="p-2 bg-emerald-50 border border-emerald-200 rounded text-[11px] text-emerald-800 leading-tight">
-                        <strong>SEZ Supply:</strong> Governed by Inter-State supply rules. Tax is applied as IGST.
-                      </div>
-                    )}
-                    {gstTreatment === 'Consumer' && (
-                      <div className="p-2 bg-gray-50 border border-gray-200 rounded text-[11px] text-gray-600 leading-tight">
-                        <strong>Consumer:</strong> B2C expense. Registration details are not required.
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* 8b. Vendor GSTIN (Conditional for registered treatments) */}
-                {(gstTreatment === 'Registered Business - Regular' ||
-                  gstTreatment === 'Registered Business - Composition' ||
-                  gstTreatment === 'Special Economic Zone (SEZ)' ||
-                  gstTreatment === 'Deemed Export') && (
-                  <div className="grid grid-cols-[160px_1fr] items-center gap-3">
-                    <label className="text-xs text-gray-700 font-medium">
-                      Vendor GSTIN
-                      {gstTreatment === 'Registered Business - Regular' && (
-                        <span className="text-[#DC2626]">*</span>
-                      )}
-                    </label>
-                    <div className="w-full max-w-[360px]">
-                      <input
-                        type="text"
-                        maxLength={15}
-                        placeholder="e.g. 27AAPFU0939F1ZV"
-                        value={vendorGstin}
-                        onChange={(e) => {
-                          const val = e.target.value.toUpperCase().trim();
-                          setVendorGstin(val);
-                          markDirty();
-                          if (val.length >= 2) {
-                            const code = val.slice(0, 2);
-                            const matched = INDIAN_STATES.find((s) => s.code === code);
-                            if (matched && (!sourceOfSupply || sourceOfSupply.startsWith('['))) {
-                              setSourceOfSupply(`[${matched.code}] - ${matched.name}`);
-                            }
-                          }
-                        }}
-                        className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB] uppercase font-mono"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* 9. Source of Supply */}
-                {gstTreatment !== 'Consumer' && (
-                  <div className="grid grid-cols-[160px_1fr] items-center gap-3">
-                    <label className="text-xs text-[#DC2626] font-medium">
-                      Source of Supply<span className="text-[#DC2626]">*</span>
-                    </label>
-                    <div className="w-full max-w-[360px]">
-                      {gstTreatment === 'Overseas' ? (
+                    <div className="grid grid-cols-[160px_1fr] items-start gap-3">
+                      <label className="text-xs text-[#DC2626] font-medium pt-1.5">
+                        GST Treatment<span className="text-[#DC2626]">*</span>
+                      </label>
+                      <div className="w-full max-w-[360px] space-y-1.5">
                         <select
-                          value={sourceOfSupply}
-                          onChange={(e) => {
-                            setSourceOfSupply(e.target.value);
-                            markDirty();
-                          }}
+                          value={gstTreatment}
+                          onChange={(e) => handleGstTreatmentChange(e.target.value)}
                           className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
                         >
-                          <option value="[OVERSEAS] - Outside India / Import">
-                            [OVERSEAS] - Outside India / Import
-                          </option>
-                          <option value="[USA] - United States">United States</option>
-                          <option value="[UK] - United Kingdom">United Kingdom</option>
-                          <option value="[UAE] - United Arab Emirates">United Arab Emirates</option>
-                          <option value="[OTHER] - Other Foreign Country">Other Foreign Country</option>
+                          {GST_TREATMENTS.map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
                         </select>
-                      ) : (
+
+                        {/* Dynamic Zoho contextual hints */}
+                        {gstTreatment === 'Registered Business - Composition' && (
+                          <div className="p-2 bg-amber-50 border border-amber-200 rounded text-[11px] text-amber-800 leading-tight">
+                            <strong>Composition Scheme:</strong> Supplier cannot charge GST or issue a tax invoice. Tax rate is locked to 0%.
+                          </div>
+                        )}
+                        {gstTreatment === 'Unregistered Business' && (
+                          <div className="p-2 bg-blue-50 border border-blue-200 rounded text-[11px] text-blue-800 leading-tight">
+                            <strong>Unregistered Supplier:</strong> No GST charged by vendor. Enable <em>Reverse Charge</em> below if recipient is liable to pay tax under RCM.
+                          </div>
+                        )}
+                        {gstTreatment === 'Overseas' && (
+                          <div className="p-2 bg-indigo-50 border border-indigo-200 rounded text-[11px] text-indigo-800 leading-tight">
+                            <strong>Overseas Import:</strong> Domestic GST is not billed. Enable <em>Reverse Charge</em> below if import of service/goods is subject to IGST under RCM.
+                          </div>
+                        )}
+                        {gstTreatment === 'Special Economic Zone (SEZ)' && (
+                          <div className="p-2 bg-emerald-50 border border-emerald-200 rounded text-[11px] text-emerald-800 leading-tight">
+                            <strong>SEZ Supply:</strong> Governed by Inter-State supply rules. Tax is applied as IGST.
+                          </div>
+                        )}
+                        {gstTreatment === 'Consumer' && (
+                          <div className="p-2 bg-gray-50 border border-gray-200 rounded text-[11px] text-gray-600 leading-tight">
+                            <strong>Consumer:</strong> B2C expense. Registration details are not required.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 8b. Vendor GSTIN (Conditional for registered treatments) */}
+                    {(gstTreatment === 'Registered Business - Regular' ||
+                      gstTreatment === 'Registered Business - Composition' ||
+                      gstTreatment === 'Special Economic Zone (SEZ)' ||
+                      gstTreatment === 'Deemed Export') && (
+                        <div className="grid grid-cols-[160px_1fr] items-center gap-3">
+                          <label className="text-xs text-gray-700 font-medium">
+                            Vendor GSTIN
+                            {gstTreatment === 'Registered Business - Regular' && (
+                              <span className="text-[#DC2626]">*</span>
+                            )}
+                          </label>
+                          <div className="w-full max-w-[360px]">
+                            <input
+                              type="text"
+                              maxLength={15}
+                              placeholder="e.g. 27AAPFU0939F1ZV"
+                              value={vendorGstin}
+                              onChange={(e) => {
+                                const val = e.target.value.toUpperCase().trim();
+                                setVendorGstin(val);
+                                markDirty();
+                                if (val.length >= 2) {
+                                  const code = val.slice(0, 2);
+                                  const matched = INDIAN_STATES.find((s) => s.code === code);
+                                  if (matched && (!sourceOfSupply || sourceOfSupply.startsWith('['))) {
+                                    setSourceOfSupply(`[${matched.code}] - ${matched.name}`);
+                                  }
+                                }
+                              }}
+                              className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB] uppercase font-mono"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                    {/* 9. Source of Supply */}
+                    {gstTreatment !== 'Consumer' && (
+                      <div className="grid grid-cols-[160px_1fr] items-center gap-3">
+                        <label className="text-xs text-[#DC2626] font-medium">
+                          Source of Supply<span className="text-[#DC2626]">*</span>
+                        </label>
+                        <div className="w-full max-w-[360px]">
+                          {gstTreatment === 'Overseas' ? (
+                            <select
+                              value={sourceOfSupply}
+                              onChange={(e) => {
+                                setSourceOfSupply(e.target.value);
+                                markDirty();
+                              }}
+                              className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
+                            >
+                              <option value="[OVERSEAS] - Outside India / Import">
+                                [OVERSEAS] - Outside India / Import
+                              </option>
+                              <option value="[USA] - United States">United States</option>
+                              <option value="[UK] - United Kingdom">United Kingdom</option>
+                              <option value="[UAE] - United Arab Emirates">United Arab Emirates</option>
+                              <option value="[OTHER] - Other Foreign Country">Other Foreign Country</option>
+                            </select>
+                          ) : (
+                            <select
+                              value={sourceOfSupply}
+                              onChange={(e) => {
+                                setSourceOfSupply(e.target.value);
+                                markDirty();
+                              }}
+                              className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
+                            >
+                              <option value="">State/Province</option>
+                              {INDIAN_STATES.map((s) => (
+                                <option key={s.code} value={`[${s.code}] - ${s.name}`}>
+                                  [{s.code}] - {s.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 10. Destination of Supply */}
+                    <div className="grid grid-cols-[160px_1fr] items-center gap-3">
+                      <label className="text-xs text-[#DC2626] font-medium">
+                        Destination of Supply<span className="text-[#DC2626]">*</span>
+                      </label>
+                      <div className="w-full max-w-[360px]">
                         <select
-                          value={sourceOfSupply}
+                          value={destinationOfSupply}
                           onChange={(e) => {
-                            setSourceOfSupply(e.target.value);
+                            setDestinationOfSupply(e.target.value);
                             markDirty();
                           }}
                           className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
@@ -1659,178 +1703,152 @@ export const ExpenseForm: React.FC = () => {
                             </option>
                           ))}
                         </select>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* 10. Destination of Supply */}
-                <div className="grid grid-cols-[160px_1fr] items-center gap-3">
-                  <label className="text-xs text-[#DC2626] font-medium">
-                    Destination of Supply<span className="text-[#DC2626]">*</span>
-                  </label>
-                  <div className="w-full max-w-[360px]">
-                    <select
-                      value={destinationOfSupply}
-                      onChange={(e) => {
-                        setDestinationOfSupply(e.target.value);
-                        markDirty();
-                      }}
-                      className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
-                    >
-                      <option value="">State/Province</option>
-                      {INDIAN_STATES.map((s) => (
-                        <option key={s.code} value={`[${s.code}] - ${s.name}`}>
-                          [{s.code}] - {s.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* 11. Reverse Charge (Hidden for Composition and Consumer) */}
-                {gstTreatment !== 'Registered Business - Composition' && gstTreatment !== 'Consumer' && (
-                  <div className="grid grid-cols-[160px_1fr] items-center gap-3">
-                    <label className="text-xs text-gray-700 font-medium">Reverse Charge</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        id="reverseCharge"
-                        checked={reverseCharge}
-                        onChange={(e) => handleReverseChargeToggle(e.target.checked)}
-                        className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4"
-                      />
-                      <label htmlFor="reverseCharge" className="text-xs text-gray-700 cursor-pointer select-none">
-                        This transaction is applicable for reverse charge
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                {/* 12. Tax */}
-                <div className="grid grid-cols-[160px_1fr] items-center gap-3">
-                  <label className="text-xs text-gray-700 font-medium">Tax</label>
-                  <div className="w-full max-w-[360px]">
-                    {gstTreatment === 'Registered Business - Composition' ? (
-                      <div className="w-full h-8 px-2.5 text-xs border border-gray-200 rounded-[4px] bg-gray-50 text-gray-500 flex items-center">
-                        GST 0% (Composition Scheme - No Tax Allowed)
                       </div>
-                    ) : (gstTreatment === 'Unregistered Business' || gstTreatment === 'Overseas') && !reverseCharge ? (
-                      <div className="w-full h-8 px-2.5 text-xs border border-gray-200 rounded-[4px] bg-gray-50 text-gray-500 flex items-center justify-between">
-                        <span>GST 0% (No Tax Charged by Supplier)</span>
-                        <span className="text-[10px] text-blue-600 font-medium">Enable RCM for Tax</span>
+                    </div>
+
+                    {/* 11. Reverse Charge (Hidden for Composition and Consumer) */}
+                    {gstTreatment !== 'Registered Business - Composition' && gstTreatment !== 'Consumer' && (
+                      <div className="grid grid-cols-[160px_1fr] items-center gap-3">
+                        <label className="text-xs text-gray-700 font-medium">Reverse Charge</label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            id="reverseCharge"
+                            checked={reverseCharge}
+                            onChange={(e) => handleReverseChargeToggle(e.target.checked)}
+                            className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4"
+                          />
+                          <label htmlFor="reverseCharge" className="text-xs text-gray-700 cursor-pointer select-none">
+                            This transaction is applicable for reverse charge
+                          </label>
+                        </div>
                       </div>
-                    ) : (
-                      <select
-                        value={selectedTaxId}
-                        onChange={(e) => {
-                          setSelectedTaxId(e.target.value);
-                          markDirty();
-                        }}
-                        className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
-                      >
-                        {TAX_RATES.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name}
-                          </option>
-                        ))}
-                      </select>
                     )}
-                  </div>
-                </div>
 
-                {/* 13. Amount Is */}
-                <div className="grid grid-cols-[160px_1fr] items-center gap-3">
-                  <label className="text-xs text-gray-700 font-medium">Amount Is</label>
-                  <div className="flex items-center gap-6 text-xs text-[#2B2F36]">
-                    <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                      <input
-                        type="radio"
-                        name="amountIs"
-                        checked={amountIs === 'TAX_INCLUSIVE'}
-                        onChange={() => {
-                          setAmountIs('TAX_INCLUSIVE');
-                          markDirty();
-                        }}
-                        className="text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                      />
-                      <span>Tax Inclusive</span>
-                    </label>
-                    <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                      <input
-                        type="radio"
-                        name="amountIs"
-                        checked={amountIs === 'TAX_EXCLUSIVE'}
-                        onChange={() => {
-                          setAmountIs('TAX_EXCLUSIVE');
-                          markDirty();
-                        }}
-                        className="text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
-                      />
-                      <span>Tax Exclusive</span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Dynamic Tax Breakdown */}
-                {calculations.rate > 0 && parseFloat(amount) > 0 && (
-                  <div className="grid grid-cols-[160px_1fr] items-start gap-3">
-                    <div></div>
-                    <div className="w-full max-w-[360px] bg-blue-50/60 border border-blue-100 rounded-[4px] p-2.5 text-xs space-y-1">
-                      <div className="flex justify-between text-gray-600">
-                        <span>Taxable Base:</span>
-                        <span className="font-mono font-medium">₹{calculations.taxableBase.toFixed(2)}</span>
+                    {/* 12. Tax */}
+                    <div className="grid grid-cols-[160px_1fr] items-center gap-3">
+                      <label className="text-xs text-gray-700 font-medium">Tax</label>
+                      <div className="w-full max-w-[360px]">
+                        {gstTreatment === 'Registered Business - Composition' ? (
+                          <div className="w-full h-8 px-2.5 text-xs border border-gray-200 rounded-[4px] bg-gray-50 text-gray-500 flex items-center">
+                            GST 0% (Composition Scheme - No Tax Allowed)
+                          </div>
+                        ) : (gstTreatment === 'Unregistered Business' || gstTreatment === 'Overseas') && !reverseCharge ? (
+                          <div className="w-full h-8 px-2.5 text-xs border border-gray-200 rounded-[4px] bg-gray-50 text-gray-500 flex items-center justify-between">
+                            <span>GST 0% (No Tax Charged by Supplier)</span>
+                            <span className="text-[10px] text-blue-600 font-medium">Enable RCM for Tax</span>
+                          </div>
+                        ) : (
+                          <select
+                            value={selectedTaxId}
+                            onChange={(e) => {
+                              setSelectedTaxId(e.target.value);
+                              markDirty();
+                            }}
+                            className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
+                          >
+                            {TAX_RATES.map((t) => (
+                              <option key={t.id} value={t.id}>
+                                {t.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
-                      {calculations.isInterState ? (
-                        <div className="flex justify-between text-gray-600">
-                          <span>
-                            IGST ({calculations.rate}%){reverseCharge ? ' [RCM]' : ''}:
-                          </span>
-                          <span className="font-mono font-medium">₹{calculations.igst.toFixed(2)}</span>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex justify-between text-gray-600">
-                            <span>
-                              CGST ({(calculations.rate / 2).toFixed(1)}%){reverseCharge ? ' [RCM]' : ''}:
-                            </span>
-                            <span className="font-mono font-medium">₹{calculations.cgst.toFixed(2)}</span>
-                          </div>
-                          <div className="flex justify-between text-gray-600">
-                            <span>
-                              SGST ({(calculations.rate / 2).toFixed(1)}%){reverseCharge ? ' [RCM]' : ''}:
-                            </span>
-                            <span className="font-mono font-medium">₹{calculations.sgst.toFixed(2)}</span>
-                          </div>
-                        </>
-                      )}
-
-                      {reverseCharge ? (
-                        <>
-                          <div className="flex justify-between text-amber-700 font-medium pt-1 border-t border-blue-200">
-                            <span>RCM Tax (Payable to Govt):</span>
-                            <span className="font-mono">₹{calculations.totalTax.toFixed(2)}</span>
-                          </div>
-                          <div className="flex justify-between text-gray-700">
-                            <span>Paid to Vendor:</span>
-                            <span className="font-mono font-medium">₹{calculations.vendorPayout.toFixed(2)}</span>
-                          </div>
-                          <div className="flex justify-between text-[#1E293B] font-semibold pt-1 border-t border-blue-200">
-                            <span>Total Expense Recognized:</span>
-                            <span className="font-mono">₹{calculations.finalTotal.toFixed(2)}</span>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="flex justify-between text-[#1E293B] font-semibold pt-1 border-t border-blue-200">
-                          <span>Total Expense:</span>
-                          <span className="font-mono">₹{calculations.finalTotal.toFixed(2)}</span>
-                        </div>
-                      )}
                     </div>
-                  </div>
+
+                    {/* 13. Amount Is */}
+                    <div className="grid grid-cols-[160px_1fr] items-center gap-3">
+                      <label className="text-xs text-gray-700 font-medium">Amount Is</label>
+                      <div className="flex items-center gap-6 text-xs text-[#2B2F36]">
+                        <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                          <input
+                            type="radio"
+                            name="amountIs"
+                            checked={amountIs === 'TAX_INCLUSIVE'}
+                            onChange={() => {
+                              setAmountIs('TAX_INCLUSIVE');
+                              markDirty();
+                            }}
+                            className="text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
+                          />
+                          <span>Tax Inclusive</span>
+                        </label>
+                        <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                          <input
+                            type="radio"
+                            name="amountIs"
+                            checked={amountIs === 'TAX_EXCLUSIVE'}
+                            onChange={() => {
+                              setAmountIs('TAX_EXCLUSIVE');
+                              markDirty();
+                            }}
+                            className="text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
+                          />
+                          <span>Tax Exclusive</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Dynamic Tax Breakdown */}
+                    {calculations.rate > 0 && parseFloat(amount) > 0 && (
+                      <div className="grid grid-cols-[160px_1fr] items-start gap-3">
+                        <div></div>
+                        <div className="w-full max-w-[360px] bg-blue-50/60 border border-blue-100 rounded-[4px] p-2.5 text-xs space-y-1">
+                          <div className="flex justify-between text-gray-600">
+                            <span>Taxable Base:</span>
+                            <span className="font-mono font-medium">₹{calculations.taxableBase.toFixed(2)}</span>
+                          </div>
+                          {calculations.isInterState ? (
+                            <div className="flex justify-between text-gray-600">
+                              <span>
+                                IGST ({calculations.rate}%){reverseCharge ? ' [RCM]' : ''}:
+                              </span>
+                              <span className="font-mono font-medium">₹{calculations.igst.toFixed(2)}</span>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex justify-between text-gray-600">
+                                <span>
+                                  CGST ({(calculations.rate / 2).toFixed(1)}%){reverseCharge ? ' [RCM]' : ''}:
+                                </span>
+                                <span className="font-mono font-medium">₹{calculations.cgst.toFixed(2)}</span>
+                              </div>
+                              <div className="flex justify-between text-gray-600">
+                                <span>
+                                  SGST ({(calculations.rate / 2).toFixed(1)}%){reverseCharge ? ' [RCM]' : ''}:
+                                </span>
+                                <span className="font-mono font-medium">₹{calculations.sgst.toFixed(2)}</span>
+                              </div>
+                            </>
+                          )}
+
+                          {reverseCharge ? (
+                            <>
+                              <div className="flex justify-between text-amber-700 font-medium pt-1 border-t border-blue-200">
+                                <span>RCM Tax (Payable to Govt):</span>
+                                <span className="font-mono">₹{calculations.totalTax.toFixed(2)}</span>
+                              </div>
+                              <div className="flex justify-between text-gray-700">
+                                <span>Paid to Vendor:</span>
+                                <span className="font-mono font-medium">₹{calculations.vendorPayout.toFixed(2)}</span>
+                              </div>
+                              <div className="flex justify-between text-[#1E293B] font-semibold pt-1 border-t border-blue-200">
+                                <span>Total Expense Recognized:</span>
+                                <span className="font-mono">₹{calculations.finalTotal.toFixed(2)}</span>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="flex justify-between text-[#1E293B] font-semibold pt-1 border-t border-blue-200">
+                              <span>Total Expense:</span>
+                              <span className="font-mono">₹{calculations.finalTotal.toFixed(2)}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
-              </>
-            )}
 
                 {/* 14. Invoice Number */}
                 <div className="grid grid-cols-[160px_1fr] items-center gap-3">
@@ -1885,8 +1903,8 @@ export const ExpenseForm: React.FC = () => {
                         {isLoadingCustomers
                           ? 'Loading customers...'
                           : isCustomersError
-                          ? 'Failed to load customers (click retry)'
-                          : 'Select or add a customer'}
+                            ? 'Failed to load customers (click retry)'
+                            : 'Select or add a customer'}
                       </option>
                       {customers.map((c: any) => {
                         const displayName = c.name || c.companyName || 'Unnamed Customer';
