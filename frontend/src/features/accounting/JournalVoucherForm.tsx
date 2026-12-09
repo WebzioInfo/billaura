@@ -26,6 +26,9 @@ import {
   Repeat,
   GripVertical,
   Upload,
+  Copy,
+  Minus,
+  Square,
 } from 'lucide-react';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
@@ -62,6 +65,323 @@ export interface VoucherLine {
   debit: number | string;
   credit: number | string;
 }
+
+export interface ClonedJournalDraft {
+  id: string;
+  title: string;
+  date: string;
+  reference: string;
+  notes: string;
+  currency: string;
+  lines: VoucherLine[];
+  isMinimized: boolean;
+}
+
+interface FloatingJournalCardProps {
+  draft: ClonedJournalDraft;
+  index: number;
+  allAccounts: AccountOption[];
+  onUpdate: (updated: ClonedJournalDraft) => void;
+  onClose: () => void;
+  onCloneAnother: (draft: ClonedJournalDraft) => void;
+  onSuccessSave: () => void;
+}
+
+const FloatingJournalCard: React.FC<FloatingJournalCardProps> = ({
+  draft,
+  allAccounts,
+  onUpdate,
+  onClose,
+  onCloneAnother,
+  onSuccessSave,
+}) => {
+  const [isSaving, setIsSaving] = useState(false);
+
+  const { totalDebit, totalCredit, isBalanced } = useMemo(() => {
+    let deb = 0;
+    let cred = 0;
+    draft.lines.forEach((l) => {
+      deb += Number(l.debit) || 0;
+      cred += Number(l.credit) || 0;
+    });
+    return {
+      totalDebit: deb,
+      totalCredit: cred,
+      isBalanced: deb > 0 && Math.abs(deb - cred) < 0.01,
+    };
+  }, [draft.lines]);
+
+  const handleFloatingSave = async (andClone: boolean) => {
+    if (!draft.date) {
+      notification.error(`Please select a date for ${draft.title}`);
+      return;
+    }
+    const activeLines = draft.lines.filter(
+      (l) => l.accountId || (Number(l.debit) || 0) > 0 || (Number(l.credit) || 0) > 0
+    );
+    if (activeLines.length < 2) {
+      notification.error(`${draft.title}: At least two journal lines are required.`);
+      return;
+    }
+    if (activeLines.some((l) => !l.accountId)) {
+      notification.error(`${draft.title}: Every line must have an account selected.`);
+      return;
+    }
+    if (!isBalanced) {
+      notification.error(`${draft.title}: Total Debits must equal Total Credits.`);
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const payload = {
+        date: draft.date,
+        reference: draft.reference.trim() || undefined,
+        description: draft.notes.trim() || 'Manual Journal',
+        lines: activeLines.map((l) => ({
+          accountId: l.accountId,
+          debit: Number(l.debit) || 0,
+          credit: Number(l.credit) || 0,
+          description: l.description.trim() || undefined,
+        })),
+      };
+
+      await api.post('/journal-entries', payload);
+      notification.success(`${draft.title} published successfully!`);
+
+      if (andClone) {
+        onCloneAnother(draft);
+      }
+      onSuccessSave();
+    } catch (err: any) {
+      const msg = err.response?.data?.message;
+      const formatted = Array.isArray(msg) ? msg.join(', ') : msg;
+      notification.error(formatted || `Failed to publish ${draft.title}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const updateLine = (lineIdx: number, patch: Partial<VoucherLine>) => {
+    const next = draft.lines.map((l, idx) => (idx === lineIdx ? { ...l, ...patch } : l));
+    onUpdate({ ...draft, lines: next });
+  };
+
+  if (draft.isMinimized) {
+    return (
+      <div
+        onClick={() => onUpdate({ ...draft, isMinimized: false })}
+        className="pointer-events-auto w-64 sm:w-72 h-10 bg-[#1E293B] hover:bg-[#0F172A] text-white px-3 py-2 flex items-center justify-between rounded-t-lg shadow-xl cursor-pointer border border-[#334155] transition-all"
+        title="Click to expand"
+      >
+        <div className="flex items-center gap-2 truncate">
+          <BookOpen className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+          <span className="text-xs font-medium truncate">
+            {draft.title}: {formatINR(totalDebit)}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={() => onUpdate({ ...draft, isMinimized: false })}
+            className="p-1 hover:bg-[#334155] rounded text-[#94A3B8] hover:text-white"
+            title="Expand"
+          >
+            <Square className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 hover:bg-[#DC2626] rounded text-[#94A3B8] hover:text-white"
+            title="Close"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pointer-events-auto w-[420px] sm:w-[480px] max-h-[85vh] h-[520px] bg-white rounded-t-lg shadow-2xl border border-[#CBD5E1] flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-200">
+      {/* Card Header (Gmail style) */}
+      <div className="bg-[#1E293B] text-white px-3.5 py-2.5 flex items-center justify-between select-none shrink-0">
+        <div className="flex items-center gap-2">
+          <BookOpen className="w-4 h-4 text-[#38BDF8]" />
+          <span className="text-xs font-semibold tracking-wide">{draft.title}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onUpdate({ ...draft, isMinimized: true })}
+            className="p-1 hover:bg-[#334155] rounded text-[#94A3B8] hover:text-white transition-colors"
+            title="Minimize"
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 hover:bg-[#DC2626] rounded text-[#94A3B8] hover:text-white transition-colors"
+            title="Close"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Card Body */}
+      <div className="p-3.5 overflow-y-auto space-y-3 flex-1 bg-[#F8FAFC]/50 text-xs">
+        <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <label className="block text-[11px] font-medium text-[#DC2626] mb-1">Date*</label>
+            <input
+              type="date"
+              value={draft.date}
+              onChange={(e) => onUpdate({ ...draft, date: e.target.value })}
+              className="w-full h-8 px-2 text-xs border border-gray-300 rounded bg-white focus:outline-none focus:border-[#408DFB]"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-medium text-gray-700 mb-1">Reference#</label>
+            <input
+              type="text"
+              value={draft.reference}
+              onChange={(e) => onUpdate({ ...draft, reference: e.target.value })}
+              placeholder="e.g. JN-REF"
+              className="w-full h-8 px-2 text-xs border border-gray-300 rounded bg-white focus:outline-none focus:border-[#408DFB]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-medium text-gray-700 mb-1">Notes</label>
+          <input
+            type="text"
+            value={draft.notes}
+            onChange={(e) => onUpdate({ ...draft, notes: e.target.value })}
+            placeholder="Journal description / notes..."
+            className="w-full h-8 px-2 text-xs border border-gray-300 rounded bg-white focus:outline-none focus:border-[#408DFB]"
+          />
+        </div>
+
+        {/* Lines */}
+        <div className="border border-gray-200 rounded bg-white overflow-hidden">
+          <div className="grid grid-cols-[1fr_76px_76px_26px] gap-1.5 px-2 py-1.5 bg-gray-50 border-b border-gray-200 text-[10px] font-semibold text-gray-500 uppercase">
+            <span>Account</span>
+            <span className="text-right">Debit</span>
+            <span className="text-right">Credit</span>
+            <span />
+          </div>
+          <div className="divide-y divide-gray-100">
+            {draft.lines.map((line, lIdx) => (
+              <div key={line.id} className="grid grid-cols-[1fr_76px_76px_26px] gap-1.5 p-1.5 items-center">
+                <select
+                  value={line.accountId}
+                  onChange={(e) => {
+                    const acc = allAccounts.find((a) => a.id === e.target.value) || null;
+                    updateLine(lIdx, { accountId: e.target.value, account: acc });
+                  }}
+                  className="h-7 px-1.5 text-[11px] border border-gray-300 rounded bg-white focus:outline-none focus:border-[#408DFB] truncate"
+                >
+                  <option value="">Select Account</option>
+                  {allAccounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.code ? `[${acc.code}] ` : ''}{acc.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={line.debit}
+                  onChange={(e) => updateLine(lIdx, { debit: e.target.value, credit: e.target.value ? '' : line.credit })}
+                  placeholder="0.00"
+                  className="h-7 px-1.5 text-[11px] text-right border border-gray-300 rounded bg-white focus:outline-none focus:border-[#408DFB]"
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  value={line.credit}
+                  onChange={(e) => updateLine(lIdx, { credit: e.target.value, debit: e.target.value ? '' : line.debit })}
+                  placeholder="0.00"
+                  className="h-7 px-1.5 text-[11px] text-right border border-gray-300 rounded bg-white focus:outline-none focus:border-[#408DFB]"
+                />
+                <button
+                  type="button"
+                  disabled={draft.lines.length <= 2}
+                  onClick={() => {
+                    if (draft.lines.length <= 2) return;
+                    onUpdate({ ...draft, lines: draft.lines.filter((_, idx) => idx !== lIdx) });
+                  }}
+                  className="p-1 text-gray-400 hover:text-red-500 disabled:opacity-30 cursor-pointer"
+                  title="Remove row"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="px-2 py-1.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() =>
+                onUpdate({
+                  ...draft,
+                  lines: [
+                    ...draft.lines,
+                    { id: `cloned-line-${Date.now()}`, accountId: '', account: null, description: '', contactId: '', debit: '', credit: '' },
+                  ],
+                })
+              }
+              className="text-[11px] text-[#408DFB] hover:underline font-medium flex items-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-3 h-3" /> Add Row
+            </button>
+            <div className="text-[11px] font-medium flex items-center gap-2">
+              <span className="text-gray-600">Dr: {formatINR(totalDebit)}</span>
+              <span className="text-gray-600">Cr: {formatINR(totalCredit)}</span>
+              <span className={isBalanced ? 'text-emerald-600 font-semibold' : 'text-red-600 font-semibold'}>
+                {isBalanced ? 'Balanced' : 'Unbalanced'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Card Footer */}
+      <div className="p-2.5 bg-white border-t border-gray-200 flex items-center justify-between shrink-0 gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => handleFloatingSave(false)}
+            className="bg-[#2563EB] hover:bg-blue-700 text-white font-medium px-3 py-1.5 rounded text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+          >
+            {isSaving && <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white" />}
+            <span>Save & Publish</span>
+          </button>
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => handleFloatingSave(true)}
+            className="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-medium px-2.5 py-1.5 rounded text-xs transition-colors cursor-pointer"
+            title="Publish & open another duplicate"
+          >
+            Save & Clone
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1 cursor-pointer"
+        >
+          Discard
+        </button>
+      </div>
+    </div>
+  );
+};
 
 // Category Configuration & Golden Rules
 const CATEGORY_META: Record<
@@ -383,9 +703,8 @@ const FloatingAccountSelector: React.FC<FloatingAccountSelectorProps> = ({
                     <div
                       key={acc.id}
                       onClick={() => onSelect(acc)}
-                      className={`px-3 py-1.5 cursor-pointer flex items-center justify-between text-xs hover:bg-[#F0F5FF] ${
-                        isSelected ? 'bg-blue-50 text-[#408DFB] font-medium' : 'text-[#2B2F36]'
-                      }`}
+                      className={`px-3 py-1.5 cursor-pointer flex items-center justify-between text-xs hover:bg-[#F0F5FF] ${isSelected ? 'bg-blue-50 text-[#408DFB] font-medium' : 'text-[#2B2F36]'
+                        }`}
                     >
                       <div className="truncate pr-2">
                         <span>{acc.name}</span>
@@ -466,6 +785,9 @@ export const JournalVoucherForm: React.FC = () => {
   // Attachments (up to 5 files, 10MB each)
   const [attachments, setAttachments] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Floating Gmail-style cloned journal modals
+  const [clonedModals, setClonedModals] = useState<ClonedJournalDraft[]>([]);
 
   // Prefill next sequential journal number if not editing draft
   const { data: nextNumberData } = useQuery({
@@ -839,7 +1161,7 @@ export const JournalVoucherForm: React.FC = () => {
 
   // Save / Publish Mutation
   const postMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (_vars?: { isSaveAndNew?: boolean }) => {
       // Filter out empty lines
       const activeLines = lines.filter(
         (l) => l.accountId || (Number(l.debit) || 0) > 0 || (Number(l.credit) || 0) > 0
@@ -871,7 +1193,7 @@ export const JournalVoucherForm: React.FC = () => {
 
       return api.post('/journal-entries', payload);
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, _variables) => {
       const draftId = searchParams.get('draftId');
       const companyId = useSessionStore.getState().user?.companyId;
       if (draftId && companyId) {
@@ -882,7 +1204,7 @@ export const JournalVoucherForm: React.FC = () => {
             const list = JSON.parse(raw);
             localStorage.setItem(storageKey, JSON.stringify(list.filter((d: any) => d.id !== draftId)));
           }
-        } catch {}
+        } catch { }
       }
 
       notification.success('Manual journal published successfully to General Ledger!');
@@ -890,7 +1212,25 @@ export const JournalVoucherForm: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: ['journal-entries'] });
       await queryClient.invalidateQueries({ queryKey: ['journal-entries-next-number'] });
       await queryClient.invalidateQueries({ queryKey: ['accounts-lookup-full'] });
-      navigate('/journal-entries');
+
+      if (_variables?.isSaveAndNew) {
+        setReferenceNo('');
+        setNotes('');
+        setAttachments([]);
+        setLines([
+          { id: `line-${Date.now()}-1`, accountId: '', account: null, description: '', contactId: '', debit: '', credit: '' },
+          { id: `line-${Date.now()}-2`, accountId: '', account: null, description: '', contactId: '', debit: '', credit: '' },
+        ]);
+        const nextNum = parseInt(journalNumber, 10);
+        if (!isNaN(nextNum)) {
+          setJournalNumber(String(nextNum + 1));
+        }
+        if (searchParams.get('draftId')) {
+          navigate('/journal-entries/new', { replace: true });
+        }
+      } else {
+        navigate('/journal-entries');
+      }
     },
     onError: (err: any) => {
       const msg = err.response?.data?.message || err.message || 'Failed to publish manual journal';
@@ -898,8 +1238,8 @@ export const JournalVoucherForm: React.FC = () => {
     },
   });
 
-  // Handle Save and Publish vs Save as Draft
-  const handleSave = (asDraft = false) => {
+  // Handle Save and Publish vs Save and New vs Save as Draft
+  const handleSave = (asDraft = false, isSaveAndNew = false) => {
     if (asDraft) {
       if (!voucherDate) {
         notification.error('Please enter a date for the draft journal.');
@@ -956,8 +1296,49 @@ export const JournalVoucherForm: React.FC = () => {
       notification.error(error);
       return;
     }
-    postMutation.mutate();
+    postMutation.mutate({ isSaveAndNew });
   };
+
+  // Clone current entered journal into a floating Gmail-style modal
+  const handleCloneToModal = () => {
+    const nextIndex = clonedModals.length + 2;
+    const newDraft: ClonedJournalDraft = {
+      id: `journal-draft-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      title: `Journal #${nextIndex}`,
+      date: voucherDate || new Date().toISOString().split('T')[0],
+      reference: referenceNo,
+      notes,
+      currency,
+      lines: lines.map((l, idx) => ({
+        ...l,
+        id: `cloned-line-${Date.now()}-${idx}`,
+      })),
+      isMinimized: false,
+    };
+    setClonedModals((prev) => [...prev, newDraft]);
+    notification.success(`Duplicate journal popup opened (Journal #${nextIndex})`);
+  };
+
+  // Keyboard shortcut listener (Alt+S, Alt+N, Alt+D)
+  const shortcutHandlersRef = useRef({ handleSave, handleCloneToModal });
+  shortcutHandlersRef.current = { handleSave, handleCloneToModal };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        shortcutHandlersRef.current.handleSave(false, false);
+      } else if (e.altKey && (e.key === 'n' || e.key === 'N')) {
+        e.preventDefault();
+        shortcutHandlersRef.current.handleSave(false, true);
+      } else if (e.altKey && (e.key === 'd' || e.key === 'D')) {
+        e.preventDefault();
+        shortcutHandlersRef.current.handleCloneToModal();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   return (
     <div className="h-full w-full bg-white text-[#333] flex flex-col font-sans select-none overflow-hidden">
@@ -1257,9 +1638,8 @@ export const JournalVoucherForm: React.FC = () => {
                         }}
                         type="button"
                         onClick={() => setActiveSelectorIndex(idx)}
-                        className={`w-full h-[44px] px-3 text-left text-[13px] flex items-center justify-between cursor-pointer border-0 outline-none ${
-                          line.account ? 'text-[#333]' : 'text-gray-400'
-                        }`}
+                        className={`w-full h-[44px] px-3 text-left text-[13px] flex items-center justify-between cursor-pointer border-0 outline-none ${line.account ? 'text-[#333]' : 'text-gray-400'
+                          }`}
                       >
                         <span className="truncate">
                           {line.account ? line.account.name : 'Select an account'}
@@ -1457,19 +1837,48 @@ export const JournalVoucherForm: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => handleSave(false)}
+            onClick={() => handleSave(false, false)}
             disabled={postMutation.isPending}
-            className="h-[36px] px-5 bg-[#408dfb] hover:bg-[#3078e0] disabled:bg-blue-300 text-white rounded-[4px] text-[13px] font-medium flex items-center gap-2 transition-colors cursor-pointer"
+            className="h-[36px] px-4 bg-[#2563EB] hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-[4px] text-[13px] font-medium flex items-center gap-2 transition-colors cursor-pointer"
           >
-            {postMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>Save and Publish</span>
+            {postMutation.isPending && !postMutation.variables?.isSaveAndNew && (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            )}
+            <span>Save (Alt+S)</span>
           </button>
 
           <button
             type="button"
-            onClick={() => handleSave(true)}
+            onClick={() => handleSave(false, true)}
             disabled={postMutation.isPending}
-            className="h-[36px] px-5 bg-white border border-[#d9dce3] hover:bg-gray-50 text-[#333] rounded-[4px] text-[13px] font-medium transition-colors cursor-pointer"
+            className="h-[36px] px-4 bg-white border border-[#d9dce3] hover:bg-gray-50 text-[#333] rounded-[4px] text-[13px] font-medium flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {postMutation.isPending && postMutation.variables?.isSaveAndNew && (
+              <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+            )}
+            <span>Save and New (Alt+N)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCloneToModal}
+            className="h-[36px] px-3.5 bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#1E293B] border border-[#CBD5E1] font-semibold rounded-[4px] text-[13px] transition-colors flex items-center gap-1.5 cursor-pointer hover:border-[#94A3B8]"
+            title="Pop open a duplicate journal modal with current data (Alt+D)"
+          >
+            <Copy className="w-3.5 h-3.5 text-[#2563EB]" />
+            <span>Duplicate into Modal (Alt+D)</span>
+            {clonedModals.length > 0 && (
+              <span className="ml-0.5 bg-[#EFF6FF] text-[#2563EB] text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-[#BFDBFE]">
+                {clonedModals.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSave(true, false)}
+            disabled={postMutation.isPending}
+            className="h-[36px] px-4 bg-white border border-[#d9dce3] hover:bg-gray-50 text-[#333] rounded-[4px] text-[13px] font-medium transition-colors cursor-pointer"
           >
             Save as Draft
           </button>
@@ -1639,6 +2048,48 @@ export const JournalVoucherForm: React.FC = () => {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* 6. Floating Cloned Journal Windows (Gmail style compose dock) */}
+      {clonedModals.length > 0 && (
+        <div className="fixed bottom-0 right-4 z-50 flex items-end gap-3 pointer-events-none max-w-full overflow-x-auto p-2">
+          {clonedModals.map((draft, idx) => (
+            <FloatingJournalCard
+              key={draft.id}
+              draft={draft}
+              index={idx}
+              allAccounts={allAccounts}
+              onUpdate={(updated) => {
+                setClonedModals((prev) =>
+                  prev.map((d) => (d.id === draft.id ? updated : d))
+                );
+              }}
+              onClose={() => {
+                setClonedModals((prev) => prev.filter((d) => d.id !== draft.id));
+              }}
+              onCloneAnother={(current) => {
+                const newIndex = clonedModals.length + 2;
+                const newDraft: ClonedJournalDraft = {
+                  ...current,
+                  id: `journal-draft-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+                  title: `Journal #${newIndex}`,
+                  lines: current.lines.map((l, lIdx) => ({
+                    ...l,
+                    id: `cloned-line-${Date.now()}-${lIdx}`,
+                  })),
+                  isMinimized: false,
+                };
+                setClonedModals((prev) => [...prev, newDraft]);
+              }}
+              onSuccessSave={async () => {
+                await erpInvalidate.journalEntry(queryClient);
+                await queryClient.invalidateQueries({ queryKey: ['journal-entries'] });
+                await queryClient.invalidateQueries({ queryKey: ['journal-entries-next-number'] });
+                await queryClient.invalidateQueries({ queryKey: ['accounts-lookup-full'] });
+                setClonedModals((prev) => prev.filter((d) => d.id !== draft.id));
+              }}
+            />
+          ))}
         </div>
       )}
     </div>
