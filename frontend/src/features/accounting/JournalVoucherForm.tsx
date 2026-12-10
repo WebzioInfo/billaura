@@ -133,6 +133,7 @@ const FloatingJournalCard: React.FC<FloatingJournalCardProps> = ({
     }
 
     setIsSaving(true);
+    const toastId = notification.loading(`Processing ${draft.title}...`, { title: 'Processing' });
     try {
       const payload = {
         date: draft.date,
@@ -147,7 +148,7 @@ const FloatingJournalCard: React.FC<FloatingJournalCardProps> = ({
       };
 
       await api.post('/journal-entries', payload);
-      notification.success(`${draft.title} published successfully!`);
+      notification.update(toastId, 'success', `${draft.title} published successfully!`, { title: 'Done' });
 
       if (andClone) {
         onCloneAnother(draft);
@@ -156,7 +157,7 @@ const FloatingJournalCard: React.FC<FloatingJournalCardProps> = ({
     } catch (err: any) {
       const msg = err.response?.data?.message;
       const formatted = Array.isArray(msg) ? msg.join(', ') : msg;
-      notification.error(formatted || `Failed to publish ${draft.title}`);
+      notification.update(toastId, 'error', formatted || `Failed to publish ${draft.title}`, { title: 'Failed' });
     } finally {
       setIsSaving(false);
     }
@@ -1160,8 +1161,10 @@ export const JournalVoucherForm: React.FC = () => {
   }, [isRecurring, profileName, voucherDate, notes, lines, totalDebit, totalCredit, isBalanced, difference]);
 
   // Save / Publish Mutation
+  const postToastIdRef = useRef<string | undefined>(undefined);
   const postMutation = useMutation({
     mutationFn: async (_vars?: { isSaveAndNew?: boolean }) => {
+      postToastIdRef.current = notification.loading('Processing manual journal...', { title: 'Processing' });
       // Filter out empty lines
       const activeLines = lines.filter(
         (l) => l.accountId || (Number(l.debit) || 0) > 0 || (Number(l.credit) || 0) > 0
@@ -1207,7 +1210,12 @@ export const JournalVoucherForm: React.FC = () => {
         } catch { }
       }
 
-      notification.success('Manual journal published successfully to General Ledger!');
+      if (postToastIdRef.current) {
+        notification.update(postToastIdRef.current, 'success', 'Manual journal published successfully to General Ledger!', { title: 'Done' });
+        postToastIdRef.current = undefined;
+      } else {
+        notification.success('Manual journal published successfully to General Ledger!', { title: 'Done' });
+      }
       await erpInvalidate.journalEntry(queryClient);
       await queryClient.invalidateQueries({ queryKey: ['journal-entries'] });
       await queryClient.invalidateQueries({ queryKey: ['journal-entries-next-number'] });
@@ -1234,7 +1242,13 @@ export const JournalVoucherForm: React.FC = () => {
     },
     onError: (err: any) => {
       const msg = err.response?.data?.message || err.message || 'Failed to publish manual journal';
-      notification.error(msg);
+      const formatted = Array.isArray(msg) ? msg.join(', ') : msg;
+      if (postToastIdRef.current) {
+        notification.update(postToastIdRef.current, 'error', formatted, { title: 'Failed' });
+        postToastIdRef.current = undefined;
+      } else {
+        notification.error(formatted, { title: 'Failed' });
+      }
     },
   });
 
