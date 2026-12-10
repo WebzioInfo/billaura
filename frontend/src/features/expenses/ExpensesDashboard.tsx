@@ -98,7 +98,7 @@ export const ExpensesDashboard: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(25);
+  const [limit, setLimit] = useState(100);
   const [selectedExpense, setSelectedExpense] = useState<any | null>(null);
   const [showPdfView, setShowPdfView] = useState(false);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
