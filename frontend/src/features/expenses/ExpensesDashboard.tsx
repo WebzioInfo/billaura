@@ -24,7 +24,7 @@ import {
   ArrowUpDown,
   X,
 } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import apiClient, { ensureArray } from '@/core/api';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import {
@@ -217,31 +217,47 @@ export const ExpensesDashboard: React.FC = () => {
   }, [selectedDate, dateFilterPreset]);
 
   // Queries
+  const fetchExpensesPage = async (targetPage: number) => {
+    const res = await apiClient.get<any>('/expenses', {
+      params: {
+        page: targetPage,
+        limit,
+        search: debouncedSearch || undefined,
+        view: currentView !== 'all' && currentView !== 'categories' ? currentView : undefined,
+        sortBy: sortField,
+        sortOrder,
+        ...dateQueryParams,
+      },
+    });
+    const raw = res.data?.data || res.data || res || [];
+    const items = Array.isArray(raw) ? raw : [];
+    const total = res.data?.meta?.total ?? (res as any)?.meta?.total ?? items.length;
+    return { items, total: Number(total) };
+  };
+
   const { data: expensesResponse, isLoading: loadingExpenses } = useQuery({
     queryKey: ['expenses', page, limit, debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder],
-    queryFn: async () => {
-      const res = await apiClient.get<any>('/expenses', {
-        params: {
-          page,
-          limit,
-          search: debouncedSearch || undefined,
-          view: currentView !== 'all' && currentView !== 'categories' ? currentView : undefined,
-          sortBy: sortField,
-          sortOrder,
-          ...dateQueryParams,
-        },
-      });
-      const raw = res.data?.data || res.data || res || [];
-      const items = Array.isArray(raw) ? raw : [];
-      const total = res.data?.meta?.total ?? (res as any)?.meta?.total ?? items.length;
-      return { items, total: Number(total) };
-    },
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: 'always',
+    queryFn: () => fetchExpensesPage(page),
+    staleTime: 5 * 60 * 1000, // Cache fetched pages for 5 mins (one-time fetch per page)
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    placeholderData: keepPreviousData,
   });
   const expenses = expensesResponse?.items || [];
   const totalExpensesCount = expensesResponse?.total ?? expenses.length;
+
+  // Prefetch next page into cache for instant Next navigation
+  useEffect(() => {
+    const totalPages = Math.max(1, Math.ceil(totalExpensesCount / limit));
+    if (!loadingExpenses && page < totalPages) {
+      const nextPage = page + 1;
+      queryClient.prefetchQuery({
+        queryKey: ['expenses', nextPage, limit, debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder],
+        queryFn: () => fetchExpensesPage(nextPage),
+        staleTime: 5 * 60 * 1000,
+      });
+    }
+  }, [page, limit, totalExpensesCount, loadingExpenses, debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder, queryClient]);
 
   const { data: categoriesData, isLoading: loadingCategories } = useQuery({
     queryKey: ['expense-categories'],
@@ -1356,7 +1372,7 @@ export const ExpensesDashboard: React.FC = () => {
                 )}
               </ZohoSplitDetail>
             ) : (
-              <div className="w-full h-full flex flex-col">
+              <div className="w-full h-full min-h-0 flex flex-col">
                 {/* Active Date Filter Alert / Indicator */}
                 {(selectedDate || dateFilterPreset !== 'ALL') && (
                   <div className="px-4 py-2 bg-[#F0F7FF] border-b border-[#BFDBFE] flex items-center justify-between text-xs text-[#1E40AF] shrink-0">
