@@ -96,6 +96,9 @@ export const ExpensesDashboard: React.FC = () => {
   const viewMenuRef = useRef<HTMLDivElement>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
   const [selectedExpense, setSelectedExpense] = useState<any | null>(null);
   const [showPdfView, setShowPdfView] = useState(false);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
@@ -105,6 +108,18 @@ export const ExpensesDashboard: React.FC = () => {
   const [dateFilterPreset, setDateFilterPreset] = useState<string>('ALL'); // 'ALL' | 'TODAY' | 'YESTERDAY' | 'THIS_MONTH' | 'LAST_MONTH' | 'CUSTOM'
   const [sortField, setSortField] = useState<'date' | 'expenseNo' | 'amount'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+
+  // Debounce search query and reset to page 1 on filter/sort changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder]);
 
   // Modals
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
@@ -171,18 +186,62 @@ export const ExpensesDashboard: React.FC = () => {
     },
   });
 
+  // Compute date range params for server-side filtering
+  const dateQueryParams = React.useMemo(() => {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const toYmd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+    if (selectedDate) {
+      return { date: selectedDate };
+    }
+    const now = new Date();
+    if (dateFilterPreset === 'TODAY') {
+      return { date: toYmd(now) };
+    }
+    if (dateFilterPreset === 'YESTERDAY') {
+      const yest = new Date(now);
+      yest.setDate(yest.getDate() - 1);
+      return { date: toYmd(yest) };
+    }
+    if (dateFilterPreset === 'THIS_MONTH') {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+      return { startDate: start.toISOString(), endDate: end.toISOString() };
+    }
+    if (dateFilterPreset === 'LAST_MONTH') {
+      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+      return { startDate: start.toISOString(), endDate: end.toISOString() };
+    }
+    return {};
+  }, [selectedDate, dateFilterPreset]);
+
   // Queries
-  const { data: expensesData, isLoading: loadingExpenses } = useQuery({
-    queryKey: ['expenses'],
+  const { data: expensesResponse, isLoading: loadingExpenses } = useQuery({
+    queryKey: ['expenses', page, limit, debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder],
     queryFn: async () => {
-      const res = await apiClient.get('/expenses', { params: { limit: 500 } });
-      return ensureArray(res);
+      const res = await apiClient.get<any>('/expenses', {
+        params: {
+          page,
+          limit,
+          search: debouncedSearch || undefined,
+          view: currentView !== 'all' && currentView !== 'categories' ? currentView : undefined,
+          sortBy: sortField,
+          sortOrder,
+          ...dateQueryParams,
+        },
+      });
+      const raw = res.data?.data || res.data || res || [];
+      const items = Array.isArray(raw) ? raw : [];
+      const total = res.data?.meta?.total ?? (res as any)?.meta?.total ?? items.length;
+      return { items, total: Number(total) };
     },
     staleTime: 0,
     gcTime: 0,
     refetchOnMount: 'always',
   });
-  const expenses = Array.isArray(expensesData) ? expensesData : [];
+  const expenses = expensesResponse?.items || [];
+  const totalExpensesCount = expensesResponse?.total ?? expenses.length;
 
   const { data: categoriesData, isLoading: loadingCategories } = useQuery({
     queryKey: ['expense-categories'],
@@ -1346,6 +1405,16 @@ export const ExpensesDashboard: React.FC = () => {
                   keyField="id"
                   isLoading={loadingExpenses}
                   onRowClick={(exp) => setSelectedExpense(exp)}
+                  pagination={{
+                    currentPage: page,
+                    pageSize: limit,
+                    totalCount: totalExpensesCount,
+                    onPageChange: (p) => setPage(p),
+                    onPageSizeChange: (l) => {
+                      setLimit(l);
+                      setPage(1);
+                    },
+                  }}
                   emptyState={
                     <ZohoEmptyState
                       title="Record and manage your business expenses."

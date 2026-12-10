@@ -41,18 +41,37 @@ export class ExpensesService {
       };
     }
 
+    const searchTerm = query.search?.trim();
+    const numericSearch = searchTerm ? Number(searchTerm.replace(/[,₹\s]/g, '')) : NaN;
+    const searchLower = searchTerm?.toLowerCase() || '';
+
+    const searchOr: Prisma.ExpenseWhereInput[] = searchTerm
+      ? [
+          { expenseNo: { contains: searchTerm, mode: 'insensitive' } },
+          { billNumber: { contains: searchTerm, mode: 'insensitive' } },
+          { description: { contains: searchTerm, mode: 'insensitive' } },
+          { notes: { contains: searchTerm, mode: 'insensitive' } },
+          { category: { name: { contains: searchTerm, mode: 'insensitive' } } },
+          { vendor: { name: { contains: searchTerm, mode: 'insensitive' } } },
+          { bankAccount: { name: { contains: searchTerm, mode: 'insensitive' } } },
+          { cashAccount: { name: { contains: searchTerm, mode: 'insensitive' } } },
+          ...(searchLower.includes('cash') || searchLower.includes('petty')
+            ? [{ paymentMethod: 'CASH' as const }]
+            : []),
+          ...(searchLower.includes('bank')
+            ? [{ paymentMethod: { in: ['BANK_TRANSFER', 'CHEQUE', 'UPI', 'CARD'] as any[] } }]
+            : []),
+          ...(!isNaN(numericSearch) && isFinite(numericSearch) && numericSearch > 0
+            ? [{ amount: numericSearch }, { totalAmount: numericSearch }]
+            : []),
+        ]
+      : [];
+
     const where: Prisma.ExpenseWhereInput = {
       companyId,
       deletedAt: null,
       ...(dateFilter ? { date: dateFilter } : {}),
-      ...(query.search
-        ? {
-            OR: [
-              { expenseNo: { contains: query.search } },
-              { description: { contains: query.search } },
-            ],
-          }
-        : {}),
+      ...(searchOr.length > 0 ? { OR: searchOr } : {}),
     };
 
     const sortOrder = query.sortOrder === 'asc' ? 'asc' : 'desc';

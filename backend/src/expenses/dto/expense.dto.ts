@@ -23,6 +23,10 @@ export class ExpenseQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   endDate?: string;
+
+  @IsOptional()
+  @IsString()
+  view?: string;
 }
 
 export class CreateExpenseDto {
