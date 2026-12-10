@@ -389,6 +389,11 @@ export const ExpensesDashboard: React.FC = () => {
   // Filter expenses based on search, current view, and date
   const filteredExpenses = expenses.filter((e: any) => {
     const q = searchQuery.toLowerCase();
+    const paidThroughName =
+      e.bankAccount?.name ||
+      e.cashAccount?.name ||
+      (e.paymentMethod === 'CASH' ? 'Petty Cash' : 'Bank Account');
+    const amtVal = e.totalAmount || e.amount;
     const matchesSearch =
       (e.expenseNo || '').toLowerCase().includes(q) ||
       (e.category?.name || '').toLowerCase().includes(q) ||
@@ -396,6 +401,9 @@ export const ExpensesDashboard: React.FC = () => {
       (e.reference || e.billNumber || '').toLowerCase().includes(q) ||
       (e.notes || e.description || '').toLowerCase().includes(q) ||
       (e.customerName || '').toLowerCase().includes(q) ||
+      paidThroughName.toLowerCase().includes(q) ||
+      String(amtVal ?? '').toLowerCase().includes(q) ||
+      formatCurrency(amtVal).toLowerCase().includes(q) ||
       formatDate(e.date).toLowerCase().includes(q);
 
     if (!matchesSearch) return false;
