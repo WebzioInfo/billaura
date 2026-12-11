@@ -420,27 +420,30 @@ export const ExecutiveDashboard: React.FC = () => {
             {/* 2. Total Payables Card */}
             <div className="bg-white border border-[#E5E7EB] rounded p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+                <span className="text-[15px] font-semibold text-[#111827]">
                   Total Payables
                 </span>
                 <button
                   type="button"
                   onClick={() => navigate('/bills/new')}
-                  className="text-xs text-[#408DFB] hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
+                  className="text-[13px] text-[#2B2F36] hover:text-[#408DFB] font-medium flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" /> New
+                  <span className="w-4 h-4 rounded-full bg-[#408DFB] text-white flex items-center justify-center">
+                    <Plus className="w-3 h-3 stroke-[2.5]" />
+                  </span>
+                  New
                 </button>
               </div>
 
               <div>
-                <span className="text-[11px] text-gray-500 block">Total Unpaid Bills</span>
-                <span className="text-2xl font-bold text-gray-900 font-mono">
+                <span className="text-[12px] text-[#6B7280] block mb-0.5">Total Unpaid Bills</span>
+                <span className="text-[22px] font-semibold text-[#111827] tabular-nums">
                   {formatINR(payables.total)}
                 </span>
               </div>
 
               {/* Split Bar */}
-              <div className="w-full h-2 rounded-full overflow-hidden flex bg-gray-100">
+              <div className="w-full h-2.5 rounded-[2px] overflow-hidden flex bg-[#F3F4F6]">
                 <div
                   style={{ width: `${payables.currentPct}%` }}
                   className="bg-[#408DFB] h-full"

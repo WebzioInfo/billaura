@@ -2702,14 +2702,21 @@ export class InvoicesService {
 
     let nextNum = maxNum + 1;
     let candidate = `${detectedPrefix}${String(nextNum).padStart(padding, '0')}`;
-    const existingCandidates = await this.prisma.invoice.findMany({
-      where: { companyId, invoiceNo: { startsWith: detectedPrefix } },
-      select: { invoiceNo: true },
-    });
-    const existingSet = new Set(existingCandidates.map((i) => i.invoiceNo));
-    while (existingSet.has(candidate)) {
-      nextNum++;
-      candidate = `${detectedPrefix}${String(nextNum).padStart(padding, '0')}`;
+    if (typeof this.prisma.invoice.findMany === 'function') {
+      const existingCandidates = await this.prisma.invoice.findMany({
+        where: { companyId, invoiceNo: { startsWith: detectedPrefix } },
+        select: { invoiceNo: true },
+      });
+      const existingSet = new Set(existingCandidates.map((i) => i.invoiceNo));
+      while (existingSet.has(candidate)) {
+        nextNum++;
+        candidate = `${detectedPrefix}${String(nextNum).padStart(padding, '0')}`;
+      }
+    } else {
+      while (await this.prisma.invoice.findFirst({ where: { companyId, invoiceNo: candidate } })) {
+        nextNum++;
+        candidate = `${detectedPrefix}${String(nextNum).padStart(padding, '0')}`;
+      }
     }
 
     return { nextNumber: candidate, prefix: detectedPrefix };

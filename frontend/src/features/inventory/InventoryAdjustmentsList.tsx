@@ -98,7 +98,7 @@ export const InventoryAdjustmentsList: React.FC = () => {
     queryFn: async () => {
       try {
         const res: any = await api.get('/inventory/transactions', {
-          params: { page: 1, limit: 100 },
+          params: { page, limit: 100 },
         });
         return res.data || res;
       } catch (err) {

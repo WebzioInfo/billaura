@@ -531,56 +531,67 @@ export class PurchasesService {
         }
 
         if (targetWarehouse && !skipStockUpdate) {
+          const itemProductIds = [...new Set(itemsToCreate.map((i) => i.productId).filter(Boolean))] as string[];
+          const [productsList, existingStocks] = itemProductIds.length > 0
+            ? await Promise.all([
+                tx.product.findMany({ where: { id: { in: itemProductIds }, companyId } }),
+                tx.stock.findMany({ where: { companyId, warehouseId: targetWarehouse.id, productId: { in: itemProductIds } } }),
+              ])
+            : [[], []];
+
+          const productMap = new Map(productsList.map((p) => [p.id, p]));
+          const stockMap = new Map(existingStocks.map((s) => [s.productId, s]));
+          const stockQtyMap = new Map(existingStocks.map((s) => [s.productId, Number(s.quantity)]));
+          const stockLedgerRows: any[] = [];
+          const stocksToCreate: any[] = [];
+          const stockUpdates: Promise<any>[] = [];
+
           for (const item of itemsToCreate) {
             if (!item.productId) continue;
 
-            const prod = await tx.product.findFirst({
-              where: { id: item.productId, companyId },
-            });
+            const prod = productMap.get(item.productId);
             if (prod && (prod.isService || !prod.isInventoryItem)) continue;
 
-            const stock = await tx.stock.findFirst({
-              where: { companyId, productId: item.productId, warehouseId: targetWarehouse.id },
-            });
-
-            const currentQty = stock ? Number(stock.quantity) : 0;
+            const currentQty = stockQtyMap.get(item.productId) ?? 0;
             const newQty = currentQty + item.qty;
+            stockQtyMap.set(item.productId, newQty);
 
-            if (stock) {
-              await tx.stock.update({
-                where: { id: stock.id },
-                data: {
-                  quantity: newQty,
-                  availableQuantity: newQty,
-                },
-              });
+            const existingStock = stockMap.get(item.productId);
+            if (existingStock) {
+              stockUpdates.push(
+                tx.stock.update({
+                  where: { id: existingStock.id },
+                  data: { quantity: newQty, availableQuantity: newQty },
+                }),
+              );
             } else {
-              await tx.stock.create({
-                data: {
-                  companyId,
-                  productId: item.productId,
-                  warehouseId: targetWarehouse.id,
-                  quantity: newQty,
-                  availableQuantity: newQty,
-                },
-              });
-            }
-
-            // Stock ledger entry
-            await tx.stockLedger.create({
-              data: {
+              stocksToCreate.push({
                 companyId,
                 productId: item.productId,
-                type: 'PURCHASE',
-                quantityBefore: currentQty,
-                quantityChange: item.qty,
-                quantityAfter: newQty,
-                notes: `Received via Purchase ${purchaseNo}`,
-                referenceId: purchase.id,
-                referenceType: 'PURCHASE'
-              },
+                warehouseId: targetWarehouse.id,
+                quantity: newQty,
+                availableQuantity: newQty,
+              });
+              // Mark as created in map so duplicate productId in same bill updates instead of creating twice
+              stockMap.set(item.productId, { id: '' } as any);
+            }
+
+            stockLedgerRows.push({
+              companyId,
+              productId: item.productId,
+              type: 'PURCHASE',
+              quantityBefore: currentQty,
+              quantityChange: item.qty,
+              quantityAfter: newQty,
+              notes: `Received via Purchase ${purchaseNo}`,
+              referenceId: purchase.id,
+              referenceType: 'PURCHASE',
             });
           }
+
+          if (stockUpdates.length > 0) await Promise.all(stockUpdates);
+          if (stocksToCreate.length > 0) await tx.stock.createMany({ data: stocksToCreate });
+          if (stockLedgerRows.length > 0) await tx.stockLedger.createMany({ data: stockLedgerRows });
         }
 
         // 6. Post automatic balanced journal entry to General Ledger

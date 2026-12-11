@@ -364,11 +364,25 @@ export class ReceiptsService {
       let allocatedAmount = 0;
 
       if (dto.allocations && dto.allocations.length > 0) {
-        // Manual allocation
+        // Manual allocation - batch fetch invoices to avoid N+1
+        const allocInvoiceIds = [...new Set(dto.allocations.map((a) => a.invoiceId))];
+        const allocInvoices =
+          typeof tx.invoice.findMany === 'function'
+            ? (await tx.invoice.findMany({
+                where: { id: { in: allocInvoiceIds }, companyId },
+              })) || []
+            : [];
+        const allocInvoiceMap = new Map(allocInvoices.map((inv) => [inv.id, inv]));
+
+        const allocationsToCreate: Array<{ receiptId: string; invoiceId: string; amount: number }> = [];
+        const invoiceUpdates: Promise<any>[] = [];
+
         for (const alloc of dto.allocations) {
-          const inv = await tx.invoice.findFirst({
-            where: { id: alloc.invoiceId, companyId },
-          });
+          const inv =
+            allocInvoiceMap.get(alloc.invoiceId) ??
+            (await tx.invoice.findFirst({
+              where: { id: alloc.invoiceId, companyId },
+            }));
           if (!inv) throw new NotFoundException(`Invoice with ID ${alloc.invoiceId} not found`);
 
           const unpaid = Number(inv.grandTotal) - Number(inv.amountPaid);
@@ -379,19 +393,29 @@ export class ReceiptsService {
           const newPaid = Number(inv.amountPaid) + alloc.amount;
           const status = newPaid >= Number(inv.grandTotal) - 0.005 ? 'PAID' : 'PARTIAL';
 
-          await tx.invoice.update({
-            where: { id: inv.id },
-            data: { amountPaid: newPaid, status: status as any },
-          });
-
-          await tx.receiptAllocation.create({
-            data: {
-              receiptId: receipt.id,
-              invoiceId: inv.id,
-              amount: alloc.amount,
-            },
+          invoiceUpdates.push(
+            tx.invoice.update({
+              where: { id: inv.id },
+              data: { amountPaid: newPaid, status: status as any },
+            }),
+          );
+          allocationsToCreate.push({
+            receiptId: receipt.id,
+            invoiceId: inv.id,
+            amount: alloc.amount,
           });
           allocatedAmount += alloc.amount;
+        }
+
+        if (invoiceUpdates.length > 0) {
+          await Promise.all(invoiceUpdates);
+        }
+        if (allocationsToCreate.length > 0) {
+          if (typeof tx.receiptAllocation.createMany === 'function') {
+            await tx.receiptAllocation.createMany({ data: allocationsToCreate });
+          } else {
+            await Promise.all(allocationsToCreate.map((data) => tx.receiptAllocation.create({ data })));
+          }
         }
       } else if (!isAdvance) {
         // FIFO Auto allocation
@@ -404,6 +428,9 @@ export class ReceiptsService {
           orderBy: { date: 'asc' },
         });
 
+        const allocationsToCreate: Array<{ receiptId: string; invoiceId: string; amount: number }> = [];
+        const invoiceUpdates: Promise<any>[] = [];
+
         for (const inv of invoices) {
           if (remainingAmount <= 0) break;
 
@@ -414,21 +441,31 @@ export class ReceiptsService {
             const newPaid = Number(inv.amountPaid) + allocate;
             const status = newPaid >= Number(inv.grandTotal) - 0.005 ? 'PAID' : 'PARTIAL';
 
-            await tx.invoice.update({
-              where: { id: inv.id },
-              data: { amountPaid: newPaid, status: status as any },
-            });
-
-            await tx.receiptAllocation.create({
-              data: {
-                receiptId: receipt.id,
-                invoiceId: inv.id,
-                amount: allocate,
-              },
+            invoiceUpdates.push(
+              tx.invoice.update({
+                where: { id: inv.id },
+                data: { amountPaid: newPaid, status: status as any },
+              }),
+            );
+            allocationsToCreate.push({
+              receiptId: receipt.id,
+              invoiceId: inv.id,
+              amount: allocate,
             });
 
             remainingAmount -= allocate;
             allocatedAmount += allocate;
+          }
+        }
+
+        if (invoiceUpdates.length > 0) {
+          await Promise.all(invoiceUpdates);
+        }
+        if (allocationsToCreate.length > 0) {
+          if (typeof tx.receiptAllocation.createMany === 'function') {
+            await tx.receiptAllocation.createMany({ data: allocationsToCreate });
+          } else {
+            await Promise.all(allocationsToCreate.map((data) => tx.receiptAllocation.create({ data })));
           }
         }
       }

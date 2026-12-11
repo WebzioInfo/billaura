@@ -290,14 +290,16 @@ export class AccountingEngineService {
     });
     if (existing) return existing;
 
-    // 3. Fallback: match by contains
-    for (const nameCandidate of config.candidateNames) {
+    // 3. Fallback: match by contains in a single query
+    if (config.candidateNames.length > 0) {
       const match = await tx.account.findFirst({
         where: {
           companyId,
           category: config.category as any,
           isGroup: false,
-          name: { contains: nameCandidate, mode: 'insensitive' },
+          OR: config.candidateNames.map((nameCandidate) => ({
+            name: { contains: nameCandidate, mode: 'insensitive' as const },
+          })),
         },
       });
       if (match) return match;

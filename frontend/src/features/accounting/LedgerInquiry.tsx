@@ -74,6 +74,8 @@ export function LedgerInquiry() {
   // Table sorting states
   const [sortField, setSortField] = useState<string>('date');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(100);
 
   // Invoice / source doc slide drawer preview
   const [previewDoc, setPreviewDoc] = useState<any | null>(null);
@@ -138,9 +140,14 @@ export function LedgerInquiry() {
     return () => clearTimeout(delay);
   }, [searchVal]);
 
+  // Reset page when filters or ledger change
+  useEffect(() => {
+    setPage(1);
+  }, [ledgerId, startDate, endDate, voucherType, minAmount, maxAmount, textSearch, pageSize]);
+
   // Main ledger inquiry details query
   const { data: inquiryData, isLoading } = useQuery({
-    queryKey: ['ledger-inquiry', ledgerId, startDate, endDate, voucherType, minAmount, maxAmount, textSearch],
+    queryKey: ['ledger-inquiry', ledgerId, startDate, endDate, voucherType, minAmount, maxAmount, textSearch, page, pageSize],
     queryFn: async () => {
       if (!ledgerId) return null;
       const res = await apiClient.get(`/accounts/${ledgerId}/inquiry`, {
@@ -151,7 +158,8 @@ export function LedgerInquiry() {
           maxAmount: maxAmount || undefined,
           voucherType: voucherType || undefined,
           search: textSearch || undefined,
-          limit: 2000,
+          page,
+          limit: pageSize,
         },
       });
       return res.data?.data || null;
@@ -867,6 +875,48 @@ export function LedgerInquiry() {
                       </tr>
                     </tfoot>
                   </table>
+                  {inquiryData?.summary?.transactionCount > pageSize && (
+                    <div className="flex items-center justify-between px-6 py-3 bg-[#f9f9fb] border-t border-[#e5e7eb] text-[12px] text-[#6c7380]">
+                      <div>
+                        Showing <span className="font-medium text-[#1e2540]">{(page - 1) * pageSize + 1}</span> to{' '}
+                        <span className="font-medium text-[#1e2540]">
+                          {Math.min(page * pageSize, inquiryData.summary.transactionCount)}
+                        </span>{' '}
+                        of <span className="font-medium text-[#1e2540]">{inquiryData.summary.transactionCount}</span> entries
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={pageSize}
+                          onChange={(e) => setPageSize(Number(e.target.value))}
+                          className="h-7 px-2 border border-[#d9dce3] rounded-[4px] bg-white text-[#1e2540] text-[12px]"
+                        >
+                          <option value={50}>50 / page</option>
+                          <option value={100}>100 / page</option>
+                          <option value={250}>250 / page</option>
+                          <option value={500}>500 / page</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={page <= 1}
+                          onClick={() => setPage((p) => Math.max(1, p - 1))}
+                          className="h-7 px-2.5 border border-[#d9dce3] rounded-[4px] bg-white text-[#1e2540] disabled:opacity-40 hover:bg-gray-50 cursor-pointer"
+                        >
+                          Prev
+                        </button>
+                        <span className="px-1 font-medium text-[#1e2540]">
+                          Page {page} of {Math.ceil(inquiryData.summary.transactionCount / pageSize)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={page >= Math.ceil(inquiryData.summary.transactionCount / pageSize)}
+                          onClick={() => setPage((p) => p + 1)}
+                          className="h-7 px-2.5 border border-[#d9dce3] rounded-[4px] bg-white text-[#1e2540] disabled:opacity-40 hover:bg-gray-50 cursor-pointer"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )
             ) : activeTab === 'outstanding' ? (
