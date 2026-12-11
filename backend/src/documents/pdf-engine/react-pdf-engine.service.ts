@@ -5,7 +5,13 @@ import { PdfDocumentData } from './pdf-document.types';
 
 // Native dynamic import bridge for CommonJS environments to load ES Modules
 // Using new Function prevents TypeScript from transpiling import() into require()
+// Static require.resolve ensures @vercel/nft traces @react-pdf/renderer into the serverless bundle
 async function loadReactPdf(): Promise<ReactPdfModule> {
+  try {
+    require.resolve('@react-pdf/renderer/package.json');
+  } catch {
+    // Ignore if resolved via ESM-only path
+  }
   const dynamicImport = new Function('specifier', 'return import(specifier)');
   const mod = await dynamicImport('@react-pdf/renderer');
   return (mod && mod.default && mod.default.renderToBuffer) ? mod.default : mod;

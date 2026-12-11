@@ -178,42 +178,61 @@ export class DashboardService {
       });
     }
 
-    // Run chart queries with genuine sales, receipts, expenses, and payments
-    const chartPromises = chartMonths.map(async (m) => {
-      const [inv, rec, exp, pmt] = await Promise.all([
-        this.prisma.invoice.aggregate({
-          where: { ...liveInvoiceWhere, date: { gte: m.start, lte: m.end } },
-          _sum: { grandTotal: true },
-        }),
-        this.prisma.receipt.aggregate({
-          where: { ...liveReceiptWhere, status: 'COMPLETED', date: { gte: m.start, lte: m.end } },
-          _sum: { amount: true },
-        }),
-        this.prisma.expense.aggregate({
-          where: { ...liveExpenseWhere, date: { gte: m.start, lte: m.end } },
-          _sum: { totalAmount: true },
-        }),
-        this.prisma.transactionPayment.aggregate({
-          where: { ...completedPaymentWhere, date: { gte: m.start, lte: m.end } },
-          _sum: { amount: true },
-        }),
-      ]);
+    // Run chart queries with genuine sales, receipts, expenses, and payments using 4 grouped queries instead of 48
+    const fyStart = chartMonths[0].start;
+    const fyEnd = chartMonths[11].end;
 
-      const sales = this.number(inv._sum.grandTotal);
-      const received = this.number(rec._sum.amount);
-      const totalExpense = this.number(exp._sum.totalAmount) + this.number(pmt._sum.amount);
+    const chartPromise = Promise.all([
+      this.prisma.$queryRaw<Array<{ month_key: string; total: unknown }>>`
+        SELECT TO_CHAR(DATE_TRUNC('month', "date"), 'YYYY-MM') AS month_key, COALESCE(SUM("grandTotal"), 0) AS total
+        FROM "invoices"
+        WHERE "companyId" = ${companyId} AND "deletedAt" IS NULL AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
+        GROUP BY 1
+      `,
+      this.prisma.$queryRaw<Array<{ month_key: string; total: unknown }>>`
+        SELECT TO_CHAR(DATE_TRUNC('month', "date"), 'YYYY-MM') AS month_key, COALESCE(SUM("amount"), 0) AS total
+        FROM "receipts"
+        WHERE "companyId" = ${companyId} AND "deletedAt" IS NULL AND "status" = 'COMPLETED' AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
+        GROUP BY 1
+      `,
+      this.prisma.$queryRaw<Array<{ month_key: string; total: unknown }>>`
+        SELECT TO_CHAR(DATE_TRUNC('month', "date"), 'YYYY-MM') AS month_key, COALESCE(SUM("totalAmount"), 0) AS total
+        FROM "expenses"
+        WHERE "companyId" = ${companyId} AND "deletedAt" IS NULL AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
+        GROUP BY 1
+      `,
+      this.prisma.$queryRaw<Array<{ month_key: string; total: unknown }>>`
+        SELECT TO_CHAR(DATE_TRUNC('month', "date"), 'YYYY-MM') AS month_key, COALESCE(SUM("amount"), 0) AS total
+        FROM "transaction_payments"
+        WHERE "companyId" = ${companyId} AND "deletedAt" IS NULL AND "paymentType" = 'OUTBOUND' AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
+        GROUP BY 1
+      `,
+    ]).then(([invRows, recRows, expRows, pmtRows]) => {
+      const toMap = (rows: Array<{ month_key: string; total: unknown }>) =>
+        new Map(rows.map((r) => [r.month_key, this.number(r.total)]));
+      const invMap = toMap(invRows);
+      const recMap = toMap(recRows);
+      const expMap = toMap(expRows);
+      const pmtMap = toMap(pmtRows);
 
-      return {
-        label: m.label,
-        month: m.month,
-        sales,
-        received,
-        expenses: totalExpense,
-        income: sales,
-        expense: totalExpense,
-        incoming: received,
-        outgoing: totalExpense,
-      };
+      return chartMonths.map((m) => {
+        const key = `${m.start.getFullYear()}-${String(m.start.getMonth() + 1).padStart(2, '0')}`;
+        const sales = invMap.get(key) ?? 0;
+        const received = recMap.get(key) ?? 0;
+        const totalExpense = (expMap.get(key) ?? 0) + (pmtMap.get(key) ?? 0);
+
+        return {
+          label: m.label,
+          month: m.month,
+          sales,
+          received,
+          expenses: totalExpense,
+          income: sales,
+          expense: totalExpense,
+          incoming: received,
+          outgoing: totalExpense,
+        };
+      });
     });
 
     const [
@@ -319,7 +338,7 @@ export class DashboardService {
       this.prisma.invoice.groupBy({ by: ['businessPartnerId'], where: liveInvoiceWhere, _sum: { grandTotal: true }, orderBy: { _sum: { grandTotal: 'desc' } }, take: 5 }),
       this.prisma.purchase.groupBy({ by: ['businessPartnerId'], where: livePurchaseWhere, _sum: { grandTotal: true }, orderBy: { _sum: { grandTotal: 'desc' } }, take: 5 }),
       this.prisma.expense.groupBy({ by: ['categoryId'], where: liveExpenseWhere, _sum: { totalAmount: true }, orderBy: { _sum: { totalAmount: 'desc' } }, take: 5 }),
-      Promise.all(chartPromises),
+      chartPromise,
       this.prisma.businessPartner.aggregate({
         where: { companyId, deletedAt: null, bpType: { in: ['CUSTOMER', 'CUSTOMER_VENDOR'] }, receivableBalance: { gt: 0 } },
         _sum: { receivableBalance: true },

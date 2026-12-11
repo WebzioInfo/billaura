@@ -205,3 +205,17 @@
   2. Updated `backend/src/expenses/expenses.service.ts`:
      - Updated both `create()` and `update()` to prioritize `candidateAccountId` so that the expense is linked directly to the selected Chart of Accounts ledger and auto-upserts matching categories.
 - **Verification**: Full backend build (`npx nest build`) and frontend build (`tsc && vite build`) passed with exit code 0. Deployed to `main`.
+
+
+---
+
+## 2026-12-11 — Performance Audit & Phase 2 Optimization Batch
+- **Audit Reports:** Created `BILL_AURA_PERFORMANCE_AUDIT.md`, `BILL_AURA_SLOW_QUERY_REPORT.md`, `BILL_AURA_INDEX_RECOMMENDATIONS.md`, `BILL_AURA_PERFORMANCE_BASELINE.md`, `BILL_AURA_OPTIMIZATION_ROADMAP.md`, and `BILL_AURA_PERFORMANCE_OPTIMIZATION_REPORT.md`.
+- **Backend:**
+  - `backend/src/dashboard/dashboard.service.ts`: Collapsed 48-query 12-month chart loop into 4 `DATE_TRUNC('month', "date")` grouped SQL queries.
+  - `backend/src/sales/invoices.service.ts`: Replaced `while (await this.prisma.invoice.findFirst(...))` in `getNextInvoiceNumber()` with a single `findMany` + `Set<string>` lookup.
+  - `backend/src/reports/reports.service.ts`: Parallelized 6 independent `findMany()` calls in `generateDepartmentalReport()` with `Promise.all()`.
+  - `backend/src/sales/receipts.service.ts`: Parallelized 4 independent queries in `getSummary()` with `Promise.all()`.
+- **Database:** Created 6 partial indexes concurrently (`accounts_active_company_category_idx`, `invoices_active_company_date_idx`, `journal_entries_active_company_date_idx`, `expenses_active_company_date_idx`, `business_partners_active_company_type_name_idx`, `bank_transactions_active_company_date_idx`).
+- **Frontend:** Added `useDebounce(search, 400)` to `frontend/src/features/sales/InvoicesList.tsx`.
+- **Verification:** `npx tsc --noEmit` passed in `backend`.

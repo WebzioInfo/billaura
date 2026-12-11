@@ -5,14 +5,14 @@
 
 export const env = {
   // API Configuration
-  API_URL: import.meta.env.VITE_API_URL ?? 'http://localhost:4000',
+  API_URL: (import.meta.env.VITE_API_URL ?? 'http://localhost:4000').replace(/\/+$/, ''),
   API_BASE_URL: (() => {
-    const rawUrl = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+    const rawUrl = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(/\/+$/, '');
     if (rawUrl.startsWith('http')) {
       return rawUrl;
     }
-    const apiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
-    return `${apiUrl.replace(/\/$/, '')}${rawUrl}`;
+    const apiUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
+    return `${apiUrl}${rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`}`;
   })(),
 
   // App Meta

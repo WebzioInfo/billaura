@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import {
   Plus,
   Search,
@@ -116,8 +117,9 @@ export const InvoicesList: React.FC = () => {
   }, [activeView, page, limit, search, selectedInvoiceId, setSearchParams]);
 
   // Fetch Invoices
+  const debouncedSearch = useDebounce(search, 400);
   const { data: invoicesResponse, isLoading, refetch } = useQuery({
-    queryKey: ['invoices', activeView, page, limit, search],
+    queryKey: ['invoices', activeView, page, limit, debouncedSearch],
     queryFn: async () => {
       const params: Record<string, any> = {
         page,
@@ -125,7 +127,7 @@ export const InvoicesList: React.FC = () => {
         sortBy: 'date',
         sortOrder: 'desc',
       };
-      if (search.trim()) params.search = search.trim();
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (activeView !== 'ALL') params.status = activeView;
 
       const res = await apiClient.get('/sales/invoices', { params });

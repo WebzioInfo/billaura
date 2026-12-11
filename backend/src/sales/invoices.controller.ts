@@ -228,6 +228,7 @@ export class InvoicesController {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `${dispositionType}; filename="${safeDocNo}.pdf"`,
       'Content-Length': String(pdfBuffer.length),
+      'Cache-Control': 'no-store',
     });
     res.end(pdfBuffer);
   }

@@ -122,26 +122,25 @@ export class ReceiptsService {
 
     const activeWhere = { companyId, status: 'COMPLETED' };
 
-    const totalReceipts = await this.prisma.receipt.count({ where: activeWhere });
-
-    const totalAmountRes = await this.prisma.receipt.aggregate({
-      where: activeWhere,
-      _sum: { amount: true },
-    });
-
-    const paymentMethodsGroup = await this.prisma.receiptPayment.groupBy({
-      where: { receipt: activeWhere },
-      by: ['paymentMethod'],
-      _sum: { amount: true },
-      _count: { id: true },
-    });
-
-    const recent = await this.prisma.receipt.findMany({
-      where: { companyId },
-      take: 5,
-      orderBy: { createdAt: 'desc' },
-      include: { businessPartner: true },
-    });
+    const [totalReceipts, totalAmountRes, paymentMethodsGroup, recent] = await Promise.all([
+      this.prisma.receipt.count({ where: activeWhere }),
+      this.prisma.receipt.aggregate({
+        where: activeWhere,
+        _sum: { amount: true },
+      }),
+      this.prisma.receiptPayment.groupBy({
+        where: { receipt: activeWhere },
+        by: ['paymentMethod'],
+        _sum: { amount: true },
+        _count: { id: true },
+      }),
+      this.prisma.receipt.findMany({
+        where: { companyId },
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+        include: { businessPartner: true },
+      }),
+    ]);
 
     return {
       totalReceipts,

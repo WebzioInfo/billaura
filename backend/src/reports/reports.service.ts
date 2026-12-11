@@ -791,32 +791,29 @@ export class ReportsService {
   }
 
   async generateDepartmentalReport(companyId: string) {
-    const departments = await this.prisma.department.findMany({
-      where: { companyId, deletedAt: null },
-    });
-
-    const employees = await this.prisma.employee.findMany({
-      where: { companyId, deletedAt: null },
-      include: { department: true, designation: true },
-    });
-
-    const expenses = await this.prisma.expense.findMany({
-      where: { companyId, deletedAt: null },
-    });
-
-    const otherIncomes = await this.prisma.otherIncome.findMany({
-      where: { companyId, deletedAt: null },
-    });
-
-    const attendances = await this.prisma.attendance.findMany({
-      where: { companyId },
-      include: { employee: true },
-    });
-
-    const salarySlips = await this.prisma.salarySlip.findMany({
-      where: { companyId },
-      include: { employee: true },
-    });
+    const [departments, employees, expenses, otherIncomes, attendances, salarySlips] = await Promise.all([
+      this.prisma.department.findMany({
+        where: { companyId, deletedAt: null },
+      }),
+      this.prisma.employee.findMany({
+        where: { companyId, deletedAt: null },
+        include: { department: true, designation: true },
+      }),
+      this.prisma.expense.findMany({
+        where: { companyId, deletedAt: null },
+      }),
+      this.prisma.otherIncome.findMany({
+        where: { companyId, deletedAt: null },
+      }),
+      this.prisma.attendance.findMany({
+        where: { companyId },
+        include: { employee: true },
+      }),
+      this.prisma.salarySlip.findMany({
+        where: { companyId },
+        include: { employee: true },
+      }),
+    ]);
 
     // 1. Headcount & Designation counts
     const headcountMap: Record<string, number> = {};
