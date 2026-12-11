@@ -6,7 +6,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSke
 import { PageContainer, EmptyState } from '@/shared/components/ui/LayoutComponents';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
-import { Badge } from '@/shared/components/ui/Badge';
 import { ConfirmDialog } from '@/shared/components/ui/action-system/ConfirmDialog';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
@@ -18,7 +17,7 @@ export const RecurringInvoicesList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 500);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'PAUSED' | 'CANCELED'>('ALL');
-  
+
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [invoiceToDelete, setInvoiceToDelete] = useState<any>(null);
 
@@ -31,14 +30,14 @@ export const RecurringInvoicesList = () => {
       const params: any = { limit: 100 };
       if (debouncedSearch) params.search = debouncedSearch;
       if (statusFilter !== 'ALL') params.status = statusFilter;
-      
+
       const res = await apiClient.get('/sales/recurring-invoices', { params });
       return res.data?.data || res.data || { items: [] };
     }
   });
 
   const invoices = Array.isArray(data) ? data : data?.items || [];
-  
+
   const activeCount = invoices.filter((i: any) => i.status === 'ACTIVE').length;
 
   const deleteMutation = useMutation({
@@ -69,7 +68,7 @@ export const RecurringInvoicesList = () => {
   };
 
   return (
-    <PageContainer maxWidth="7xl">
+    <PageContainer maxWidth="7xl" className="bg-[#F7F7FB] text-[#222536] min-h-full">
       <PageHeader
         title="Recurring Invoices"
         description="Automate your billing with subscription and recurring invoices"
@@ -106,10 +105,10 @@ export const RecurringInvoicesList = () => {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-        <div className="bg-surface border border-border rounded-xl p-5 shadow-sm flex items-center justify-between">
+        <div className="bg-white border border-[#E9EAF5] rounded-[12px] p-5 shadow-[0_2px_10px_rgba(23,26,36,0.04)] flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-muted-foreground mb-1">Total Active</p>
-            <h3 className="text-2xl font-bold text-foreground">{isLoading ? '-' : activeCount}</h3>
+            <p className="text-[13px] font-medium text-[#64697D] mb-1">Total Active</p>
+            <h3 className="text-2xl font-semibold text-[#222536] tabular-nums">{isLoading ? '-' : activeCount}</h3>
           </div>
           <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
             <Repeat className="w-6 h-6" />
@@ -117,14 +116,14 @@ export const RecurringInvoicesList = () => {
         </div>
       </div>
 
-      <div className="mt-8 flex flex-col sm:flex-row gap-4 items-center justify-between bg-surface p-4 rounded-xl border border-border shadow-sm">
+      <div className="mt-6 flex flex-col sm:flex-row gap-4 items-center justify-between bg-white p-4 rounded-[12px] border border-[#E9EAF5] shadow-[0_2px_10px_rgba(23,26,36,0.04)]">
         <div className="relative w-full sm:w-96">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input 
-            placeholder="Search by Customer..." 
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64697D]" />
+          <Input
+            placeholder="Search by Customer..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9 bg-background"
+            className="pl-9 bg-white text-[#21263C] border-[#DDDDDD]"
           />
         </div>
       </div>
@@ -132,7 +131,7 @@ export const RecurringInvoicesList = () => {
       {isLoading ? (
         <TableSkeleton rows={8} cols={6} className="mt-6" />
       ) : invoices.length === 0 ? (
-        <div className="mt-6 bg-surface rounded-xl border border-border shadow-sm overflow-hidden">
+        <div className="mt-6 bg-white rounded-[12px] border border-[#E9EAF5] shadow-[0_2px_10px_rgba(23,26,36,0.04)] overflow-hidden">
           <EmptyState
             title="No Recurring Invoices"
             description="You have not set up any recurring billing profiles."
@@ -206,7 +205,7 @@ export const RecurringInvoicesList = () => {
         message="Are you sure you want to cancel this recurring billing profile?"
         confirmText="Cancel Profile"
         variant="danger"
-        
+
       />
     </PageContainer>
   );

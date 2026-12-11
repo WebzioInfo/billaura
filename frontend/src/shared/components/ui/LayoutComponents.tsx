@@ -37,10 +37,23 @@ export const PageContainer = ({
   return (
     <div
       className={cn(
-        "w-full px-[var(--page-gutter)] pt-[var(--page-gutter)] pb-6 text-left text-foreground bg-background min-h-full space-y-4",
+        "w-full px-[var(--page-gutter)] pt-[var(--page-gutter)] pb-6 text-left text-[#222536] bg-[#F7F7FB] min-h-full space-y-4",
         maxWidthClasses[maxWidth],
         className
       )}
+      style={
+        {
+          '--foreground': '#222536',
+          '--text-primary': '#222536',
+          '--text-secondary': '#4B5563',
+          '--muted-foreground': '#64697D',
+          '--background': '#ffffff',
+          '--surface': '#ffffff',
+          '--card': '#ffffff',
+          '--card-foreground': '#222536',
+          '--border': '#E9EAF5',
+        } as React.CSSProperties
+      }
       {...props}
     >
       {isLoading ? (

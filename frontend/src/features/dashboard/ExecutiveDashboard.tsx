@@ -102,7 +102,7 @@ export const ExecutiveDashboard: React.FC = () => {
 
   // Extract Company Name & Financial Year
   const companyName = useMemo(() => {
-    return data?.company?.name || user?.companyName || 'BillAura Workspace';
+    return data?.company?.name || user?.companyName || (isLoading ? 'Loading...' : 'Organization');
   }, [data, user]);
 
   const financialYearLabel = useMemo(() => {

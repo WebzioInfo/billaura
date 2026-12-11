@@ -22,6 +22,7 @@ export const DeliveryNotesList = () => {
   return (
     <PageContainer
       maxWidth="7xl"
+      className="bg-[#F7F7FB] text-[#222536] min-h-full"
       isLoading={loading && data.length === 0}
       loadingTitle="Loading Delivery Notes..."
       loadingDescription="Fetching delivery notes and challans..."

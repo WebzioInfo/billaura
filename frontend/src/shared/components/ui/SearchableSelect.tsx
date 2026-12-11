@@ -371,7 +371,7 @@ export const SearchableSelect = ({
       {name && <input type="hidden" name={name} value={value ? String(value) : ''} />}
 
       <div
-        className={`relative w-full bg-background border rounded-xl flex items-center justify-between px-3.5 py-2 text-sm cursor-pointer transition-all select-none ${
+        className={`relative w-full bg-white text-[#21263C] border border-[#DDDDDD] rounded-[6px] flex items-center justify-between px-3 py-1.5 text-[13px] cursor-pointer transition-all select-none ${
           error ? 'border-red-500 focus-within:ring-2 focus-within:ring-red-500/20' : 'border-border hover:border-border/80 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20'
         } ${disabled ? 'opacity-60 cursor-not-allowed bg-muted/20' : ''} ${triggerClassName}`}
         onClick={() => {
@@ -417,18 +417,18 @@ export const SearchableSelect = ({
       {isOpen && createPortal(
         <div
           ref={dropdownRef}
-          className="bg-surface border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+          className="bg-white text-[#21263C] border border-[#E9EAF5] rounded-[8px] shadow-xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
           style={dropdownStyle}
         >
           {/* Search Header */}
-          <div className="p-2 border-b border-border/80 relative shrink-0 bg-surface">
+          <div className="p-2 border-b border-[#E9EAF5] relative shrink-0 bg-white">
             <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               ref={inputRef}
               type="text"
               autoFocus
               placeholder={searchPlaceholder}
-              className="w-full bg-background border border-border/80 rounded-lg pl-9 pr-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+              className="w-full bg-white border border-[#DDDDDD] rounded-[6px] pl-9 pr-3 py-1.5 text-xs text-[#21263C] focus:outline-none focus:border-[#408DFB] focus:ring-1 focus:ring-[#408DFB]"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onClick={(e) => e.stopPropagation()}

@@ -79,7 +79,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
           />
         )}
 
-        <h1 className="text-[20px] leading-[28px] font-semibold tracking-[-0.01em] text-[#111827] dark:text-[#EDEDED] truncate">
+        <h1 className="text-[18px] leading-[26px] font-medium tracking-[-0.01em] text-[#222536] truncate">
           {title}
         </h1>
 

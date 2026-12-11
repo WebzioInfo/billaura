@@ -202,7 +202,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
     }
   };
 
-  const companyName = user?.companyName || 'BillAura Technologies';
+  const companyName = user?.companyName || 'Organization';
   const userInitials = user?.name
     ? user.name
       .split(' ')

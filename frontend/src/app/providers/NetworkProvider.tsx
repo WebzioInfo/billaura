@@ -34,7 +34,7 @@ export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // If we just came back online or server became reachable again
     if ((prevOffline && !isOffline) || (prevUnreachable && !isServerUnreachable)) {
       setShowRestored(true);
-      const timer = setTimeout(() => setShowRestored(false), 2000);
+      const timer = setTimeout(() => setShowRestored(false), 500);
       setPrevOffline(isOffline);
       setPrevUnreachable(isServerUnreachable);
       return () => clearTimeout(timer);
@@ -54,30 +54,37 @@ export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({ child
           role="alert"
           aria-live="assertive"
         >
-        {isOffline ? (
-          <div className="bg-red-500 text-white px-6 py-3 w-full flex items-center justify-center gap-3 shadow-md">
-            <WifiOff className="w-5 h-5 animate-pulse" />
-            <div className="flex flex-col items-center sm:flex-row sm:gap-2">
-              <span className="font-bold">📡 You're Offline</span>
-              <span className="text-sm opacity-90 hidden sm:inline">—</span>
-              <span className="text-sm opacity-90">Your internet connection appears to be unavailable. Some features may not work until your connection is restored.</span>
+          {isOffline ? (
+            <div className="bg-red-500 text-white px-6 py-3 w-full flex items-center justify-center gap-3 shadow-md">
+              <WifiOff className="w-5 h-5 animate-pulse" />
+              <div className="flex flex-col items-center sm:flex-row sm:gap-2">
+                <span className="font-bold">📡 You're Offline</span>
+                <span className="text-sm opacity-90 hidden sm:inline">—</span>
+                <span className="text-sm opacity-90">Your internet connection appears to be unavailable. Some features may not work until your connection is restored.</span>
+              </div>
             </div>
-          </div>
-        ) : isServerUnreachable ? (
-          <div className="bg-amber-500 text-white px-6 py-3 w-full flex items-center justify-center gap-3 shadow-md">
-            <ServerCrash className="w-5 h-5 animate-pulse" />
-            <div className="flex flex-col items-center sm:flex-row sm:gap-2">
-              <span className="font-bold">Server Connection Lost</span>
-              <span className="text-sm opacity-90 hidden sm:inline">—</span>
-              <span className="text-sm opacity-90">We couldn't reach the Bill Aura server. Please wait while we automatically reconnect.</span>
+          ) : isServerUnreachable ? (
+            <div className="bg-amber-500 text-white px-6 py-3 w-full flex items-center justify-center gap-3 shadow-md">
+              <ServerCrash className="w-5 h-5 animate-pulse" />
+              <div className="flex flex-col items-center sm:flex-row sm:gap-2">
+                <span className="font-bold">Server Connection Lost</span>
+                <span className="text-sm opacity-90 hidden sm:inline">—</span>
+                <span className="text-sm opacity-90">We couldn't reach the Billzio server. Please wait while we automatically reconnect.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="ml-2 px-3 py-1 rounded bg-white/20 hover:bg-white/30 text-white text-xs font-semibold cursor-pointer transition-colors shrink-0"
+              >
+                Refresh
+              </button>
             </div>
-          </div>
-        ) : showRestored ? (
-          <div className="bg-green-500 text-white px-6 py-2.5 rounded-b-xl shadow-md flex items-center gap-2 transform translate-y-0 animate-in slide-in-from-top fade-in">
-            <CheckCircle2 className="w-4 h-4" />
-            <span className="text-sm font-semibold">Connection Restored</span>
-          </div>
-        ) : null}
+          ) : showRestored ? (
+            <div className="bg-green-500 text-white px-6 py-2.5 rounded-b-xl shadow-md flex items-center gap-2 transform translate-y-0 animate-in slide-in-from-top fade-in">
+              <CheckCircle2 className="w-4 h-4" />
+              <span className="text-sm font-semibold">Connection Restored</span>
+            </div>
+          ) : null}
         </div>
       )}
 
