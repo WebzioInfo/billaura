@@ -1,20 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  Plus,
-  Search,
-  MoreVertical,
-  Edit2,
-  Eye,
-  CheckCircle2,
-  Copy,
-  Trash2,
-  X,
-  FileText,
-  AlertCircle,
-  Loader2,
-} from 'lucide-react';
+import { IconPlus as Plus, IconSearch as Search, IconDotsVertical as MoreVertical, IconEdit as Edit2, IconEye as Eye, IconCircleCheck as CheckCircle2, IconCopy as Copy, IconTrash as Trash2, IconX as X, IconFileText as FileText, IconAlertCircle as AlertCircle, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import { templateService } from './services/templateService';
 import { DocumentTemplate } from './types/template';
 import notification from '@/core/services/NotificationService';

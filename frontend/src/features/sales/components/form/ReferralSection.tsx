@@ -1,7 +1,7 @@
 import React from 'react';
 import { UseFormReturn } from 'react-hook-form';
 import { FormSection } from '@/shared/components/ui/LayoutComponents';
-import { Users, Building } from 'lucide-react';
+import { IconUsers as Users, IconBuilding as Building } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
 import { Select } from '@/shared/components/ui/Select';

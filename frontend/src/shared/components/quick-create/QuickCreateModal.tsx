@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Loader2, Plus, AlertCircle, CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
+import { IconX as X, IconLoader2 as Loader2, IconPlus as Plus, IconAlertCircle as AlertCircle, IconCircleCheck as CheckCircle2, IconShieldCheck as ShieldCheck, IconSparkles as Sparkles } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import apiClient from '../../../core/api';
 import notification from '../../../core/services/NotificationService';

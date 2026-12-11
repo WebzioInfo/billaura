@@ -1,5 +1,5 @@
 import React from 'react';
-import { HelpCircle, Percent } from 'lucide-react';
+import { IconHelpCircle as HelpCircle, IconPercentage as Percent } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export const ZOHO_TDS_OPTIONS = [

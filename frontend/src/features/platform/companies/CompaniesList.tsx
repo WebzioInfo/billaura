@@ -4,7 +4,7 @@ import { PageHeader } from '../../../shared/components/ui/PageHeader';
 import { Button } from '../../../shared/components/ui/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shared/components/ui/Table';
 import { StatusBadge } from '../../../shared/components/ui/StatusBadge';
-import { Plus, Eye, LogIn, Power } from 'lucide-react';
+import { IconPlus as Plus, IconEye as Eye, IconLogin as LogIn, IconPower as Power } from '@tabler/icons-react';
 
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';

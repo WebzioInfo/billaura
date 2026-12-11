@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Columns } from 'lucide-react';
+import { IconColumns as Columns } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface ColumnOption {

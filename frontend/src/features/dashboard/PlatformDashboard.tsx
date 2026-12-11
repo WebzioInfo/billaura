@@ -1,11 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import notification from '@/core/services/NotificationService';
-import {
-  Users, ArrowUpRight, CheckCircle, 
-  DollarSign, Plus, Search, Mail, 
-  RefreshCw, Layers, LifeBuoy, Bell, Server, Trash2, Edit2
-} from 'lucide-react';
+import { IconUsers as Users, IconArrowUpRight as ArrowUpRight, IconCircleCheck as CheckCircle, IconCurrencyDollar as DollarSign, IconPlus as Plus, IconSearch as Search, IconMail as Mail, IconRefresh as RefreshCw, IconCircle as Layers, IconCircle as LifeBuoy, IconBell as Bell, IconServer as Server, IconTrash as Trash2, IconEdit as Edit2 } from '@tabler/icons-react';
 import api from '@/core/api';
 import { DeleteDialog } from '@/shared/components/ui';
 

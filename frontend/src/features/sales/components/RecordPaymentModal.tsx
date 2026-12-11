@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { erpInvalidate } from '@/core/query/erpConsistency';
-import { X, Plus, Trash2, IndianRupee, CheckCircle2, Download, FileText } from 'lucide-react';
+import { IconX as X, IconPlus as Plus, IconTrash as Trash2, IconCurrencyRupee as IndianRupee, IconCircleCheck as CheckCircle2, IconDownload as Download, IconFileText as FileText } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import { Button, SearchableSelect } from '@/shared/components/ui';
 import notification from '@/core/services/NotificationService';

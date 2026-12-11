@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Building2, Settings, ShieldAlert, Loader2, Save, UploadCloud, X } from 'lucide-react';
+import { IconBuilding as Building2, IconSettings as Settings, IconShieldExclamation as ShieldAlert, IconLoader2 as Loader2, IconDeviceFloppy as Save, IconCloudUpload as UploadCloud, IconX as X } from '@tabler/icons-react';
 import { BranchesList } from '../branches/BranchesList';
 import { RolesList } from '../roles/RolesList';
 import { DocumentNumbering } from './pages/DocumentNumbering';
@@ -11,6 +11,8 @@ import { CommissionRulesSettings } from './pages/CommissionRulesSettings';
 import { AuditLogsSettings } from './pages/AuditLogs';
 import { BankAccountSettings } from './pages/BankAccountSettings';
 import { InvoiceBrandingSettings } from './pages/InvoiceBrandingSettings';
+import { SubscriptionManager } from './SubscriptionManager';
+import { SettingsWorkspace } from './SettingsWorkspace';
 import notification from '@/core/services/NotificationService';
 import { apiClient } from '../../core/api/apiClient';
 import { useSessionStore } from '../auth/stores/sessionStore';
@@ -43,30 +45,31 @@ export const SettingsPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { setSession, user, accessToken } = useSessionStore();
-  
+
   // The valid list of system settings tabs
   const validTabs = ['company', 'security', 'notifications', 'users', 'roles', 'preferences', 'integrations', 'billing', 'backup', 'branches', 'numbering', 'commissions', 'audit-logs', 'subscription', 'invoice-branding', 'bank-accounts'];
-  
+
   let defaultTab = 'company';
   const path = location.pathname;
-  
+
+  const rawTab = searchParams.get('tab');
   // Resolve tab from search params or fallback
-  const requestedTab = searchParams.get('tab') || defaultTab;
-  
+  const requestedTab = rawTab || defaultTab;
+
   // Validate tab
   const activeTab = validTabs.includes(requestedTab) ? requestedTab : defaultTab;
 
   useEffect(() => {
     // If invalid tab was requested, or legacy route, redirect to correct URL
-    if (path !== '/settings' || (!validTabs.includes(requestedTab) && requestedTab !== null)) {
+    if (path !== '/settings' || (rawTab !== null && !validTabs.includes(rawTab))) {
       navigate(`/settings?tab=${activeTab}`, { replace: true });
     }
-  }, [path, requestedTab, activeTab, navigate, validTabs]);
+  }, [path, rawTab, activeTab, navigate, validTabs]);
 
   const setActiveTab = (tab: string) => {
     setSearchParams({ tab });
   };
-  
+
   // Define local state ONLY for unsaved logo uploads. 
   // We do not copy API state into here.
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -107,7 +110,7 @@ export const SettingsPage = () => {
         currency: 'INR',
       }
     },
-    companyData, 
+    companyData,
     (company: any) => {
       return {
         companyName: company.companyName || '',
@@ -194,155 +197,23 @@ export const SettingsPage = () => {
     }
   };
 
+  if (!rawTab && path === '/settings') {
+    return <SettingsWorkspace activeTab={null} />;
+  }
+
   return (
-    <PageLayout>
-      <PageHeader title="Company & Settings" />
-
-      {/* Tabs Row */}
-      <div className="flex border-b border-border overflow-x-auto hide-scrollbar shrink-0">
-        <button
-          onClick={() => setActiveTab('branches')}
-          className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'branches' 
-              ? 'border-accent text-accent' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Branch Offices
-        </button>
-        <button
-          onClick={() => setActiveTab('roles')}
-          className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'roles' 
-              ? 'border-accent text-accent' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Roles & Permissions
-        </button>
-        <button
-          onClick={() => setActiveTab('company')}
-          className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'company' 
-              ? 'border-accent text-accent' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Company Profile
-        </button>
-        <button
-          onClick={() => setActiveTab('security')}
-          className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'security' 
-              ? 'border-accent text-accent' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Security
-        </button>
-        <button
-          onClick={() => setActiveTab('notifications')}
-          className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'notifications' 
-              ? 'border-accent text-accent' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Notifications
-        </button>
-        <button
-          onClick={() => setActiveTab('preferences')}
-          className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'preferences' 
-              ? 'border-accent text-accent' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Preferences
-        </button>
-        <button
-          onClick={() => setActiveTab('integrations')}
-          className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'integrations' 
-              ? 'border-accent text-accent' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Integrations
-        </button>
-        <button
-          onClick={() => setActiveTab('billing')}
-          className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'billing' 
-              ? 'border-accent text-accent' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Billing
-        </button>
-        <button
-            onClick={() => setActiveTab('numbering')}
-            className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'numbering' 
-                ? 'border-accent text-accent' 
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Document Numbering
-          </button>
-          <button
-            onClick={() => setActiveTab('commissions')}
-            className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'commissions' 
-                ? 'border-accent text-accent' 
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Commission Rules
-          </button>
-          <button
-            onClick={() => setActiveTab('invoice-branding')}
-            className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'invoice-branding' 
-                ? 'border-accent text-accent' 
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Invoice Branding
-          </button>
-          <button
-            onClick={() => setActiveTab('bank-accounts')}
-            className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'bank-accounts' 
-                ? 'border-accent text-accent' 
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Bank Accounts
-          </button>
-          <button
-            onClick={() => setActiveTab('audit-logs')}
-            className={`px-4 sm:px-6 py-3 text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
-            activeTab === 'audit-logs' 
-                ? 'border-accent text-accent' 
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <ShieldAlert className="w-4 h-4" />
-            Audit Logs
-          </button>
-        </div>
-
-      <div className="mt-6 flex-1 min-h-0 overflow-y-auto pb-8">
+    <SettingsWorkspace activeTab={activeTab}>
+      <div className="flex-1 min-h-0 overflow-y-auto pb-8">
         {activeTab === 'branches' && <BranchesList />}
         {activeTab === 'roles' && <RolesList />}
         {activeTab === 'numbering' && <DocumentNumbering />}
         {activeTab === 'commissions' && <CommissionRulesSettings />}
         {activeTab === 'audit-logs' && <AuditLogsSettings />}
-        
+
         {activeTab === 'bank-accounts' && <BankAccountSettings />}
         {activeTab === 'invoice-branding' && <InvoiceBrandingSettings />}
-        
+        {activeTab === 'subscription' && <SubscriptionManager />}
+
         {/* Placeholders for new tabs */}
         {['security', 'notifications', 'preferences', 'integrations', 'billing'].includes(activeTab) && (
           <div className="p-12 text-center border border-border bg-card rounded-xl shadow-sm">
@@ -357,7 +228,7 @@ export const SettingsPage = () => {
         {(!['branches', 'roles', 'numbering', 'commissions', 'audit-logs', 'security', 'notifications', 'preferences', 'integrations', 'billing', 'bank-accounts', 'invoice-branding'].includes(activeTab)) && (
           isLoading ? (
             <div className="p-12 text-center text-muted-foreground flex flex-col justify-center items-center gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-accent" /> 
+              <Loader2 className="w-8 h-8 animate-spin text-accent" />
               <span className="font-medium tracking-wide">Loading workspace configuration...</span>
             </div>
           ) : (
@@ -382,8 +253,8 @@ export const SettingsPage = () => {
                         <>
                           <img src={displayLogo} alt="Company Logo" className="w-full h-full object-contain p-2" />
                           <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <button 
-                              type="button" 
+                            <button
+                              type="button"
                               onClick={removeLogo}
                               className="bg-destructive text-destructive-foreground p-1.5 rounded-full hover:scale-105 transition-transform"
                             >
@@ -398,7 +269,7 @@ export const SettingsPage = () => {
                         </div>
                       )}
                     </div>
-                    
+
                     <div className="flex-1 space-y-2">
                       <p className="text-sm text-muted-foreground">
                         Upload your company logo to display on invoices, reports, and the navigation bar.
@@ -407,15 +278,15 @@ export const SettingsPage = () => {
                         Recommended size: 512x512px. Max size: 5MB. Formats: PNG, JPG, WEBP.
                       </p>
                       <div className="flex gap-3">
-                        <input 
-                          type="file" 
-                          ref={fileInputRef} 
-                          onChange={handleImageUpload} 
-                          accept="image/jpeg,image/png,image/webp" 
-                          className="hidden" 
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          onChange={handleImageUpload}
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
                         />
-                        <button 
-                          type="button" 
+                        <button
+                          type="button"
                           onClick={() => fileInputRef.current?.click()}
                           className="bg-secondary text-secondary-foreground hover:bg-secondary/80 px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
                         >
@@ -500,15 +371,15 @@ export const SettingsPage = () => {
                   <ShieldAlert className="w-4 h-4 text-accent" />
                   <span>SaaS isolation active. Changes only affect this organization.</span>
                 </div>
-                
+
                 <div className="flex items-center gap-3 w-full sm:w-auto">
                   {/* Save button is always active to allow saving logo changes even if form is not dirty */}
-                  <button 
-                    type="submit" 
-                    disabled={isSubmitting} 
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
                     className={`flex-1 sm:flex-none px-6 py-2.5 rounded-lg text-sm font-bold shadow-sm flex items-center justify-center gap-2 transition-all
-                      ${(!isSubmitting) 
-                        ? 'bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer' 
+                      ${(!isSubmitting)
+                        ? 'bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer'
                         : 'bg-muted text-muted-foreground cursor-not-allowed opacity-70'}`}
                   >
                     {isSubmitting ? (
@@ -523,6 +394,6 @@ export const SettingsPage = () => {
           )
         )}
       </div>
-    </PageLayout>
+    </SettingsWorkspace>
   );
 };

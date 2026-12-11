@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/Table';
-import { User, Calendar, DollarSign, CheckCircle2, XCircle, Coffee } from 'lucide-react';
+import { IconUser as User, IconCalendar as Calendar, IconCurrencyDollar as DollarSign, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconCoffee as Coffee } from '@tabler/icons-react';
 
 interface AttendanceGridProps {
   attendances: any[];

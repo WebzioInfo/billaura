@@ -1,23 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Package,
-  Layers,
-  Receipt,
-  ClipboardList,
-  Landmark,
-  BookOpen,
-  BarChart3,
-  Users,
-  Folder,
-  Settings,
-  ChevronDown,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Plus,
-} from 'lucide-react';
+import { IconLayoutDashboard as LayoutDashboard, IconPackage as Package, IconCircle as Layers, IconReceipt as Receipt, IconClipboardList as ClipboardList, IconBuildingBank as Landmark, IconBook as BookOpen, IconChartBar as BarChart3, IconUsers as Users, IconFolder as Folder, IconSettings as Settings, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconChevronsLeft as ChevronsLeft, IconChevronsRight as ChevronsRight, IconPlus as Plus } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { useWorkspaceStore } from '@/shared/stores/workspaceStore';

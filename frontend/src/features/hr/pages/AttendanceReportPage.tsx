@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, Download, Search, Users, Clock, AlertTriangle, FileText } from 'lucide-react';
+import { IconCalendar as Calendar, IconDownload as Download, IconSearch as Search, IconUsers as Users, IconClock as Clock, IconAlertTriangle as AlertTriangle, IconFileText as FileText } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';

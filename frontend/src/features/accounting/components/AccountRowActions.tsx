@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Pencil, MoreHorizontal, Plus, Ban, CheckCircle2, Trash2 } from 'lucide-react';
+import { IconPencil as Pencil, IconDots as MoreHorizontal, IconPlus as Plus, IconBan as Ban, IconCircleCheck as CheckCircle2, IconTrash as Trash2 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/shared/components/ui/IconButton';
 

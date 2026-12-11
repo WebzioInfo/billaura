@@ -1,6 +1,6 @@
 import React from 'react';
 import toast, { type ToastOptions } from "react-hot-toast";
-import { CheckCircle2, AlertTriangle, XCircle, Info, Loader2 } from 'lucide-react';
+import { IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconCircleX as XCircle, IconInfoCircle as Info, IconLoader2 as Loader2 } from '@tabler/icons-react';
 
 type NotificationKind = "success" | "error" | "warning" | "info" | "loading";
 type NotificationOptions = ToastOptions & { id?: string; persistent?: boolean; title?: string };

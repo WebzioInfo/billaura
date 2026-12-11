@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '../Button';
 import { Input } from '../Input';
-import { Filter, X, Save } from 'lucide-react';
+import { IconFilter as Filter, IconX as X, IconDeviceFloppy as Save } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface FilterOption {

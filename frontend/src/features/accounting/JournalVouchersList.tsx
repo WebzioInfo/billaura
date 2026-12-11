@@ -1,19 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  FileText,
-  Edit,
-  Printer,
-  Trash2,
-  Calendar,
-  ChevronDown,
-  CheckCircle,
-  Eye,
-  Plus,
-  ArrowRight,
-  BookOpen,
-} from 'lucide-react';
+import { IconFileText as FileText, IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconCalendar as Calendar, IconChevronDown as ChevronDown, IconCircleCheck as CheckCircle, IconEye as Eye, IconPlus as Plus, IconArrowRight as ArrowRight, IconBook as BookOpen } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
 import notification from '@/core/services/NotificationService';
 import {

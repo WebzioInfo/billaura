@@ -1,0 +1,1133 @@
+<title>Site to Cash Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a presentation stage. A guide column on the left, the device (phone for the owner, browser for the accountant) on the right.
+   Tokens are measured from Zoho Books: web app computed styles and Android app screenshots. One committed light look, like the product. */
+:root{
+  --zb-blue:#0880FB; --zb-blue-dark:#2773EB; --zb-blue-web:#408DFB; --txt-blue:#1567E8;
+  --navy:#21263C; --navy-2:#181C2E; --lav:#F7F7FE; --lav-2:#F2F5FE;
+  --ink:#222536; --muted:#64697D; --faint:#9A9FB3; --line:#E9EAF5; --line-2:#DDDDDD;
+  --tile-blue:#ECF5FE; --tile-pink:#FAE8E6; --tile-grey:#F1F0F5; --tile-amber:#FEF0D5; --amount:#EBF3FE;
+  --surface:#FFFFFF; --screen:#FDFDFD; --stage:#E9EBF3;
+  --ok:#247B48; --ok-bg:#E6F4EC; --warn:#A05B08; --warn-bg:#FDF1DF; --bad:#D1141C; --bad-bg:#FBE7E8;
+  --font:"Inter","Source Sans Pro","Nirmala UI","Noto Sans Devanagari",Helvetica,Arial,sans-serif;
+  --r-card:12px; --r-btn:8px; --shadow:0 2px 10px rgba(23,26,36,.04);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--stage);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,.tap:focus-visible{outline:2px solid var(--zb-blue);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+.banner{max-width:1180px;margin:0 auto 14px;background:var(--navy);color:#F0F0F0;border-radius:10px;padding:10px 14px;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner b{color:#fff}
+.banner .pill{background:#ffffff1f;border-radius:20px;padding:2px 9px;font-size:11.5px;color:#fff}
+
+.stage{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.stage{grid-template-columns:1fr}.guide{order:2}}
+
+/* guide */
+.guide{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:18px;display:grid;gap:14px;min-width:0}
+.guide h1{font-size:19px;font-weight:600;margin:0;text-wrap:balance}
+.guide p{margin:0;color:var(--muted);font-size:13px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--tile-grey);border-radius:9px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:7px;padding:7px 4px;font-size:12.5px;color:var(--ink);line-height:1.25}
+.seg button small{display:block;font-size:10.5px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:600}
+.steps{display:grid;gap:6px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s}
+.steps button{width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:9px 10px 9px 38px;position:relative;font-size:13px;color:var(--ink)}
+.steps button::before{content:counter(s);position:absolute;left:10px;top:9px;width:20px;height:20px;border-radius:50%;background:var(--tile-grey);font-size:11px;font-weight:600;display:grid;place-items:center}
+.steps button.on{border-color:var(--zb-blue);background:var(--tile-blue)}
+.steps button.on::before{background:var(--zb-blue);color:#fff}
+.steps small{display:block;color:var(--muted);font-size:11.5px}
+.why{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px}
+.why .lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.jobtag{display:inline-flex;gap:6px;flex-wrap:wrap}
+.jobtag span{font-size:11.5px;font-weight:600;border-radius:20px;padding:2px 9px;background:var(--tile-blue);color:var(--txt-blue)}
+.why .ev{font-size:12.5px;color:var(--ink)}
+
+/* device area */
+.device-wrap{display:flex;justify-content:center;min-width:0}
+.phone{width:390px;max-width:100%;height:min(800px, max(620px, calc(100vh - 120px)));background:#0f1117;border-radius:44px;padding:12px;box-shadow:0 20px 50px rgba(20,24,40,.18)}
+.screen{position:relative;width:100%;height:100%;background:var(--screen);border-radius:34px;overflow:hidden;display:flex;flex-direction:column}
+@media (max-width:480px){.phone{width:100%;height:760px;border-radius:28px;padding:6px}.screen{border-radius:24px}}
+.status{height:30px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:600;color:var(--ink)}
+.appbar{flex:none;display:flex;align-items:center;gap:10px;padding:6px 14px 8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.appbar .t{font-weight:600;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .sub{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+.ib{border:0;background:transparent;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--ink)}
+.ib:hover{background:var(--tile-grey)}
+.body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);padding:6px 4px 12px}
+.tabbar button{border:0;background:transparent;display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--muted);padding:4px}
+.tabbar button.on{color:var(--zb-blue)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:14px}
+.card h3{margin:0 0 8px;font-size:14.5px;font-weight:600}
+.lab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:var(--r-card);padding:12px;display:grid;gap:4px;border:0;text-align:left;color:var(--ink)}
+.tile .v{font-size:19px;font-weight:600}
+.tile .c{font-size:12px;color:var(--muted)}
+.t-blue{background:var(--tile-blue)} .t-pink{background:var(--tile-pink)} .t-amber{background:var(--tile-amber)} .t-grey{background:var(--tile-grey)}
+.qc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qc button{border:0;background:transparent;display:grid;justify-items:center;gap:6px;font-size:11.5px;color:var(--ink);line-height:1.25;padding:2px}
+.qc .ic{width:52px;height:52px;border-radius:14px;background:var(--tile-grey);display:grid;place-items:center;color:var(--ink);position:relative}
+.qc .hero .ic{background:var(--zb-blue);color:#fff}
+.qc .badge{position:absolute;top:-6px;right:-8px;background:var(--bad);color:#fff;font-size:9.5px;font-weight:700;border-radius:10px;padding:1px 5px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.list{display:grid}
+.li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.rowbtn{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}
+.li:last-child.rowbtn{border-bottom:0}
+.wside .navbtn{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;padding:6px 10px;border-radius:6px;color:var(--navy-2);cursor:pointer}
+.wside .navbtn.on{background:var(--zb-blue-web);color:#fff}
+.drawer-bg{position:absolute;inset:0;background:rgba(15,17,23,.38);z-index:6;display:flex}
+.drawer{width:78%;max-width:290px;height:100%;background:var(--surface);padding:16px 12px;display:flex;flex-direction:column;gap:2px;box-shadow:4px 0 20px rgba(0,0,0,.15);overflow-y:auto}
+.drawer .dh{padding:6px 8px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.drawer .dh b{display:block;font-size:15px}
+.drawer .dh span{font-size:12px;color:var(--muted)}
+.drawer .ditem{border:0;background:none;text-align:left;font:inherit;font-size:14px;color:var(--ink);padding:10px 8px;border-radius:8px;cursor:pointer}
+.drawer .ditem.on{background:var(--tile-blue);color:var(--txt-blue);font-weight:600}
+.wside .navoff{display:block;padding:6px 10px;color:var(--muted);opacity:.6;cursor:not-allowed;font-size:13px}
+.wtop input.search{border:0;outline:0;font:inherit;font-size:12px}
+.wtop input.search::placeholder{color:#aeb2c4}
+.wtop input.search:focus{box-shadow:0 0 0 2px var(--zb-blue-web)}
+.rform{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;border:1px solid var(--line);border-radius:var(--r-card);padding:10px;background:#FAFAFD}
+.rform label{font-size:11px;color:var(--muted);display:grid;gap:4px}
+.rform input{font:inherit;font-size:12.5px;border:1px solid var(--line-2);border-radius:6px;padding:5px 7px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.li .ttl{font-size:13.5px;font-weight:500}
+.li .meta{font-size:12px;color:var(--muted)}
+.amt{font-weight:600;font-size:13.5px;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:20px;padding:2px 8px;white-space:nowrap}
+.ok{background:var(--ok-bg);color:var(--ok)} .warn{background:var(--warn-bg);color:var(--warn)} .bad{background:var(--bad-bg);color:var(--bad)} .info{background:var(--tile-blue);color:var(--txt-blue)} .grey{background:var(--tile-grey);color:var(--muted)}
+.nudge{display:flex;gap:10px;align-items:flex-start;background:linear-gradient(90deg,var(--tile-blue),#FCF0F0);border-radius:var(--r-card);padding:12px;font-size:13px}
+.btn{border:1px solid var(--zb-blue);background:var(--zb-blue);color:#fff;border-radius:var(--r-btn);padding:12px 14px;font-size:14.5px;font-weight:600;width:100%}
+.btn.sec{background:#F5F5F5;border-color:var(--line-2);color:var(--ink);font-weight:500}
+.btn.sm{width:auto;padding:7px 12px;font-size:13px}
+.foot{flex:none;padding:10px 14px 14px;background:var(--surface);border-top:1px solid var(--line);display:grid;gap:8px}
+.amountpanel{background:var(--amount);border-radius:var(--r-card);padding:18px 14px;text-align:center;display:grid;gap:4px}
+.amountpanel .k{font-size:11px;letter-spacing:.2em;color:var(--muted)}
+.amountpanel .big{font-size:40px;font-weight:300;color:var(--ink)}
+.amountpanel .big span{font-size:16px;color:var(--zb-blue);font-weight:600;margin-right:6px;vertical-align:middle}
+.field{display:grid;gap:6px}
+.field>label{font-size:12.5px;color:var(--muted)}
+.choices{display:flex;flex-wrap:wrap;gap:6px}
+.choices button{border:1px solid var(--line-2);background:var(--surface);border-radius:20px;padding:6px 11px;font-size:13px;color:var(--ink)}
+.choices button[aria-pressed="true"]{border-color:var(--zb-blue);background:var(--tile-blue);color:var(--txt-blue);font-weight:600}
+.input{border:1px solid var(--line-2);border-radius:7px;padding:10px 11px;font-size:14px;background:var(--surface);color:var(--ink);width:100%;font-family:inherit}
+.shot{display:flex;gap:10px;align-items:center;border:1px dashed #9cc4f7;background:#F5F8FF;border-radius:10px;padding:10px}
+.upi{width:58px;height:76px;border-radius:8px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:8.5px;text-align:center;color:var(--muted);line-height:1.3;flex:none}
+.upi b{display:block;color:var(--ok);font-size:12px}
+.note{display:flex;gap:8px;background:var(--lav-2);border-radius:10px;padding:10px;font-size:12.5px;color:var(--ink)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.sw{width:40px;height:22px;border-radius:20px;background:var(--line-2);border:0;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked="true"]{background:var(--zb-blue)} .sw[aria-checked="true"]::after{left:21px}
+.bar{height:8px;border-radius:6px;background:var(--tile-grey);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:13px}
+.kv .k{color:var(--muted)} .kv .v{text-align:right;font-weight:500}
+.kv .tot{border-top:1px solid var(--line);padding-top:6px;font-weight:600}
+.msg{background:#E7FFDB;border-radius:10px 10px 2px 10px;padding:10px 12px;font-size:13px;line-height:1.5;align-self:flex-end;max-width:92%;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.chat{background:#EFE7DD;border-radius:var(--r-card);padding:12px;display:flex;flex-direction:column;gap:6px}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#2b2f3b;color:#fff;font-size:12.5px;padding:9px 14px;border-radius:20px;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
+.toast.show{opacity:1}
+.sheet-head{display:flex;justify-content:space-between;align-items:center}
+.statement{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:var(--surface)}
+.statement .hd{background:var(--navy);color:#fff;padding:12px 14px}
+.statement .hd small{display:block;color:#C9CCDA;font-size:11.5px}
+
+/* browser (accountant) */
+.browser{width:100%;max-width:820px;background:var(--surface);border-radius:12px;box-shadow:0 20px 50px rgba(20,24,40,.16);overflow:hidden;border:1px solid #d6d8e3}
+.chrome{height:34px;background:#ECEEF4;display:flex;align-items:center;gap:6px;padding:0 12px}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#d0d3de;display:block}
+.chrome .url{margin-left:10px;background:#fff;border-radius:6px;font-size:11.5px;color:var(--muted);padding:3px 10px;flex:1;max-width:340px}
+.wtop{height:48px;background:var(--navy);color:#F0F0F0;display:flex;align-items:center;gap:12px;padding:0 14px;font-size:13px}
+.wtop b{color:#fff;font-weight:600}
+.wtop .search{background:#333850;border-radius:7px;padding:5px 10px;color:#aeb2c4;flex:1;max-width:260px;font-size:12px}
+.wbody{display:grid;grid-template-columns:130px minmax(0,1fr);min-height:560px}
+.stage.acct{grid-template-columns:minmax(0,280px) minmax(0,1fr)}
+.stage.acct .browser{max-width:none}
+@media (max-width:700px){.wbody{grid-template-columns:1fr}.wside{display:none}}
+.wside{background:var(--lav);padding:12px 10px;display:grid;align-content:start;gap:2px;font-size:13px}
+.wside div{padding:6px 10px;border-radius:6px;color:var(--navy-2)}
+.wside .on{background:var(--zb-blue-web);color:#fff}
+.wmain{padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
+.wmain h2{margin:0;font-size:18px;font-weight:500}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-card)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:600px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:uppercase;background:#FAFAFD;padding:9px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+select{font-family:inherit;font-size:12.5px;border:1px solid var(--line-2);border-radius:6px;padding:4px 6px;background:#fff;color:var(--ink);max-width:135px}
+.wbtn{border:1px solid var(--zb-blue-web);background:var(--zb-blue-web);color:#fff;border-radius:5px;padding:6px 12px;font-size:13px}
+.wbtn.sec{background:#F5F5F5;border-color:var(--line-2);color:#000}
+.ib{position:relative}
+.ib .dot{position:absolute;top:1px;right:0;background:var(--bad);color:#fff;font-size:9.5px;font-weight:700;border-radius:10px;padding:0 4px;line-height:15px;min-width:15px}
+.amountline{display:flex;justify-content:center;align-items:center;gap:6px}
+.amountline .cur{font-size:16px;color:var(--zb-blue);font-weight:600}
+.amtinput{font:300 40px/1.15 var(--font);border:0;border-bottom:2px solid transparent;background:transparent;width:100%;max-width:200px;text-align:center;color:var(--ink);padding:0}
+.amtinput:focus{outline:none;border-bottom-color:var(--zb-blue)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumb{width:74px;height:58px;border-radius:8px;background:linear-gradient(135deg,#cdd5e4,#eef1f7);display:flex;align-items:flex-end;padding:4px 5px;font-size:9.5px;line-height:1.2;color:#3b4054}
+.thumb.new{outline:2px solid var(--zb-blue)}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.linkbtn{border:0;background:none;padding:0;color:var(--txt-blue);font-size:inherit;text-decoration:underline}
+.alert{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-card);padding:12px;color:var(--ink);box-shadow:var(--shadow);font-size:13px}
+.alert .ttl{font-weight:600;font-size:13.5px}
+.alert .meta{color:var(--muted);font-size:12px}
+.okcard{background:var(--ok-bg);border-radius:var(--r-card);padding:12px;font-size:13px;display:flex;gap:8px;align-items:center;color:#1d6b3d}
+.stepper{display:inline-flex;align-items:center;gap:5px}
+.stepper button{width:22px;height:22px;border-radius:6px;border:1px solid var(--line-2);background:#fff;font-size:13px;line-height:1;padding:0;color:var(--ink)}
+.qbox{background:var(--bad-bg);border-radius:10px;padding:10px;font-size:12.5px;display:grid;gap:8px;margin:0 0 8px}
+.receipt{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--r-card);padding:12px;background:#FAFAFD}
+.receipt .paper{width:120px;height:150px;flex:none;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.06);display:grid;place-items:center;text-align:center;font-size:11px;color:var(--muted);line-height:1.5}
+.sw.static{pointer-events:none}
+.brand{display:flex;align-items:center;gap:8px}
+.zlogo{height:24px;width:auto;display:block}
+.ctag{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:1px 5px;line-height:1.5;white-space:nowrap}
+.ctag.dark{background:rgba(255,255,255,.16);color:#fff}
+.sublogo{display:inline-flex;align-items:center;gap:5px}
+.sublogo img{height:13px;width:auto}
+.storybar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.storybar small{color:var(--muted);font-size:11.5px}
+.story{background:var(--tile-blue);border-radius:10px;padding:12px;display:grid;gap:8px}
+.story .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt-blue);font-weight:700}
+.story b{font-size:14px}
+.story p{color:var(--ink)!important;font-size:12.5px!important}
+.story .row{gap:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="banner" role="note"><span class="pill">Concept prototype</span><span><b>Site to Cash</b>: new features proposed for Zoho Books by Group 13, SPJIMR (Digital Product Management). Not a Zoho product; not affiliated with Zoho. All names and amounts are sample data.</span></div>
+
+<div id="live" class="sr-only" role="status" aria-live="polite"></div>
+<div class="stage">
+  <aside class="guide" aria-label="Prototype guide">
+    <div>
+      <div class="brand" style="margin-bottom:8px"><img class="zlogo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiICB4PSIwIiB5PSIwIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCA4NjAgMjk2Ij48cGF0aCBkPSJNMzgyLjE3IDE0MC43OWg0NS4yOGMyMC45NSAwIDM4LjIyIDYuNjcgMzguMjIgMzAuNTMgMCAxMi40OC02LjQ0IDIwLjk1LTE4LjUyIDI0LjQxIDE1LjYyIDMuMTQgMjMuMzEgMTEuNzcgMjMuMzEgMjcuNyAwIDI0LjQ4LTE4LjM2IDMyLjI1LTM5Ljk0IDMyLjI1aC00OC4zNFYxNDAuNzl6bTQyLjUzIDQ4LjE4YzEyLjQ4IDAgMTkuNTQtMy42OSAxOS41NC0xNy4xOSAwLTEyLjU2LTguOTUtMTUuMzgtMTkuODUtMTUuMzhINDAzLjl2MzIuNTdoMjAuOHptMy4wNiA1MS4wOWMxMi43MSAwIDIwLjgtNC45NCAyMC44LTE4LjEzIDAtMTQuNi05Ljk3LTE4LjIxLTIyLjI5LTE4LjIxSDQwMy45djM2LjMzaDIzLjg2ek01MjUuNzcgMTY5LjgzYzI1LjUgMCA0NS4xMiAxNy44OSA0NS4xMiA0My42MyAwIDI2LjQ1LTIwLjY0IDQzLjc5LTQ1Ljk5IDQzLjc5LTI1LjU4IDAtNDYuMTQtMTcuNzQtNDYuMTQtNDMuNCAwLTI2LjM3IDIxLjc0LTQ0LjAyIDQ3LjAxLTQ0LjAyem0yMy41NCA0My43OWMwLTE1LjQ2LTcuODUtMjguMzMtMjQuMzMtMjguMzMtMTYuOTUgMC0yMy43IDEzLjUtMjMuNyAyOC44OCAwIDE0LjkxIDcuOTMgMjcuNjIgMjQuMTcgMjcuNjIgMTYuOCAwIDIzLjg2LTEzLjUgMjMuODYtMjguMTd6TTYyNC4zMyAxNjkuODNjMjUuNSAwIDQ1LjEyIDE3Ljg5IDQ1LjEyIDQzLjYzIDAgMjYuNDUtMjAuNjQgNDMuNzktNDUuOTkgNDMuNzktMjUuNTggMC00Ni4xNC0xNy43NC00Ni4xNC00My40LjAxLTI2LjM3IDIxLjc0LTQ0LjAyIDQ3LjAxLTQ0LjAyem0yMy41NSA0My43OWMwLTE1LjQ2LTcuODUtMjguMzMtMjQuMzMtMjguMzMtMTYuOTUgMC0yMy43IDEzLjUtMjMuNyAyOC44OCAwIDE0LjkxIDcuOTMgMjcuNjIgMjQuMTcgMjcuNjIgMTYuNzkgMCAyMy44Ni0xMy41IDIzLjg2LTI4LjE3ek02ODQuMTMgMTMzLjU3aDIwLjA5djc0LjcxbDMwLjQ1LTM2LjY1aDIyLjA1bC0zMy4zNSAzOC41MyAzNS44NiA0NS41MmgtMjMuMTVsLTMxLjg2LTQwLjk2djQwLjk2aC0yMC4wOVYxMzMuNTd6TTc3OS43OCAyMzAuNjRjMy4xNCA4LjI0IDExLjY5IDEyLjE2IDIwLjggMTIuMTYgNi41MSAwIDE0LjYtMi4wNCAxNC42LTkuOTcgMC04LjQtOS4xLTEwLjM2LTE5LjQ2LTEyLjU2LTEzLjUtMi44My0yOC42NC02LjEyLTI4LjY0LTI0Ljk2IDAtMTcuMjYgMTYuMDktMjUuNSAzMS4zMS0yNS41IDEzLjM0IDAgMjguNTYgNS4wMiAzNC4wNiAxOC4yOWwtMTQuOTEgNi40M2MtMy4zLTcuNDYtMTEuNTQtMTAuMjgtMTguNDQtMTAuMjgtNi42NyAwLTEzLjExIDIuNjctMTMuMTEgOS41IDAgNy42OSA4LjI0IDkuMzQgMTguMzYgMTEuMyAxMy43MyAyLjY3IDMwLjA2IDUuODEgMzAuMDYgMjUuNDMgMCAxOS43OC0xNi41NiAyNi43Ni0zNC4wNiAyNi43Ni0xNC44MyAwLTMwLjc2LTUuMDItMzYuMDItMjAuMDlsMTUuNDUtNi41MXpNMzgyLjMyIDEwNC40M2wzNi45Ny01My40MmgtMzMuMjNWNDAuNDdoNTAuNjN2NS4yNWwtMzYuMDcgNTMuNDJoMzUuMDN2MTAuNTRoLTUzLjMydi01LjI1ek00NjguMzYgNTcuOTZjMTUuMzYgMCAyNy4xOCAxMC43OCAyNy4xOCAyNi4yOCAwIDE1LjkzLTEyLjQzIDI2LjM4LTI3LjcgMjYuMzgtMTUuNDEgMC0yNy44LTEwLjY4LTI3LjgtMjYuMTQgMC0xNS44OSAxMy4xLTI2LjUyIDI4LjMyLTI2LjUyem0xNC4xOCAyNi4zN2MwLTkuMzEtNC43My0xNy4wNi0xNC42NS0xNy4wNi0xMC4yMSAwLTE0LjI4IDguMTMtMTQuMjggMTcuNCAwIDguOTggNC43NyAxNi42NCAxNC41NiAxNi42NCAxMC4xMi0uMDEgMTQuMzctOC4xNCAxNC4zNy0xNi45OHpNNTA0LjM4IDM2LjEyaDEyLjF2MzAuOTZjMy4yNi02LjI5IDkuOTMtOS4xMiAxNi45Mi05LjEyIDEyLjEgMCAxOC4xNSA4LjUxIDE4LjE1IDIwLjA0djMxLjY3aC0xMi4yVjc5LjE4YzAtNy4yOC0zLjc4LTExLjI1LTEwLjgzLTExLjI1LTcuNzUgMC0xMi4wNSA0Ljc3LTEyLjA1IDEyLjAxdjI5LjczaC0xMi4xVjM2LjEyek01ODcuNzIgNTcuOTZjMTUuMzYgMCAyNy4xOCAxMC43OCAyNy4xOCAyNi4yOCAwIDE1LjkzLTEyLjQzIDI2LjM4LTI3LjcgMjYuMzgtMTUuNDEgMC0yNy44LTEwLjY4LTI3LjgtMjYuMTQuMDEtMTUuODkgMTMuMS0yNi41MiAyOC4zMi0yNi41MnptMTQuMTggMjYuMzdjMC05LjMxLTQuNzMtMTcuMDYtMTQuNjUtMTcuMDYtMTAuMjEgMC0xNC4yOCA4LjEzLTE0LjI4IDE3LjQgMCA4Ljk4IDQuNzcgMTYuNjQgMTQuNTYgMTYuNjQgMTAuMTItLjAxIDE0LjM3LTguMTQgMTQuMzctMTYuOTh6Ii8+PHBhdGggZD0iTTIzNC4zMiAyOTNIMzYuMjFhOC41IDguNSAwIDAgMS04LjUtOC41di03MS45OGMwLTE1LjcyIDkuOTktMjkuNzIgMjQuODYtMzQuODJsMjE5LjU2LTc1LjM2YzE3LjA5LTUuODcgMjguNTgtMjEuOTYgMjguNTgtNDAuMDMgMC0yMy4zNC0xOC45OS00Mi4zMi00Mi4zMi00Mi4zMkg0NC43djE0MC4xN2MwIDQuNjktMy44IDguNS04LjUgOC41cy04LjUtMy44LTguNS04LjVWMTEuNUE4LjUgOC41IDAgMCAxIDM2LjIgM2gyMjIuMmMzMi43MSAwIDU5LjMxIDI2LjYxIDU5LjMxIDU5LjMxIDAgMjUuMzMtMTYuMSA0Ny44OC00MC4wNiA1Ni4xTDU4LjA5IDE5My43N2ExOS44MjMgMTkuODIzIDAgMCAwLTEzLjM5IDE4Ljc1VjI3NmgxODkuNjFjMTcuNzQgMCAzNC40MS02LjkxIDQ2Ljk1LTE5LjQ1IDEyLjU0LTEyLjU0IDE5LjQ1LTI5LjIxIDE5LjQ1LTQ2Ljk1IDAtMTIuNTUtMy41NC0yNC44LTEwLjIzLTM1LjQxYTY2LjIyOSA2Ni4yMjkgMCAwIDAtMjcuMTYtMjQuMzIgOC40OTIgOC40OTIgMCAwIDEtMy45My0xMS4zNSA4LjQ5MiA4LjQ5MiAwIDAgMSAxMS4zNS0zLjkzYzE0IDYuNzkgMjUuNzkgMTcuMzUgMzQuMTEgMzAuNTVhODMuMjMgODMuMjMgMCAwIDEgMTIuODUgNDQuNDdjMCAyMi4yNy04LjY3IDQzLjIyLTI0LjQzIDU4Ljk3LTE1LjczIDE1Ljc0LTM2LjY4IDI0LjQyLTU4Ljk1IDI0LjQyeiIgc3R5bGU9ImZpbGw6IzIyNmRiNDsiLz48cGF0aCBkPSJNMTIzLjMgMTIxLjg5Yy0xOC43NCAwLTMzLjk4LTE1LjI0LTMzLjk4LTMzLjk4czE1LjI0LTMzLjk4IDMzLjk4LTMzLjk4IDMzLjk4IDE1LjI0IDMzLjk4IDMzLjk4LTE1LjI0IDMzLjk4LTMzLjk4IDMzLjk4em0wLTUwLjk3Yy05LjM3IDAtMTYuOTkgNy42Mi0xNi45OSAxNi45OXM3LjYyIDE2Ljk5IDE2Ljk5IDE2Ljk5IDE2Ljk5LTcuNjIgMTYuOTktMTYuOTktNy42Mi0xNi45OS0xNi45OS0xNi45OXpNMjA4LjQ5IDI0MS44OWMtMTguNzQgMC0zMy45OC0xNS4yNC0zMy45OC0zMy45OHMxNS4yNC0zMy45OCAzMy45OC0zMy45OCAzMy45OCAxNS4yNCAzMy45OCAzMy45OC0xNS4yNCAzMy45OC0zMy45OCAzMy45OHptMC01MC45OGMtOS4zNyAwLTE2Ljk5IDcuNjItMTYuOTkgMTYuOTlzNy42MiAxNi45OSAxNi45OSAxNi45OWM5LjM3IDAgMTYuOTktNy42MiAxNi45OS0xNi45OXMtNy42Mi0xNi45OS0xNi45OS0xNi45OXoiIHN0eWxlPSJmaWxsOiMyMjZkYjQ7Ii8+PC9zdmc+" alt="Zoho Books"><span class="ctag">Concept</span></div>
+      <h1>Site to Cash</h1>
+      <p>Record site money in seconds, let the accountant classify it, and see the money each client still holds back.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Whose view">
+      <button id="v-owner" aria-pressed="true">Owner<small>phone</small></button>
+      <button id="v-sup" aria-pressed="false">Supervisor<small>phone</small></button>
+      <button id="v-acct" aria-pressed="false">Accountant<small>web</small></button>
+    </div>
+    <div id="story"></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="why">
+      <span class="lbl">This screen serves</span>
+      <span class="jobtag" id="why-jobs"></span>
+      <span class="ev" id="why-ev"></span>
+    </div>
+    <p style="font-size:11.5px">E1: record site money on the phone. N1: track money held back per contract. E2/E3: bill a stage, get paid. N2: pay site workers fairly. The supervisor records site payments for one site; the accountant reviews on the web. F1 to F10 are the features in our RICE list. Evidence references point to our interviews (INT-01, R3 owner, R4 accountant), app reviews and teardowns. Everything is clickable, and changes carry across screens.</p>
+  </aside>
+  <div class="device-wrap" id="device"></div>
+</div>
+
+<script>
+const ICON = {
+  menu:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  bell:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>',
+  camera:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  rupee:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12M6 9h12M14 20L7 13h3a4 4 0 000-9"/></svg>',
+  invoice:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16l3-2 3 2 3-2 3 2 3-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+  lock:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>',
+  home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>',
+  site:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>',
+  doc:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>',
+  more:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+  info:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
+  wifi:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 20h.01"/></svg>',
+  chev:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
+  share:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+  users:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/></svg>',
+  download:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+};
+
+ICON.plus = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+ICON.check = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+ICON.photo = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
+
+const LOGO_B = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiICB4PSIwIiB5PSIwIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCA4NjAgMjk2Ij48cGF0aCBkPSJNMzgyLjE3IDE0MC43OWg0NS4yOGMyMC45NSAwIDM4LjIyIDYuNjcgMzguMjIgMzAuNTMgMCAxMi40OC02LjQ0IDIwLjk1LTE4LjUyIDI0LjQxIDE1LjYyIDMuMTQgMjMuMzEgMTEuNzcgMjMuMzEgMjcuNyAwIDI0LjQ4LTE4LjM2IDMyLjI1LTM5Ljk0IDMyLjI1aC00OC4zNFYxNDAuNzl6bTQyLjUzIDQ4LjE4YzEyLjQ4IDAgMTkuNTQtMy42OSAxOS41NC0xNy4xOSAwLTEyLjU2LTguOTUtMTUuMzgtMTkuODUtMTUuMzhINDAzLjl2MzIuNTdoMjAuOHptMy4wNiA1MS4wOWMxMi43MSAwIDIwLjgtNC45NCAyMC44LTE4LjEzIDAtMTQuNi05Ljk3LTE4LjIxLTIyLjI5LTE4LjIxSDQwMy45djM2LjMzaDIzLjg2ek01MjUuNzcgMTY5LjgzYzI1LjUgMCA0NS4xMiAxNy44OSA0NS4xMiA0My42MyAwIDI2LjQ1LTIwLjY0IDQzLjc5LTQ1Ljk5IDQzLjc5LTI1LjU4IDAtNDYuMTQtMTcuNzQtNDYuMTQtNDMuNCAwLTI2LjM3IDIxLjc0LTQ0LjAyIDQ3LjAxLTQ0LjAyem0yMy41NCA0My43OWMwLTE1LjQ2LTcuODUtMjguMzMtMjQuMzMtMjguMzMtMTYuOTUgMC0yMy43IDEzLjUtMjMuNyAyOC44OCAwIDE0LjkxIDcuOTMgMjcuNjIgMjQuMTcgMjcuNjIgMTYuOCAwIDIzLjg2LTEzLjUgMjMuODYtMjguMTd6TTYyNC4zMyAxNjkuODNjMjUuNSAwIDQ1LjEyIDE3Ljg5IDQ1LjEyIDQzLjYzIDAgMjYuNDUtMjAuNjQgNDMuNzktNDUuOTkgNDMuNzktMjUuNTggMC00Ni4xNC0xNy43NC00Ni4xNC00My40LjAxLTI2LjM3IDIxLjc0LTQ0LjAyIDQ3LjAxLTQ0LjAyem0yMy41NSA0My43OWMwLTE1LjQ2LTcuODUtMjguMzMtMjQuMzMtMjguMzMtMTYuOTUgMC0yMy43IDEzLjUtMjMuNyAyOC44OCAwIDE0LjkxIDcuOTMgMjcuNjIgMjQuMTcgMjcuNjIgMTYuNzkgMCAyMy44Ni0xMy41IDIzLjg2LTI4LjE3ek02ODQuMTMgMTMzLjU3aDIwLjA5djc0LjcxbDMwLjQ1LTM2LjY1aDIyLjA1bC0zMy4zNSAzOC41MyAzNS44NiA0NS41MmgtMjMuMTVsLTMxLjg2LTQwLjk2djQwLjk2aC0yMC4wOVYxMzMuNTd6TTc3OS43OCAyMzAuNjRjMy4xNCA4LjI0IDExLjY5IDEyLjE2IDIwLjggMTIuMTYgNi41MSAwIDE0LjYtMi4wNCAxNC42LTkuOTcgMC04LjQtOS4xLTEwLjM2LTE5LjQ2LTEyLjU2LTEzLjUtMi44My0yOC42NC02LjEyLTI4LjY0LTI0Ljk2IDAtMTcuMjYgMTYuMDktMjUuNSAzMS4zMS0yNS41IDEzLjM0IDAgMjguNTYgNS4wMiAzNC4wNiAxOC4yOWwtMTQuOTEgNi40M2MtMy4zLTcuNDYtMTEuNTQtMTAuMjgtMTguNDQtMTAuMjgtNi42NyAwLTEzLjExIDIuNjctMTMuMTEgOS41IDAgNy42OSA4LjI0IDkuMzQgMTguMzYgMTEuMyAxMy43MyAyLjY3IDMwLjA2IDUuODEgMzAuMDYgMjUuNDMgMCAxOS43OC0xNi41NiAyNi43Ni0zNC4wNiAyNi43Ni0xNC44MyAwLTMwLjc2LTUuMDItMzYuMDItMjAuMDlsMTUuNDUtNi41MXpNMzgyLjMyIDEwNC40M2wzNi45Ny01My40MmgtMzMuMjNWNDAuNDdoNTAuNjN2NS4yNWwtMzYuMDcgNTMuNDJoMzUuMDN2MTAuNTRoLTUzLjMydi01LjI1ek00NjguMzYgNTcuOTZjMTUuMzYgMCAyNy4xOCAxMC43OCAyNy4xOCAyNi4yOCAwIDE1LjkzLTEyLjQzIDI2LjM4LTI3LjcgMjYuMzgtMTUuNDEgMC0yNy44LTEwLjY4LTI3LjgtMjYuMTQgMC0xNS44OSAxMy4xLTI2LjUyIDI4LjMyLTI2LjUyem0xNC4xOCAyNi4zN2MwLTkuMzEtNC43My0xNy4wNi0xNC42NS0xNy4wNi0xMC4yMSAwLTE0LjI4IDguMTMtMTQuMjggMTcuNCAwIDguOTggNC43NyAxNi42NCAxNC41NiAxNi42NCAxMC4xMi0uMDEgMTQuMzctOC4xNCAxNC4zNy0xNi45OHpNNTA0LjM4IDM2LjEyaDEyLjF2MzAuOTZjMy4yNi02LjI5IDkuOTMtOS4xMiAxNi45Mi05LjEyIDEyLjEgMCAxOC4xNSA4LjUxIDE4LjE1IDIwLjA0djMxLjY3aC0xMi4yVjc5LjE4YzAtNy4yOC0zLjc4LTExLjI1LTEwLjgzLTExLjI1LTcuNzUgMC0xMi4wNSA0Ljc3LTEyLjA1IDEyLjAxdjI5LjczaC0xMi4xVjM2LjEyek01ODcuNzIgNTcuOTZjMTUuMzYgMCAyNy4xOCAxMC43OCAyNy4xOCAyNi4yOCAwIDE1LjkzLTEyLjQzIDI2LjM4LTI3LjcgMjYuMzgtMTUuNDEgMC0yNy44LTEwLjY4LTI3LjgtMjYuMTQuMDEtMTUuODkgMTMuMS0yNi41MiAyOC4zMi0yNi41MnptMTQuMTggMjYuMzdjMC05LjMxLTQuNzMtMTcuMDYtMTQuNjUtMTcuMDYtMTAuMjEgMC0xNC4yOCA4LjEzLTE0LjI4IDE3LjQgMCA4Ljk4IDQuNzcgMTYuNjQgMTQuNTYgMTYuNjQgMTAuMTItLjAxIDE0LjM3LTguMTQgMTQuMzctMTYuOTh6Ii8+PHBhdGggZD0iTTIzNC4zMiAyOTNIMzYuMjFhOC41IDguNSAwIDAgMS04LjUtOC41di03MS45OGMwLTE1LjcyIDkuOTktMjkuNzIgMjQuODYtMzQuODJsMjE5LjU2LTc1LjM2YzE3LjA5LTUuODcgMjguNTgtMjEuOTYgMjguNTgtNDAuMDMgMC0yMy4zNC0xOC45OS00Mi4zMi00Mi4zMi00Mi4zMkg0NC43djE0MC4xN2MwIDQuNjktMy44IDguNS04LjUgOC41cy04LjUtMy44LTguNS04LjVWMTEuNUE4LjUgOC41IDAgMCAxIDM2LjIgM2gyMjIuMmMzMi43MSAwIDU5LjMxIDI2LjYxIDU5LjMxIDU5LjMxIDAgMjUuMzMtMTYuMSA0Ny44OC00MC4wNiA1Ni4xTDU4LjA5IDE5My43N2ExOS44MjMgMTkuODIzIDAgMCAwLTEzLjM5IDE4Ljc1VjI3NmgxODkuNjFjMTcuNzQgMCAzNC40MS02LjkxIDQ2Ljk1LTE5LjQ1IDEyLjU0LTEyLjU0IDE5LjQ1LTI5LjIxIDE5LjQ1LTQ2Ljk1IDAtMTIuNTUtMy41NC0yNC44LTEwLjIzLTM1LjQxYTY2LjIyOSA2Ni4yMjkgMCAwIDAtMjcuMTYtMjQuMzIgOC40OTIgOC40OTIgMCAwIDEtMy45My0xMS4zNSA4LjQ5MiA4LjQ5MiAwIDAgMSAxMS4zNS0zLjkzYzE0IDYuNzkgMjUuNzkgMTcuMzUgMzQuMTEgMzAuNTVhODMuMjMgODMuMjMgMCAwIDEgMTIuODUgNDQuNDdjMCAyMi4yNy04LjY3IDQzLjIyLTI0LjQzIDU4Ljk3LTE1LjczIDE1Ljc0LTM2LjY4IDI0LjQyLTU4Ljk1IDI0LjQyeiIgc3R5bGU9ImZpbGw6IzIyNmRiNDsiLz48cGF0aCBkPSJNMTIzLjMgMTIxLjg5Yy0xOC43NCAwLTMzLjk4LTE1LjI0LTMzLjk4LTMzLjk4czE1LjI0LTMzLjk4IDMzLjk4LTMzLjk4IDMzLjk4IDE1LjI0IDMzLjk4IDMzLjk4LTE1LjI0IDMzLjk4LTMzLjk4IDMzLjk4em0wLTUwLjk3Yy05LjM3IDAtMTYuOTkgNy42Mi0xNi45OSAxNi45OXM3LjYyIDE2Ljk5IDE2Ljk5IDE2Ljk5IDE2Ljk5LTcuNjIgMTYuOTktMTYuOTktNy42Mi0xNi45OS0xNi45OS0xNi45OXpNMjA4LjQ5IDI0MS44OWMtMTguNzQgMC0zMy45OC0xNS4yNC0zMy45OC0zMy45OHMxNS4yNC0zMy45OCAzMy45OC0zMy45OCAzMy45OCAxNS4yNCAzMy45OCAzMy45OC0xNS4yNCAzMy45OC0zMy45OCAzMy45OHptMC01MC45OGMtOS4zNyAwLTE2Ljk5IDcuNjItMTYuOTkgMTYuOTlzNy42MiAxNi45OSAxNi45OSAxNi45OWM5LjM3IDAgMTYuOTktNy42MiAxNi45OS0xNi45OXMtNy42Mi0xNi45OS0xNi45OS0xNi45OXoiIHN0eWxlPSJmaWxsOiMyMjZkYjQ7Ii8+PC9zdmc+', LOGO_W = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiICB4PSIwIiB5PSIwIiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCA4MjQgMjk2Ij48cGF0aCBkPSJNMzYyLjQgMTQwLjhoNDUuM2MyMSAwIDM4LjIgNi43IDM4LjIgMzAuNSAwIDEyLjUtNi40IDIwLjktMTguNSAyNC40IDE1LjYgMy4xIDIzLjMgMTEuOCAyMy4zIDI3LjcgMCAyNC41LTE4LjQgMzIuMi0zOS45IDMyLjJoLTQ4LjNsLS4xLTExNC44ek00MDUgMTg5YzEyLjUgMCAxOS41LTMuNyAxOS41LTE3LjIgMC0xMi42LTktMTUuNC0xOS45LTE1LjRoLTIwLjVWMTg5SDQwNXptMyA1MS4xYzEyLjcgMCAyMC44LTQuOSAyMC44LTE4LjEgMC0xNC42LTEwLTE4LjItMjIuMy0xOC4yaC0yMi40djM2LjNINDA4ek01MDYgMTY5LjhjMjUuNSAwIDQ1LjEgMTcuOSA0NS4xIDQzLjYgMCAyNi40LTIwLjYgNDMuOC00NiA0My44LTI1LjYgMC00Ni4xLTE3LjctNDYuMS00My40IDAtMjYuMyAyMS44LTQ0IDQ3LTQ0em0yMy42IDQzLjhjMC0xNS41LTcuOC0yOC4zLTI0LjMtMjguMy0xNyAwLTIzLjcgMTMuNS0yMy43IDI4LjkgMCAxNC45IDcuOSAyNy42IDI0LjIgMjcuNiAxNi43IDAgMjMuOC0xMy41IDIzLjgtMjguMnpNNjA0LjYgMTY5LjhjMjUuNSAwIDQ1LjEgMTcuOSA0NS4xIDQzLjYgMCAyNi40LTIwLjYgNDMuOC00NiA0My44LTI1LjYgMC00Ni4xLTE3LjctNDYuMS00My40IDAtMjYuMyAyMS43LTQ0IDQ3LTQ0em0yMy42IDQzLjhjMC0xNS41LTcuOC0yOC4zLTI0LjMtMjguMy0xNyAwLTIzLjcgMTMuNS0yMy43IDI4LjkgMCAxNC45IDcuOSAyNy42IDI0LjIgMjcuNiAxNi43IDAgMjMuOC0xMy41IDIzLjgtMjguMnpNNjY0LjQgMTMzLjZoMjAuMXY3NC43bDMwLjUtMzYuNmgyMmwtMzMuMyAzOC41IDM1LjkgNDUuNWgtMjMuMmwtMzEuOS00MXY0MWgtMjAuMVYxMzMuNnpNNzYwLjEgMjMwLjZjMy4xIDguMiAxMS43IDEyLjIgMjAuOCAxMi4yIDYuNSAwIDE0LjYtMiAxNC42LTEwIDAtOC40LTkuMS0xMC40LTE5LjUtMTIuNi0xMy41LTIuOC0yOC42LTYuMS0yOC42LTI1IDAtMTcuMyAxNi4xLTI1LjUgMzEuMy0yNS41IDEzLjMgMCAyOC42IDUgMzQuMSAxOC4zbC0xNC45IDYuNGMtMy4zLTcuNS0xMS41LTEwLjMtMTguNC0xMC4zLTYuNyAwLTEzLjEgMi43LTEzLjEgOS41IDAgNy43IDguMiA5LjMgMTguNCAxMS4zIDEzLjcgMi43IDMwLjEgNS44IDMwLjEgMjUuNCAwIDE5LjgtMTYuNiAyNi44LTM0LjEgMjYuOC0xNC44IDAtMzAuOC01LTM2LTIwLjFsMTUuMy02LjR6TTM2Mi42IDEwNC40bDM3LTUzLjRoLTMzLjJWNDAuNUg0MTd2NS4ybC0zNi4xIDUzLjRoMzV2MTAuNWgtNTMuM3YtNS4yek00NDguNiA1OGMxNS40IDAgMjcuMiAxMC44IDI3LjIgMjYuMyAwIDE1LjktMTIuNCAyNi40LTI3LjcgMjYuNC0xNS40IDAtMjcuOC0xMC43LTI3LjgtMjYuMSAwLTE2IDEzLjEtMjYuNiAyOC4zLTI2LjZ6bTE0LjIgMjYuM2MwLTkuMy00LjctMTcuMS0xNC42LTE3LjEtMTAuMiAwLTE0LjMgOC4xLTE0LjMgMTcuNCAwIDkgNC44IDE2LjYgMTQuNiAxNi42IDEwLjEuMSAxNC4zLTggMTQuMy0xNi45ek00ODQuNyAzNi4xaDEyLjF2MzFjMy4zLTYuMyA5LjktOS4xIDE2LjktOS4xIDEyLjEgMCAxOC4yIDguNSAxOC4yIDIwdjMxLjdoLTEyLjJWNzkuMmMwLTcuMy0zLjgtMTEuMi0xMC44LTExLjItNy44IDAtMTIgNC44LTEyIDEydjI5LjdoLTEyLjFsLS4xLTczLjZ6TTU2OCA1OGMxNS40IDAgMjcuMiAxMC44IDI3LjIgMjYuMyAwIDE1LjktMTIuNCAyNi40LTI3LjcgMjYuNC0xNS40IDAtMjcuOC0xMC43LTI3LjgtMjYuMSAwLTE2IDEzLjEtMjYuNiAyOC4zLTI2LjZ6bTE0LjIgMjYuM2MwLTkuMy00LjctMTcuMS0xNC43LTE3LjEtMTAuMiAwLTE0LjMgOC4xLTE0LjMgMTcuNCAwIDkgNC44IDE2LjYgMTQuNiAxNi42IDEwLjEuMSAxNC40LTggMTQuNC0xNi45ek0yMTQuNiAyOTNIMTYuNWMtNC43IDAtOC41LTMuOC04LjUtOC41di03MmMwLTE1LjcgMTAtMjkuNyAyNC45LTM0LjhsMjE5LjYtNzUuNGMxNy4xLTUuOSAyOC42LTIyIDI4LjYtNDAgMC0yMy4zLTE5LTQyLjMtNDIuMy00Mi4zSDI1djE0MC4yYzAgNC43LTMuOCA4LjUtOC41IDguNVM4IDE2NC45IDggMTYwLjJWMTEuNUM4IDYuOCAxMS44IDMgMTYuNSAzaDIyMi4yQzI3MS40IDMgMjk4IDI5LjYgMjk4IDYyLjNjMCAyNS4zLTE2LjEgNDcuOS00MC4xIDU2LjFMMzguNCAxOTMuOGMtOCAyLjgtMTMuNCAxMC4zLTEzLjQgMTguOFYyNzZoMTg5LjZjMTcuNyAwIDM0LjQtNi45IDQ3LTE5LjUgMTIuNS0xMi41IDE5LjUtMjkuMiAxOS41LTQ2LjkgMC0xMi42LTMuNS0yNC44LTEwLjItMzUuNC02LjYtMTAuNS0xNi0xOC45LTI3LjItMjQuMy00LjItMi4xLTYtNy4xLTMuOS0xMS40IDItNC4yIDcuMS02IDExLjQtMy45IDE0IDYuOCAyNS44IDE3LjQgMzQuMSAzMC42IDguNCAxMy4zIDEyLjkgMjguNyAxMi45IDQ0LjUgMCAyMi4zLTguNyA0My4yLTI0LjQgNTktMTYgMTUuNi0zNi45IDI0LjMtNTkuMiAyNC4zeiIgc3R5bGU9ImZpbGw6I2ZmZjsiLz48cGF0aCBkPSJNMTAzLjYgMTIxLjljLTE4LjcgMC0zNC0xNS4yLTM0LTM0czE1LjItMzQgMzQtMzQgMzQgMTUuMiAzNCAzNC0xNS4zIDM0LTM0IDM0em0wLTUxYy05LjQgMC0xNyA3LjYtMTcgMTdzNy42IDE3IDE3IDE3IDE3LTcuNiAxNy0xNy03LjctMTctMTctMTd6TTE4OC44IDI0MS45Yy0xOC43IDAtMzQtMTUuMi0zNC0zNHMxNS4yLTM0IDM0LTM0IDM0IDE1LjIgMzQgMzQtMTUuMyAzNC0zNCAzNHptMC01MWMtOS40IDAtMTcgNy42LTE3IDE3czcuNiAxNyAxNyAxNyAxNy03LjYgMTctMTctNy43LTE3LTE3LTE3eiIgc3R5bGU9ImZpbGw6I2ZmZjsiLz48L3N2Zz4=';
+const subBrand = extra => `<span class="sublogo"><img src="${LOGO_B}" alt="Zoho Books"> ${extra} <span class="ctag">Concept</span></span>`;
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+// ---- sample data (one firm, consistent across screens; every action below updates it) ----
+const S = {
+  firm: 'Patil Plaster Works',
+  sites: ['Thane Tower B', 'Kalyan Phase 2', 'Flat fit-out'],
+  entries: [
+    {id:1, site:'Thane Tower B', to:'Shree Cement Traders', what:'Material', amount:1200, time:'10:12', status:'approved', acct:'Materials', gst:'Registered, 18%'},
+    {id:2, site:'Thane Tower B', to:'Water tanker (Ganesh)', what:'Site', amount:900, time:'12:40', status:'review', acct:'Site expenses', gst:'Unregistered'},
+    {id:3, site:'Thane Tower B', to:'Tea and snacks', what:'Site', amount:240, time:'16:05', status:'review', acct:'Staff welfare', gst:'Unregistered'},
+    {id:4, site:'Flat fit-out', to:'Tempo hire', what:'Transport', amount:1500, time:'09:30', status:'review', acct:'Transport', gst:'Unregistered'},
+  ],
+  photos: [
+    {site:'Thane Tower B', label:'Floor 9 plaster', date:'27 Oct'},
+    {site:'Thane Tower B', label:'Floor 10 plaster', date:'29 Oct'},
+    {site:'Thane Tower B', label:'Floors 11 and 12', date:'31 Oct'},
+  ],
+  contracts: [
+    {id:'A', name:'Internal plaster, Tower B', site:'Thane Tower B', client:'Shivneri Developers (sample)', value:4800000, billed:3000000, bills:3, open:[{no:'RA-3', base:800000, days:18}],
+     received:2424000, held:110000, tds:22000, recovery:40000, retPct:.05, tdsRate:.01,
+     kind:'Retention 5% of each running bill: half released at handover, half after the 12-month defect period',
+     release:[{label:'Half at handover of Floors 1 to 8', when:'8 Nov 2026', frac:.5, state:'soon'},{label:'Half after the 12-month defect period', when:'Nov 2027 (estimated)', frac:.5, state:'later'}]},
+    {id:'B', name:'Terrace waterproofing, Kalyan Phase 1', site:'Kalyan Phase 1', client:'Riddhi Constructions (sample)', value:4200000, billed:4200000, bills:6, open:[],
+     received:4704000, held:210000, tds:42000, recovery:0, retPct:.05, tdsRate:.01,
+     kind:'Retention 5% of each bill, released after the 12-month defect period, which ended on 15 Oct 2026',
+     release:[{label:'Work completed and handed over', when:'Oct 2025', frac:0, state:'done'},{label:'Retention after defect period', when:'15 Oct 2026', frac:1, state:'overdue'}]},
+    {id:'C', name:'Flat fit-out, final instalment', site:'Flat fit-out', client:'Homeowner (sample)', value:900000, billed:900000, bills:4, open:[],
+     received:815000, held:85000, tds:0, recovery:0, retPct:0, tdsRate:0,
+     kind:'Final instalment held until two snags are closed', release:[{label:'Final instalment', when:'When snags are closed', frac:1, state:'snag'}]},
+  ],
+  workers: [
+    {name:'Raju Pawar', role:'Mason', days:6, rate:1000, upi:true, slip:false},
+    {name:'Sunil Gaikwad', role:'Mason', days:5, rate:1000, upi:true, slip:false},
+    {name:'Anita More', role:'Helper', days:6, rate:650, upi:true, slip:false},
+    {name:'Mahesh Jadhav', role:'Helper', days:6, rate:650, upi:false, slip:false},
+  ],
+  rules: [
+    {on:true, when:'Vendor without a GSTIN, under ₹5,000', acct:'Site expenses', gst:'Unregistered business, no input credit'},
+    {on:true, when:'Bill photo shows a GSTIN', acct:'Materials', gst:'Registered business, 18% input credit'},
+    {on:true, when:'Tea, food and snacks', acct:'Staff welfare', gst:'No input credit (blocked credit)'},
+    {on:true, when:'Tempo or transport hire', acct:'Transport', gst:'Check reverse charge if a goods transport agency'},
+    {on:false, when:'Labour paid in cash, over ₹10,000 to one person in a day', acct:'Flag for review', gst:'Disallowance risk'},
+  ],
+};
+function sync(c) {
+  const openBase = sum(c.open, b => b.base);
+  c.dueNow = openBase * 1.18;
+  c.pct = c.billed / c.value;
+  c.recvBase = Math.max(0, c.billed - c.held - openBase - c.tds - c.recovery);
+  c.release.forEach(r => { r.amt = Math.round(c.held * r.frac); });
+}
+S.contracts.forEach(sync);
+S.team = {supervisor:'Sachin Kale', site:'Thane Tower B', advance:5000};
+S.entries.forEach(e => { e.by = (e.id === 2 || e.id === 3) ? 'Sachin (supervisor)' : 'Owner'; e.day = 0; });
+S.entries.find(e => e.id === 1).shot = 'upi-shree-1200';
+S.clientEntries = {
+  'Shree Electricals (sample)': [
+    {id:101, site:'Andheri office fit-out', to:'Lamington Wires', what:'Material', amount:3450, time:'09:05', status:'review', acct:'Materials', gst:'Registered, 18%', by:'Owner'},
+    {id:102, site:'Andheri office fit-out', to:'Tempo hire', what:'Transport', amount:1200, time:'10:40', status:'review', acct:'Transport', gst:'Unregistered', by:'Owner'},
+    {id:103, site:'Powai tower', to:'Helper wages (2 days)', what:'Labour', amount:2600, time:'12:15', status:'review', acct:'Labour charges', gst:'Out of scope', by:'Raju (supervisor)'},
+    {id:104, site:'Powai tower', to:'Electrical wholesaler', what:'Material', amount:8900, time:'13:30', status:'review', acct:'Materials', gst:'Registered, 18%', by:'Owner'},
+    {id:105, site:'Powai tower', to:'Tea and snacks', what:'Site', amount:180, time:'16:00', status:'review', acct:'Staff welfare', gst:'Unregistered', by:'Raju (supervisor)'},
+    {id:106, site:'Andheri office fit-out', to:'Drill bits', what:'Material', amount:640, time:'16:45', status:'review', acct:'Materials', gst:'Unregistered', by:'Owner'},
+    {id:107, site:'Powai tower', to:'Conduit pipes', what:'Material', amount:2150, time:'17:10', status:'review', acct:'Materials', gst:'Registered, 18%', by:'Raju (supervisor)'},
+  ],
+  'Om Waterproofing (sample)': [
+    {id:201, site:'Dombivli society', to:'Membrane rolls', what:'Material', amount:12400, time:'11:20', status:'review', acct:'Materials', gst:'Registered, 18%', by:'Owner'},
+    {id:202, site:'Kalyan terrace', to:'Labour advance', what:'Labour', amount:5000, time:'15:05', status:'query', q:'Was this advance for Kalyan or the Dombivli job?', acct:'Labour charges', gst:'Out of scope', by:'Owner'},
+  ],
+  'Sai Fabricators (sample)': [],
+};
+S.wagesPaid = false;
+const DEADLINE = {'Patil Plaster Works':'GSTR-1 on 11 Nov', 'Shree Electricals (sample)':'GSTR-1 on 11 Nov', 'Om Waterproofing (sample)':'TDS deposit on 7 Nov', 'Sai Fabricators (sample)':'GSTR-3B on 20 Nov'};
+const rowsFor = () => st.client === S.firm ? S.entries : (S.clientEntries[st.client] || []);
+const byShort = e => e.by === 'Owner' ? 'owner' : e.by.split(' ')[0];
+const heldTotal = () => sum(S.contracts, c => c.held);
+const dueTotal = () => sum(S.contracts, c => c.dueNow);
+const openBills = () => sum(S.contracts, c => c.open.length);
+const byId = id => S.contracts.find(x => x.id === id);
+const sitesOpen = () => S.sites.filter(s => !S.entries.some(e => e.site === s) && !st.closed.includes(s));
+
+// ---- guide metadata per screen ----
+const META = {
+  home:{jobs:['E1','N1'], ev:'Quick Create already sits on Zoho’s home screen; we add a one-tap site expense, the money held and alerts. Reviewers praise writing invoices "on the spot" (557 likes).'},
+  capture:{jobs:['E1','F1'], ev:'Share a UPI screenshot, snap a bill or type. No tax fields: R3 guesses GST and her CA corrects it; R4: "capture yes, classification no". The timer shows the time taken: target under 10 seconds, about 30 today. "Work progress" saves a dated photo for the next bill.'},
+  daybook:{jobs:['E1'], ev:'Every entry is tagged to a site; R4 spent a day and a half on 40 bills with no site name. Closing each site for the day is the small win in our Hooked loop.'},
+  alerts:{jobs:['N1','E1','F5'], ev:'A reminder before each release, not after (canvas gain 2). R4 found ₹4 lakh of 2022 retention unclaimed. These are the external triggers in our Hooked loop: release due, bill unpaid, a site with no entries, a question from the accountant.'},
+  newcontract:{jobs:['N1','F3'], ev:'Release terms sit in a contract nobody re-reads (journey stage 1); R3 found a release date only by re-reading the contract. Set up once, and every bill and payment then tracks the money held.'},
+  contracts:{jobs:['N1','F4'], ev:'One view of every contract. R4’s biggest headache: "retention and TDS not matching". Retention is not available in the India edition today.'},
+  contract:{jobs:['N1','E2','F4'], ev:'Billed, received, deducted and held, with release dates and the site day book alongside. R4 found ₹4 lakh of 2022 retention unclaimed with GST already paid.'},
+  payment:{jobs:['N1','E3'], ev:'Receipts are booked net, often without splitting TDS, retention and recoveries; R4 spends about three hours splitting one bill by journal (R4-A5a). Manual split in the MVP; reading the payment advice comes later (F8, RICE 13).'},
+  remind:{jobs:['N1','E3','F5'], ev:'A polite, ready message. R3 found a release date only by re-reading the contract; chasing a final instalment "felt like begging".'},
+  bill:{jobs:['E2','F6'], ev:'The bill shows contract value, billed to date and balance, with deductions shown separately; R3 builds this summary by hand every month. Dated site photos settle percentage disputes (70 versus 60, journey stage 4).'},
+  statement:{jobs:['E2','E3','N1','F7'], ev:'A live link the client’s accounts team can open. R3’s client asked for exactly this summary.'},
+  wages:{jobs:['N2','F9'], ev:'Pro-social: proof of payment for each worker. R4: cash wages through a labour head are a disallowance risk; the labour codes push wage slips. A worker without UPI is paid in cash with a photo of the signed slip.'},
+  settings:{jobs:['Switching','F10'], ev:'Reviews show fear of losing data when a subscription lapses, so export is one tap away. Data kept in India answers the "is my data safe in the cloud" worry (INT-01).'},
+  review:{jobs:['E1','E6','F2'], ev:'The accountant decides with defaults, sees the photo proof and can ask the owner instead of phoning. R4 would recommend a tool that halves cleaning time per client (R4-A19a).'},
+  defaults:{jobs:['E1','E6','F2'], ev:'Tax defaults turn the accountant’s judgement into rules, so suggestions are right first time and the owner never sees a tax field.'},
+};
+Object.assign(META, {
+  firstrun:{jobs:['E1','N1','Onboarding'], ev:'Today, choosing Construction at setup changes nothing the owner can see (teardown S3), and the product names the goal only on the ninth screen (S9). Here that choice switches on Site to Cash: sites, the supervisor, the accountant and a first contract in one checklist, with no GST question in the way. Site to Cash sits on Standard (₹749 a month, billed annually), the plan our N1 business case assumes.'},
+  suphome:{jobs:['E1'], ev:'Supervisors pay for small material, transport and labour on site and send screenshots (journey stage 2). Here they record for their own site only and never see contracts or money held. The cash advance gives petty cash an opening balance, which our Android walkthrough found missing (M6).'},
+  clients:{jobs:['E1','E6','F2'], ev:'R4 looks after 12 contractor clients. One queue across clients, sorted by what needs attention and the next GST or TDS deadline, is where clean capture saves the accountant time (R4-A19a).'},
+});
+META.capture.ev += ' The same screenshot, or the same payee and amount within 24 hours, raises a duplicate warning (repeat payments on other days do not), and a low-confidence read from a bill photo asks for a check.';
+META.payment.ev = 'The bank amount comes from the bank feed and the TDS and retention from the contract terms. Anything left over must be explained by a recovery or kept as short-paid, so nothing is booked net and lost. R4 spends about three hours splitting one bill by journal (R4-A5a). Reading the payment advice comes later (F8, RICE 13).';
+META.remind.ev += ' The same polite message chases unpaid running bills (E3).';
+META.wages.ev += ' Wage slips go out in English, Marathi or Hindi.';
+META.settings.ev += ' Plan and permissions are visible: the supervisor never sees contracts or money held.';
+const SUP_STEPS = [['suphome','Supervisor home','Own site, cash in hand'],['capture','Record a payment','Save it: duplicate check']];
+const OWNER_STEPS = [
+  ['firstrun','First run','Construction setup, team, plan'],
+  ['home','Home','Alerts, one-tap capture, money held'],
+  ['capture','Record a site expense','UPI share, bill photo or typing'],
+  ['daybook','Site day book','Entries by site; close the day'],
+  ['newcontract','Set up a contract','Value, retention, release terms'],
+  ['contracts','Contracts','Money each client holds'],
+  ['contract','Contract money view','Billed, received, held, due'],
+  ['payment','Payment received','Split TDS, retention, recoveries'],
+  ['alerts','Alerts','Release due in 7 days'],
+  ['remind','Release reminder','Polite message on WhatsApp'],
+  ['bill','Running bill','Contract position, site photos'],
+  ['statement','Client statement','What the client sees'],
+  ['wages','Wage register','Pro-social: proof of pay'],
+  ['settings','Export my data','Always available, kept in India'],
+];
+const ACCT_STEPS = [['clients','All clients','12 contractors, deadlines'],['review','Review queue','Classify, approve or ask'],['defaults','Tax defaults','Rules the accountant sets']];
+const STEP_CONTRACT = {contract:'B', remind:'B', payment:'A', bill:'A', statement:'A'};
+
+// ---- state ----
+const st = {
+  view:'owner', screen:'home', stack:[], story:null, contract:'B', acctTab:'clients', dup:null, remindFor:'release', ui:{lang:'English', nudge:'7 pm', billPct:'12.5%'}, drawer:false, client:'Patil Plaster Works', q:'', ruleForm:false, rule:{when:''}, msg:'', preview:null, slip:0, closed:[], capStart:0, toast:'',
+  draft:{source:'share', site:'Thane Tower B', what:'Material', amount:650, to:'Ramesh Hardware', label:'Floor 12 ceiling done', offline:false},
+  nc:{name:'Interior plaster, Wing C', client:'Shivneri Developers (sample)', site:'Thane Tower B', value:2500000, ret:'5%', terms:'Half at handover, half after defect period', defect:'12 months', tds:'1%'},
+  pay:{recovery:0, bank:876000}, remind:{link:true, follow:true},
+};
+
+const S0 = JSON.stringify(S), ST0 = JSON.stringify(st);
+function resetDemo() {
+  const s = JSON.parse(S0), t = JSON.parse(ST0);
+  Object.keys(s).forEach(k => { S[k] = s[k]; });
+  Object.keys(t).forEach(k => { st[k] = t[k]; });
+  S.contracts.forEach(sync);
+}
+const STORY = [
+  {title:'Sign-up', text:'Patil Plaster Works picks Construction at sign-up. Zoho Books switches on Site to Cash: sites, the supervisor, the accountant and a first contract in one checklist, on the Standard plan.',
+   set() { st.view = 'owner'; st.screen = 'firstrun'; st.stack = []; }},
+  {title:'Capture at site (E1)', text:'Sachin, the site supervisor, shares a UPI screenshot. No tax fields. The owner already recorded the same ₹1,200 this morning, so the app asks before booking it twice.',
+   set() { st.view = 'sup'; st.screen = 'capture'; st.stack = ['suphome']; Object.assign(st.draft, {source:'share', what:'Material', amount:1200, to:'Shree Cement Traders'}); st.capStart = Date.now(); st.dup = 1; }},
+  {title:'The site day book', text:'Every entry is tagged to a site and to whoever recorded it. The owner closes each site for the day, and the accountant gets everything with photo proof.',
+   set() { st.view = 'owner'; st.dup = null; st.screen = 'daybook'; st.stack = ['home']; }},
+  {title:'The accountant classifies (E1, E6)', text:'Sharma & Associates works one queue across 12 contractor clients. Suggestions come from tax defaults; the CA approves, changes them or asks the owner.',
+   set() { st.view = 'acct'; st.acctTab = 'review'; st.preview = null; }},
+  {title:'Money held (N1)', text:'For Tower B the owner sees what is billed, received, deducted and held, and a ₹55,000 release due in 7 days.',
+   set() { st.view = 'owner'; st.screen = 'contract'; st.contract = 'A'; st.stack = ['home', 'contracts']; }},
+  {title:'A short payment arrives (N1, E3)', text:'The bank feed shows ₹8,76,000 against RA-3. TDS and retention come from the contract; ₹20,000 stays unexplained until the owner picks the material recovery shown on the payment advice. Try it.',
+   set() { st.view = 'owner'; st.screen = 'payment'; st.contract = 'A'; st.stack = ['home']; st.pay = {recovery:0, bank:876000}; }},
+  {title:'A polite heads-up (N1)', text:'Before the release date, the owner sends a ready, polite WhatsApp message with a live statement link, and gets reminded again on the day.',
+   set() { st.view = 'owner'; st.screen = 'remind'; st.contract = 'A'; st.remindFor = 'release'; st.stack = ['home', 'contract']; }},
+  {title:'Paying workers fairly (N2)', text:'Each worker is paid by UPI, or in cash with a photo of the signed slip, and gets a wage slip in their own language.',
+   set() { st.view = 'owner'; st.screen = 'wages'; st.stack = ['home']; st.ui.lang = 'मराठी'; }},
+  {title:'Trust (switching)', text:'Books are stored in India, each person sees only what they should, and everything can be exported at any time.',
+   set() { st.view = 'owner'; st.screen = 'settings'; st.stack = []; }},
+];
+function storyGo(i) {
+  if (i < 0) return;
+  if (i >= STORY.length) { st.story = null; render(); toast('End of the story. Everything stays clickable.'); return; }
+  st.story = i; STORY[i].set(); render();
+}
+function storyPanel() {
+  if (st.story == null) return `<div class="storybar"><button class="btn sm" data-act="story">▶ Play the story</button><button class="btn sec sm" data-act="reset">Reset demo</button><small>9 steps, about two minutes</small></div>`;
+  const s = STORY[st.story];
+  return `<div class="story" role="region" aria-label="Story"><span class="k">Story · step ${st.story + 1} of ${STORY.length}</span><b>${s.title}</b><p>${s.text}</p>
+    <div class="row"><button class="btn sec sm" data-act="story-prev" ${st.story ? '' : 'disabled style="opacity:.5"'}>Back</button><button class="btn sm" data-act="story-next">${st.story === STORY.length - 1 ? 'Finish' : 'Next'}</button><button class="btn sec sm" data-act="story-exit" style="margin-left:auto">Exit</button></div></div>`;
+}
+
+function go(screen, opts = {}) {
+  st.drawer = false;
+  if (opts.contract) st.contract = opts.contract;
+  if (screen === 'capture' && st.screen !== 'capture') { st.capStart = Date.now(); st.dup = null; }
+  if (!opts.replace && st.screen !== screen) st.stack.push(st.screen);
+  st.screen = screen;
+  render();
+}
+function back() { st.screen = st.stack.pop() || 'home'; render(); }
+function toast(t) { st.toast = t; const live = document.getElementById('live'); if (live) live.textContent = t; render(); clearTimeout(toast._t); toast._t = setTimeout(() => { st.toast = ''; const el = document.querySelector('.toast'); if (el) el.classList.remove('show'); }, 2800); }
+
+// ---- shared pieces ----
+const statusBar = () => `<div class="status"><span class="num">9:41</span><span style="display:flex;gap:6px;align-items:center">${st.draft.offline ? '<span class="chip warn">Offline</span>' : ''}${ICON.wifi}</span></div>`;
+const appbar = (title, sub, left = 'back', right = '') => `<div class="appbar"><button class="ib" aria-label="${left === 'back' ? 'Back' : 'Menu'}" data-act="${left === 'back' ? 'back' : 'menu'}">${left === 'back' ? ICON.back : ICON.menu}</button><div class="t">${title}${sub ? `<span class="sub">${sub}</span>` : ''}</div>${right}</div>`;
+const tabbar = active => `<nav class="tabbar" aria-label="Main">${[['home','Home',ICON.home],['daybook','Sites',ICON.site],['contracts','Contracts',ICON.doc],['settings','More',ICON.more]].map(([k,l,i]) => `<button class="${active===k?'on':''}" data-go="${k}">${i}<span>${l}</span></button>`).join('')}</nav>`;
+const choices = (obj, key, arr) => `<div class="choices" role="group">${arr.map(v => `<button aria-pressed="${String(st[obj][key])===String(v)}" data-set="${obj}.${key}" data-val="${v}">${v}</button>`).join('')}</div>`;
+const sw = (on, act, label, extra = '') => `<button class="sw" role="switch" aria-checked="${on}" data-act="${act}" ${extra} aria-label="${label}"></button>`;
+const stateChip = r => ({done:['ok','Done'], overdue:['bad','Overdue'], snag:['warn','On hold'], soon:['warn','Due in 7 days'], later:['grey','Upcoming']}[r.state]);
+const entryChip = e => e.pending ? '<span class="chip grey">Not synced</span>' : e.status === 'approved' ? '<span class="chip ok">Approved</span>' : e.status === 'query' ? '<span class="chip bad">Question</span>' : '<span class="chip warn">With CA</span>';
+
+function alerts() {
+  const a = [];
+  S.contracts.forEach(c => {
+    c.release.forEach(r => {
+      if (r.state === 'overdue') a.push({tone:'bad', t:`Release overdue: ${inr(r.amt)}`, s:`${c.name}. Due on ${r.when}; nobody has asked for it yet.`, go:'contract', c:c.id, cta:'Open contract'});
+      if (r.state === 'soon' && r.amt) a.push({tone:'warn', t:`Release due in 7 days: ${inr(r.amt)}`, s:`${c.name}. ${r.label}, ${r.when}.`, go:'remind', rf:'release', c:c.id, cta:'Send a heads-up'});
+    });
+    c.open.forEach(b => a.push({tone:'info', t: b.short ? `${b.no}: ${inr(b.base * 1.18)} still to come` : b.days ? `${b.no} unpaid for ${b.days} days: ${inr(b.base * 1.18)}` : `${b.no} raised today: ${inr(b.base * 1.18)}`, s:`${c.name}. Send a polite reminder, or record the payment when it arrives.`, go:'remind', rf:'bill', c:c.id, cta:'Send a polite reminder'}));
+  });
+  S.entries.filter(e => e.status === 'query').forEach(e => a.push({tone:'bad', t:`Your accountant asked about ${e.to}`, s:`"${e.q}"`, go:'daybook', cta:'Reply'}));
+  sitesOpen().forEach(s => a.push({tone:'grey', t:`${s}: no entries today`, s:'Anything spent there? Or mark it as nothing spent.', go:'capture', site:s, cta:'Add an expense'}));
+  const rank = {bad:0, warn:1, info:2, grey:3};
+  return a.sort((x, y) => rank[x.tone] - rank[y.tone]);
+}
+
+// ---- owner screens ----
+function scrHome() {
+  const toReview = S.entries.filter(e => e.status === 'review').length;
+  const asked = S.entries.filter(e => e.status === 'query').length;
+  const n = alerts().length, open = sitesOpen(), nb = openBills();
+  return `${statusBar()}${appbar(S.firm, subBrand('· Standard plan'), 'menu', `<button class="ib" aria-label="Alerts, ${n}" data-go="alerts">${ICON.bell}${n ? `<span class="dot num">${n}</span>` : ''}</button>`)}
+  <div class="body">
+    <div class="card">
+      <div class="lab" style="margin-bottom:10px">Quick create</div>
+      <div class="qc">
+        <button class="hero" data-go="capture"><span class="ic">${ICON.camera}<span class="badge">NEW</span></span>Site expense</button>
+        <button data-go="payment" data-contract="A"><span class="ic">${ICON.rupee}</span>Payment received</button>
+        <button data-go="bill" data-contract="A"><span class="ic">${ICON.invoice}</span>Running bill</button>
+        <button data-go="wages"><span class="ic">${ICON.users}</span>Pay workers</button>
+      </div>
+    </div>
+    <div class="tiles">
+      <button class="tile t-blue tap" data-go="contracts"><span class="c">Due from clients now</span><span class="v num">${inr(dueTotal())}</span><span class="c">${nb ? `${nb} running bill${nb === 1 ? '' : 's'} unpaid` : 'All bills paid'}</span></button>
+      <button class="tile t-amber tap" data-go="contracts"><span class="c">Money held by clients</span><span class="v num">${inr(heldTotal())}</span><span class="c">${S.contracts.filter(c => c.held).length} contracts</span></button>
+    </div>
+    <button class="nudge tap" data-go="contract" data-contract="B" style="border:0;text-align:left;color:var(--ink)">
+      <span style="color:var(--bad)">${ICON.info}</span>
+      <span><b>Release overdue: ${inr(byId('B').held)}</b><br>Kalyan Phase 1 defect period ended on 15 Oct 2026. Nobody has asked for it yet.</span>
+    </button>
+    <div class="card">
+      <div class="row"><h3 class="grow" style="margin:0">Today on site</h3><span class="amt num">${inr(sum(S.entries, e => e.amount))}</span></div>
+      <div class="list">${S.entries.map(e => `<div class="li"><div class="grow"><div class="ttl">${esc(e.to)}</div><div class="meta">${e.site} · ${e.time}${e.by !== 'Owner' ? ' · ' + byShort(e) : ''}</div></div><span class="amt num">${inr(e.amount)}</span></div>`).join('')}</div>
+      ${open.length
+        ? `<div class="note" style="margin-top:8px;display:grid;gap:8px"><span style="display:flex;gap:8px">${ICON.info}<span>${open[0]} has no entries today. Anything spent there?${st.ui.nudge !== 'Off' ? `<br><span style="color:var(--muted);font-size:11.5px">Evening reminder at ${st.ui.nudge} for sites still open</span>` : ''}</span></span><div class="btnrow"><button class="btn sec sm" data-go="capture" data-site="${open[0]}">Add an expense</button><button class="btn sec sm" data-act="close" data-site="${open[0]}">Nothing spent</button></div></div>`
+        : `<div class="okcard" style="margin-top:8px">${ICON.check}<span><b>All ${S.sites.length} sites closed for today.</b> Your accountant has everything for 1 Nov.</span></div>`}
+    </div>
+    ${toReview || asked ? `<div class="row" style="font-size:12.5px;color:var(--muted);flex-wrap:wrap">${toReview ? `<span class="chip warn">${toReview} with your accountant</span>` : ''}${asked ? `<span class="chip bad">${asked} question</span>` : ''}<span>${asked ? 'Your accountant needs one answer.' : 'Waiting for classification, nothing for you to do.'}</span></div>` : ''}
+  </div>${tabbar('home')}`;
+}
+
+function scrAlerts() {
+  const a = alerts();
+  return `${statusBar()}${appbar('Alerts', `${a.length} need a look`)}
+  <div class="body">
+    ${a.length ? a.map(x => `<button class="alert" data-go="${x.go}" ${x.c ? `data-contract="${x.c}"` : ''} ${x.site ? `data-site="${x.site}"` : ''} ${x.rf ? `data-rf="${x.rf}"` : ''}>
+      <span class="chip ${x.tone}" style="margin-top:2px">${{bad:'Act now', warn:'Soon', info:'Unpaid', grey:'Today'}[x.tone]}</span>
+      <span class="grow"><span class="ttl" style="display:block">${x.t}</span><span class="meta" style="display:block">${esc(x.s)}</span><span style="display:block;margin-top:6px;color:var(--txt-blue);font-weight:600;font-size:12.5px">${x.cta}</span></span>
+    </button>`).join('') : `<div class="okcard">${ICON.check}<span>Nothing needs you right now.</span></div>`}
+    <p style="font-size:12px;color:var(--muted);margin:0">Release alerts come 7 days before each date in the contract, and again on the day.</p>
+  </div>`;
+}
+
+function scrCapture() {
+  const d = st.draft, progress = d.what === 'Work progress', sup = st.view === 'sup';
+  const dup = st.dup && S.entries.find(e => e.id === st.dup);
+  const read = d.source === 'photo' ? '<span class="chip warn">Amount read with low confidence: please check it</span>' : d.source === 'share' ? '<span class="chip ok">Amount and payee read from the screenshot</span>' : '';
+  const src = {
+    share: `<div class="shot"><div class="upi" aria-hidden="true"><b>✓</b>Paid<br><span class="num">${inr(d.amount)}</span><br>to ${esc(d.to).split(' ')[0]}</div><div style="font-size:12.5px"><b>Shared from your UPI app</b><br><span style="color:var(--muted)">Amount, payee and time read automatically. Screenshot kept as proof.</span></div></div>`,
+    photo: `<div class="shot"><div class="upi" aria-hidden="true" style="color:var(--ink)">BILL<br>${esc(d.to).split(' ')[0]}<br><span class="num">${inr(d.amount)}</span><br>1/11/26</div><div style="font-size:12.5px"><b>Photo of the bill</b><br><span style="color:var(--muted)">Amount and shop name read from the photo. Photo kept as proof.</span></div></div>`,
+    type: `<div class="note">${ICON.info}<span>Type the amount and who was paid. You can add a photo later.</span></div>`,
+  };
+  return `${statusBar()}${appbar('Site expense', sup ? `${S.team.site} · ${S.team.supervisor}` : 'Share, snap or type')}
+  <div class="body">
+    ${dup ? `<div class="qbox" style="background:var(--warn-bg);margin:0"><span><b>Possible duplicate.</b> ${inr(dup.amount)} to ${esc(dup.to)} was already recorded at ${dup.time} today by the ${byShort(dup)}${dup.shot && st.draft.source === 'share' ? ', from the same screenshot' : ''}. Is this the same payment?</span><div class="btnrow"><button class="btn sec sm" data-act="dupdiscard">Same one, don’t save</button><button class="btn sec sm" data-act="dupsave">New payment, save</button></div></div>` : ''}
+    <div class="row" style="font-size:12px;color:var(--muted)"><span class="chip info num" id="timer">0 s</span><span>Target under 10 seconds. About 30 today.</span></div>
+    <div class="choices" role="group" aria-label="How">${[['share','UPI share'],['photo','Bill photo'],['type','Type it']].map(([k,l]) => `<button aria-pressed="${d.source===k}" data-set="draft.source" data-val="${k}">${l}</button>`).join('')}</div>
+    ${progress
+      ? `<div class="shot">${ICON.photo}<div style="font-size:12.5px"><b>Dated progress photo</b><br><span style="color:var(--muted)">1 Nov 2026, 17:20, ${sup ? S.team.site : d.site}. Offered as proof on the next running bill for this site.</span></div></div>
+         <div class="field"><label for="plabel">What it shows</label><input class="input" id="plabel" data-bind="draft.label" value="${esc(d.label)}"></div>`
+      : `${src[d.source]}${read ? `<div>${read}</div>` : ''}
+         <div class="amountpanel"><span class="k">AMOUNT</span><div class="amountline"><span class="cur">INR</span><input class="amtinput num" inputmode="numeric" data-bind="draft.amount" data-num aria-label="Amount" value="${d.amount.toLocaleString('en-IN')}"></div></div>
+         <div class="field"><label for="payee">Paid to</label><input class="input" id="payee" data-bind="draft.to" value="${esc(d.to)}"></div>`}
+    <div class="field"><label>Site</label>${sup ? `<div class="input" style="background:var(--tile-grey)">${S.team.site} (your site)</div>` : choices('draft', 'site', S.sites)}</div>
+    <div class="field"><label>What for</label>${choices('draft', 'what', ['Material','Labour','Transport','Site','Other','Work progress'])}</div>
+    ${progress ? '' : `<div class="note">${ICON.info}<span><b>No tax details needed.</b> Your accountant classifies this entry and the GST treatment before filing.</span></div>`}
+    <div class="toggle"><span>No network on site? Save now, sync later</span>${sw(d.offline, 'offline', 'Offline mode')}</div>
+  </div>
+  <div class="foot"><button class="btn" data-act="save">${progress ? 'Save photo' : 'Save'}</button></div>`;
+}
+
+function scrDaybook() {
+  const open = sitesOpen();
+  return `${statusBar()}${appbar('Site day book', 'Today, 1 Nov 2026', 'menu')}
+  <div class="body">
+    ${open.length ? '' : `<div class="okcard">${ICON.check}<span><b>All sites closed for today.</b> Your accountant has everything for 1 Nov.</span></div>`}
+    ${S.sites.map(s => {
+      const items = S.entries.filter(e => e.site === s), ph = S.photos.filter(p => p.site === s).length;
+      return `<div class="card"><div class="row"><h3 class="grow" style="margin:0">${s}</h3><span class="amt num">${inr(sum(items, e => e.amount))}</span></div>
+      ${ph ? `<div class="meta" style="font-size:12px;color:var(--muted)">${ph} progress photo${ph === 1 ? '' : 's'} ready for the next bill</div>` : ''}
+      ${items.length ? `<div class="list">${items.map(e => `<div class="li" style="flex-wrap:wrap"><div class="grow"><div class="ttl">${esc(e.to)}</div><div class="meta">${e.what} · ${e.time}${e.by !== 'Owner' ? ' · by ' + byShort(e) : ''}${e.reply ? ' · you replied' : ''}</div></div><span class="amt num">${inr(e.amount)}</span>${entryChip(e)}
+          ${e.status === 'query' ? `<div class="qbox" style="flex-basis:100%"><span><b>Your accountant asks:</b> ${esc(e.q)}</span><div class="btnrow">${(e.what === 'Transport' ? ['For the flat', 'Material for Tower B'] : ['Bill photo added', 'No bill, cash vendor']).map(ans => `<button class="btn sec sm" data-act="reply" data-id="${e.id}" data-ans="${ans}">${ans}</button>`).join('')}</div></div>` : ''}</div>`).join('')}</div>`
+        : st.closed.includes(s) ? `<p style="margin:6px 0 0;font-size:13px;color:var(--ok)">Nothing spent today ✓</p>`
+        : `<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">No entries today.</p><div class="btnrow" style="margin-top:8px"><button class="btn sec sm" data-go="capture" data-site="${s}">Add an expense</button><button class="btn sec sm" data-act="close" data-site="${s}">Nothing spent</button></div>`}
+    </div>`; }).join('')}
+  </div>${tabbar('daybook')}`;
+}
+
+function scrNewContract() {
+  const n = st.nc, ex = Math.round(n.value * 0.1), retv = Math.round(ex * parseFloat(n.ret) / 100);
+  return `${statusBar()}${appbar('New contract', 'Set up once, tracked on every bill')}
+  <div class="body">
+    <div class="field"><label for="ncn">Contract name</label><input class="input" id="ncn" data-bind="nc.name" value="${esc(n.name)}"></div>
+    <div class="field"><label for="ncc">Client</label><input class="input" id="ncc" data-bind="nc.client" value="${esc(n.client)}"></div>
+    <div class="field"><label>Site</label>${choices('nc', 'site', S.sites)}</div>
+    <div class="field"><label for="ncv">Contract value, before GST (₹)</label><input class="input num" id="ncv" inputmode="numeric" data-bind="nc.value" data-num value="${n.value.toLocaleString('en-IN')}"></div>
+    <div class="field"><label>Retention held by the client</label>${choices('nc', 'ret', ['0%','2.5%','5%','10%'])}</div>
+    <div class="field"><label>When it is released</label>${choices('nc', 'terms', ['Half at handover, half after defect period','All after defect period','Final instalment on completion'])}</div>
+    <div class="field"><label>Defect period</label>${choices('nc', 'defect', ['6 months','12 months','24 months'])}</div>
+    <div class="field"><label>TDS the client deducts</label>${choices('nc', 'tds', ['None','1%','2%'])}</div>
+    <div class="note">${ICON.info}<span>On a running bill of ${inr(ex)}, the client would hold ${inr(retv)}. Each amount held is tracked as money owed to you, with its release date and a reminder.</span></div>
+  </div>
+  <div class="foot"><button class="btn" data-act="savecontract">Save contract</button></div>`;
+}
+
+function scrContracts() {
+  return `${statusBar()}${appbar('Contracts', `${inr(heldTotal())} held by clients`, 'menu', `<button class="ib" aria-label="Add contract" data-go="newcontract">${ICON.plus}</button>`)}
+  <div class="body">
+    <button class="btn sec" data-go="newcontract" style="display:flex;gap:6px;justify-content:center;align-items:center">${ICON.plus}Add contract</button>
+    ${S.contracts.map(c => {
+      const od = c.release.some(r => r.state === 'overdue'), soon = c.release.some(r => r.state === 'soon' && r.amt);
+      const chip = od ? '<span class="chip bad">Release overdue</span>' : c.release.some(r => r.state === 'snag') ? '<span class="chip warn">Held over snags</span>' : soon ? '<span class="chip warn">Release in 7 days</span>' : c.open.length ? '<span class="chip info">Bill unpaid</span>' : c.billed ? '<span class="chip info">Running</span>' : '<span class="chip grey">New</span>';
+      return `<button class="card tap" data-go="contract" data-contract="${c.id}" style="text-align:left;color:var(--ink);display:grid;gap:8px">
+        <div class="row"><div class="grow"><div style="font-weight:600">${esc(c.name)}</div><div class="meta" style="font-size:12px;color:var(--muted)">${esc(c.client)}</div></div>${chip}</div>
+        <div class="bar" aria-hidden="true"><i style="width:${(c.recvBase/c.value*100).toFixed(1)}%;background:var(--ok)"></i><i style="width:${(c.held/c.value*100).toFixed(1)}%;background:var(--warn)"></i><i style="width:${(c.dueNow/1.18/c.value*100).toFixed(1)}%;background:var(--zb-blue)"></i></div>
+        <div class="row" style="font-size:12px;color:var(--muted)"><span class="grow">Billed ${Math.round(c.pct*100)}% of ${inr(c.value)}</span><span>Held <b class="num" style="color:var(--warn)">${inr(c.held)}</b></span></div>
+      </button>`; }).join('')}
+    <p style="font-size:12px;color:var(--muted);margin:0">Green: received. Orange: held by the client. Blue: billed and due now.</p>
+  </div>${tabbar('contracts')}`;
+}
+
+function scrContract() {
+  const c = byId(st.contract) || S.contracts[0];
+  const od = c.release.find(r => r.state === 'overdue'), soon = c.release.find(r => r.state === 'soon' && r.amt), snag = c.release.find(r => r.state === 'snag');
+  const onSite = S.sites.includes(c.site), spent = sum(S.entries.filter(e => e.site === c.site), e => e.amount), ph = S.photos.filter(p => p.site === c.site).length;
+  const foot = [];
+  if (c.open.length) foot.push(`<button class="btn" data-go="payment">Record payment for ${c.open[0].no}</button>`);
+  else if (od || snag) foot.push(`<button class="btn" data-go="remind" data-rf="release">Remind ${snag ? 'the homeowner' : 'the client'}</button>`);
+  else if (c.billed < c.value) foot.push(`<button class="btn" data-go="bill">Raise ${c.bills ? 'next' : 'first'} running bill</button>`);
+  const sec = [`<button class="btn sec" data-go="statement">Share statement</button>`];
+  if (c.open.length) sec.push(`<button class="btn sec" data-go="remind" data-rf="bill">Remind about ${c.open[0].no.replace(' balance', '')}</button>`);
+  return `${statusBar()}${appbar(esc(c.name), esc(c.client))}
+  <div class="body">
+    ${od ? `<div class="nudge" style="background:var(--bad-bg)"><span style="color:var(--bad)">${ICON.info}</span><span><b>${inr(od.amt)} was due on ${od.when}</b><br>The defect period is over. GST on this amount was paid when you billed it.</span></div>` : ''}
+    ${soon ? `<button class="nudge tap" data-go="remind" data-rf="release" style="border:0;text-align:left;color:var(--ink);background:var(--warn-bg)"><span style="color:var(--warn)">${ICON.bell}</span><span><b>${inr(soon.amt)} due for release on ${soon.when}</b><br>${soon.label}. Tap to send the client a polite heads-up.</span></button>` : ''}
+    <div class="tiles">
+      <div class="tile t-grey"><span class="c">Contract value</span><span class="v num">${inr(c.value)}</span><span class="c">plus GST</span></div>
+      <div class="tile t-blue"><span class="c">Billed so far</span><span class="v num">${inr(c.billed)}</span><span class="c">${Math.round(c.pct*100)}% of contract, ${c.bills} bill${c.bills === 1 ? '' : 's'}</span></div>
+      <div class="tile" style="background:var(--ok-bg)"><span class="c">Received</span><span class="v num">${inr(c.received)}</span><span class="c">incl. GST, after deductions</span></div>
+      <div class="tile t-amber"><span class="c">Held by client</span><span class="v num">${inr(c.held)}</span><span class="c">${snag ? 'final instalment' : 'retention'}</span></div>
+    </div>
+    <div class="card"><h3>Deductions and dues</h3><div class="kv num">
+      <span class="k">TDS deducted (claim in your return)</span><span class="v">${inr(c.tds)}</span>
+      <span class="k">Material recovered by client</span><span class="v">${inr(c.recovery)}</span>
+      <span class="k">Held back</span><span class="v">${inr(c.held)}</span>
+      <span class="k">Billed and due now${c.open.length ? ` (${c.open.map(b => b.no).join(', ')})` : ''}</span><span class="v">${inr(c.dueNow)}</span>
+    </div><p style="margin:8px 0 0;font-size:12px;color:var(--muted)">${esc(c.kind)}</p></div>
+    <div class="card"><h3>Release schedule</h3><div class="list">${c.release.map(r => { const [k, l] = stateChip(r); return `<div class="li"><div class="grow"><div class="ttl">${r.label}</div><div class="meta">${r.when}</div></div><span class="amt num">${r.amt ? inr(r.amt) : ''}</span><span class="chip ${k}">${l}</span></div>`; }).join('')}</div></div>
+    ${onSite ? `<div class="note">${ICON.site}<span><b>From the site day book:</b> ${inr(spent)} recorded at ${c.site} today; ${ph} dated progress photo${ph === 1 ? '' : 's'} ready for the next bill.</span></div>` : ''}
+  </div>
+  <div class="foot">${foot.join('')}<div class="${sec.length > 1 ? 'btnrow' : ''}">${sec.join('')}</div></div>`;
+}
+
+function payContract() {
+  const cur = byId(st.contract);
+  return cur && cur.open.length ? cur : S.contracts.find(c => c.open.length);
+}
+function scrPayment() {
+  const c = payContract();
+  if (!c) return `${statusBar()}${appbar('Payment received', 'No unpaid bills')}
+    <div class="body"><div class="okcard">${ICON.check}<span>Every running bill is paid. Raise a new bill and it will appear here.</span></div></div>
+    <div class="foot"><button class="btn" data-go="bill" data-contract="A">Raise a running bill</button></div>`;
+  const b = c.open[0], inv = b.base * 1.18, tds = b.short ? 0 : Math.round(b.base * c.tdsRate), ret = b.short ? 0 : Math.round(b.base * c.retPct), rec = st.pay.recovery;
+  if (st.pay.bank == null) st.pay.bank = Math.round(inv - tds - ret);
+  const bank = st.pay.bank, diff = Math.round(inv - tds - ret - rec - bank);
+  const status = diff === 0 ? `<span class="chip ok">${ICON.check} Adds up</span><span style="color:var(--muted)">Every rupee of the invoice is explained.</span>`
+    : diff > 0 ? `<span class="chip warn">${inr(diff)} not explained</span><span style="color:var(--muted)">Pick the recovery shown on the payment advice, or save it as short-paid and it stays due.</span>`
+    : `<span class="chip bad">${inr(-diff)} more than the invoice</span><span style="color:var(--muted)">Check the bank amount.</span>`;
+  return `${statusBar()}${appbar('Payment received', `${esc(c.name)} · ${b.no}`)}
+  <div class="body">
+    <div class="shot" style="opacity:.8">${ICON.doc}<div style="font-size:12.5px"><b>Upload the client’s payment advice</b> <span class="chip grey">Later release</span><br><span style="color:var(--muted)">Will read TDS, retention and recoveries for you. For now, check them below.</span></div></div>
+    <div class="amountpanel"><span class="k">RECEIVED IN BANK</span><div class="amountline"><span class="cur">INR</span><input class="amtinput num" inputmode="numeric" data-bind="pay.bank" data-num data-live aria-label="Amount received in bank" value="${bank.toLocaleString('en-IN')}"></div><span style="font-size:12px;color:var(--muted)">Matched from your bank feed, 30 Oct 2026. Edit if needed.</span></div>
+    <div class="card"><h3>How ${b.no} was settled</h3><div class="kv num">
+      <span class="k">Invoice total, incl. GST</span><span class="v">${inr(inv)}</span>
+      ${b.short ? '' : `<span class="k">TDS by client (${c.tdsRate * 100}%), from the contract</span><span class="v">−${inr(tds)}</span>
+      <span class="k">Retention held (${c.retPct * 100}%), money owed to you</span><span class="v">−${inr(ret)}</span>`}
+      <span class="k">Material recovered by client</span><span class="v">−${inr(rec)}</span>
+      <span class="k">Received in bank</span><span class="v">−${inr(bank)}</span>
+      <span class="k tot">Not explained</span><span class="v tot" style="color:${diff ? 'var(--warn)' : 'var(--ok)'}">${inr(Math.abs(diff))}</span>
+    </div></div>
+    <div class="field"><label>Material recovered (from the payment advice)</label><div class="choices" role="group">${[0, 10000, 20000].map(v => `<button aria-pressed="${rec === v}" data-set="pay.recovery" data-val="${v}" data-num>${v ? inr(v) : 'None'}</button>`).join('')}</div></div>
+    <div class="row" style="font-size:12.5px;flex-wrap:wrap">${status}</div>
+    <div class="note">${ICON.info}<span>Booked at gross: the invoice closes in full, TDS goes to your tax credit, and the held amount moves to Money held with its release date. No journals at month end.</span></div>
+  </div>
+  <div class="foot"><button class="btn" data-act="savepay" data-contract="${c.id}" ${diff < 0 ? 'disabled style="opacity:.5"' : ''}>${diff > 0 ? `Save, keep ${inr(diff)} as short-paid` : 'Save payment'}</button></div>`;
+}
+
+function scrRemind() {
+  const c = byId(st.contract) || byId('B');
+  const bill = st.remindFor === 'bill' && c.open.length ? c.open[0] : null;
+  let title, text, follow;
+  if (bill) {
+    title = 'Payment reminder';
+    text = `Namaste. A gentle reminder that ${bill.short ? `the balance of ${inr(bill.base * 1.18)} on ${bill.no.replace(' balance', '')}` : `running bill ${bill.no} (${inr(bill.base * 1.18)})`} for ${c.name} is due for payment${bill.days ? `; it was raised ${bill.days} days ago` : ''}. Please let us know if your team needs anything from us for certification or processing.`;
+    follow = 'Remind me again in 7 days if unpaid';
+  } else {
+    const r = c.release.find(x => x.state === 'overdue' || x.state === 'snag') || c.release.find(x => x.state === 'soon') || c.release[c.release.length - 1];
+    title = r.state === 'soon' ? 'Release heads-up' : 'Release reminder';
+    text = r.state === 'snag'
+      ? `Namaste. Both snags at the flat have been fixed as discussed. The final instalment of ${inr(r.amt)} is now due. Thank you for trusting us with your home.`
+      : r.state === 'soon'
+      ? `Namaste. A quick heads-up for ${c.name}: as per our contract, ${inr(r.amt)} of retention (${r.label.toLowerCase()}) falls due for release on ${r.when}. Please let us know if your team needs anything from us before then.`
+      : `Namaste. The 12-month defect period for ${c.name} ended on ${r.when}. As per our contract, the retention balance of ${inr(r.amt)} is now due for release. Please let us know if your team needs anything from us.`;
+    follow = r.state === 'soon' ? 'Remind me on the due date' : 'Remind me again in 7 days if unpaid';
+  }
+  st.msg = text + (st.remind.link ? '\n\nThe statement below shows all bills, deductions and amounts held.' : '');
+  return `${statusBar()}${appbar(title, esc(c.name))}
+  <div class="body">
+    <div class="lab">Message preview</div>
+    <div class="chat"><div class="msg">${esc(text)}${st.remind.link ? `<br><br>The statement below shows all bills, deductions and amounts held.<br><button class="linkbtn" data-go="statement">View statement (live link)</button>` : ''}</div></div>
+    <div class="toggle"><span>Attach live statement link</span>${sw(st.remind.link, 'tg', 'Attach statement', 'data-key="link"')}</div>
+    <div class="toggle"><span>${follow}</span>${sw(st.remind.follow, 'tg', 'Follow-up reminder', 'data-key="follow"')}</div>
+    <div class="note">${ICON.info}<span>Written to keep the relationship: facts, the contract terms and the statement. You can edit it before sending.</span></div>
+  </div>
+  <div class="foot"><button class="btn" data-act="sendwa">Open in WhatsApp</button><div class="btnrow"><button class="btn sec" data-act="copymsg">Copy message</button>${bill ? '<button class="btn sec" data-go="payment">Paid? Record it</button>' : '<button class="btn sec" data-go="statement">See statement</button>'}</div></div>`;
+}
+
+function billContract() {
+  const cur = byId(st.contract);
+  return cur && cur.billed < cur.value ? cur : byId('A');
+}
+function scrBill() {
+  const c = billContract(), left = c.value - c.billed;
+  if (left <= 0) return `${statusBar()}${appbar('Running bill', esc(c.name))}<div class="body"><div class="okcard">${ICON.check}<span>This contract is fully billed.</span></div></div>`;
+  const thisBill = Math.min(Math.round(c.value * parseFloat(st.ui.billPct) / 100), left), no = `RA-${c.bills + 1}`;
+  const gst = thisBill * 0.18, tds = thisBill * c.tdsRate, ret = thisBill * c.retPct;
+  const photos = S.photos.filter(p => p.site === c.site);
+  return `${statusBar()}${appbar(`Running bill ${no}`, esc(c.name))}
+  <div class="body">
+    <div class="field"><label>Certified this month (share of contract)</label>${choices('ui', 'billPct', ['10%', '12.5%', '15%'])}${c.id === 'A' && c.bills === 3 && st.ui.billPct === '12.5%' ? '<span style="font-size:12px;color:var(--muted)">Floors 9 to 12, certified by the client\u2019s engineer on 31 Oct</span>' : ''}</div>
+    <div class="card"><h3>Contract position</h3><div class="kv num">
+      <span class="k">Contract value</span><span class="v">${inr(c.value)}</span>
+      <span class="k">Billed before${c.bills ? ` (RA-1 to RA-${c.bills})` : ''}</span><span class="v">${inr(c.billed)}</span>
+      <span class="k">This bill</span><span class="v">${inr(thisBill)}</span>
+      <span class="k tot">Balance after this bill</span><span class="v tot">${inr(left - thisBill)}</span>
+    </div>
+    <div class="bar" style="margin-top:10px" aria-hidden="true"><i style="width:${c.billed/c.value*100}%;background:var(--zb-blue)"></i><i style="width:${thisBill/c.value*100}%;background:#8fc0fd"></i></div></div>
+    <div class="card"><h3>Proof of progress</h3>
+      ${photos.length ? `<div class="thumbs">${photos.map((p, i) => `<div class="thumb ${i >= 3 ? 'new' : ''}">${esc(p.label)}<br>${p.date}</div>`).join('')}</div><p style="margin:8px 0 0;font-size:12px;color:var(--muted)">${photos.length} dated photos from ${c.site}, taken in the site day book, attached to this bill.</p>`
+        : `<p style="margin:0;font-size:12.5px;color:var(--muted)">No progress photos yet. Add one from Site expense, "Work progress".</p>`}
+    </div>
+    <div class="card"><h3>This bill, gross to net</h3><div class="kv num">
+      <span class="k">Work done this month</span><span class="v">${inr(thisBill)}</span>
+      <span class="k">GST 18% (SAC 995472, plastering)</span><span class="v">${inr(gst)}</span>
+      <span class="k tot">Invoice total</span><span class="v tot">${inr(thisBill + gst)}</span>
+      ${tds ? `<span class="k">Less TDS ${c.tdsRate * 100}%, section 393</span><span class="v">−${inr(tds)}</span>` : ''}
+      ${ret ? `<span class="k">Less retention ${c.retPct * 100}% (tracked, not lost)</span><span class="v">−${inr(ret)}</span>` : ''}
+      <span class="k tot">Expected in your bank</span><span class="v tot">${inr(thisBill + gst - tds - ret)}</span>
+    </div></div>
+    <div class="note">${ICON.info}<span>The invoice is booked at the gross amount, with each deduction recorded separately when paid, so GST, TDS and your books agree.</span></div>
+  </div>
+  <div class="foot"><button class="btn" data-act="createbill" data-contract="${c.id}">Create ${no} and share statement</button></div>`;
+}
+
+function scrStatement() {
+  const c = byId(st.contract) || S.contracts[0];
+  st.msg = `${c.name}: statement from ${S.firm} as on 1 Nov 2026\nContract value ${inr(c.value)}\nBilled to date (before GST) ${inr(c.billed)}\nPaid to date ${inr(c.received)}\nTDS deducted ${inr(c.tds)}\nHeld by you ${inr(c.held)}\nBilled and due now ${inr(c.dueNow)}`;
+  return `${statusBar()}${appbar('Client statement', 'What the client sees')}
+  <div class="body">
+    <div class="statement">
+      <div class="hd"><b>${esc(c.name)}</b><small>${S.firm} · statement as on 1 Nov 2026</small></div>
+      <div style="padding:14px;display:grid;gap:10px">
+        <div class="kv num">
+          <span class="k">Contract value</span><span class="v">${inr(c.value)}</span>
+          <span class="k">Bills raised</span><span class="v">${c.bills ? (c.bills === 1 ? 'RA-1' : `RA-1 to RA-${c.bills}`) : 'None yet'}</span>
+          <span class="k">Billed to date (before GST)</span><span class="v">${inr(c.billed)}</span>
+          <span class="k">Paid to date (incl. GST)</span><span class="v">${inr(c.received)}</span>
+          <span class="k">TDS deducted by you</span><span class="v">${inr(c.tds)}</span>
+          <span class="k">Material recovered by you</span><span class="v">${inr(c.recovery)}</span>
+          <span class="k">Held by you</span><span class="v">${inr(c.held)}</span>
+          <span class="k tot">Billed and due now</span><span class="v tot">${inr(c.dueNow)}</span>
+          <span class="k">Not yet billed</span><span class="v">${inr(c.value - c.billed)}</span>
+        </div>
+        <div class="lab">Held amounts and release dates</div>
+        ${c.release.filter(r => r.amt).map(r => `<div class="row" style="font-size:12.5px"><span class="grow">${r.label} · ${r.when}</span><b class="num">${inr(r.amt)}</b></div>`).join('') || '<span style="font-size:12.5px;color:var(--muted)">Nothing held yet.</span>'}
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:0">A live link: it updates when a bill or payment is recorded, so nobody has to rebuild this sheet in Excel.</p>
+  </div>
+  <div class="foot"><button class="btn" data-act="sendwa">Share on WhatsApp</button></div>`;
+}
+
+const ROLE = {Mason:{'मराठी':'गवंडी', 'हिंदी':'राजमिस्त्री'}, Helper:{'मराठी':'मदतनीस', 'हिंदी':'सहायक'}};
+function slipText(w) {
+  const L = st.ui.lang, rate = inr(w.rate), tot = inr(w.days * w.rate), paid = !S.wagesPaid && !w.slip ? 'none' : w.upi ? 'upi' : 'cash';
+  if (L === 'मराठी') return `<b>मजुरी पावती · ${S.firm}</b><br>आठवडा संपला: 31 ऑक्टोबर 2026 · Thane Tower B<br>${w.name}, ${ROLE[w.role][L]}<br><span class="num">${w.days} दिवस × ${rate} = <b>${tot}</b></span><br>${{upi:'31 ऑक्टोबर 2026 रोजी UPI ने दिले', cash:'31 ऑक्टोबर 2026 रोजी रोख दिले; सही केलेली पावती जपून ठेवली', none:'अजून दिलेले नाही'}[paid]}`;
+  if (L === 'हिंदी') return `<b>मज़दूरी पर्ची · ${S.firm}</b><br>सप्ताह समाप्त: 31 अक्टूबर 2026 · Thane Tower B<br>${w.name}, ${ROLE[w.role][L]}<br><span class="num">${w.days} दिन × ${rate} = <b>${tot}</b></span><br>${{upi:'31 अक्टूबर 2026 को UPI से भुगतान', cash:'31 अक्टूबर 2026 को नकद भुगतान; हस्ताक्षर की हुई पर्ची रखी गई', none:'अभी भुगतान नहीं हुआ'}[paid]}`;
+  return `<b>Wage slip · ${S.firm}</b><br>Week ending 31 Oct 2026 · Thane Tower B<br>${w.name}, ${w.role}<br><span class="num">${w.days} days × ${rate} = <b>${tot}</b></span><br>${{upi:'Paid by UPI on 31 Oct 2026', cash:'Paid in cash on 31 Oct 2026; signed slip kept', none:'Not yet paid'}[paid]}`;
+}
+function scrWages() {
+  const W = S.workers, total = sum(W, w => w.days * w.rate), proof = W.filter(w => w.upi || w.slip).length, sel = W[st.slip];
+  return `${statusBar()}${appbar('Pay site workers', 'Thane Tower B · week ending 31 Oct')}
+  <div class="body">
+    <div class="tiles"><div class="tile t-blue"><span class="c">Wages this week</span><span class="v num">${inr(total)}</span><span class="c">${W.length} workers</span></div><div class="tile ${proof === W.length ? '' : 't-grey'}" style="${proof === W.length ? 'background:var(--ok-bg)' : ''}"><span class="c">Paid with proof</span><span class="v num">${proof} of ${W.length}</span><span class="c">UPI or signed slip</span></div></div>
+    <div class="card"><h3>Attendance and pay</h3><div class="list">${W.map((w, i) => `<div class="li" style="flex-wrap:wrap">
+        <div class="grow"><button class="linkbtn ttl" style="text-decoration:none;color:var(--ink);font-weight:500" data-act="slip" data-i="${i}">${w.name}</button><div class="meta"><span class="stepper"><button data-act="days" data-i="${i}" data-d="-1" aria-label="One day less" ${S.wagesPaid ? 'disabled' : ''}>−</button><span class="num">${w.days} days</span><button data-act="days" data-i="${i}" data-d="1" aria-label="One day more" ${S.wagesPaid ? 'disabled' : ''}>+</button></span> × ${inr(w.rate)} · ${w.role}</div></div>
+        <span class="amt num">${inr(w.days*w.rate)}</span><span class="chip ${w.upi || w.slip ? 'ok' : 'warn'}">${S.wagesPaid ? (w.upi ? 'Paid by UPI ✓' : 'Paid in cash ✓') : w.upi ? 'UPI ✓' : w.slip ? 'Cash, slip ✓' : 'Cash'}</span>
+        ${!w.upi && !w.slip ? `<div class="qbox" style="flex-basis:100%;background:var(--warn-bg);margin:6px 0 0"><span>No UPI for ${w.name.split(' ')[0]}. Pay in cash and keep a photo of the signed wage slip as proof.</span><button class="btn sec sm" data-act="addslip" data-i="${i}">Add photo of signed slip</button></div>` : ''}
+      </div>`).join('')}</div></div>
+    <div class="card"><div class="row" style="flex-wrap:wrap;margin-bottom:8px"><h3 class="grow" style="margin:0">Wage slip: ${sel.name.split(' ')[0]}</h3>${choices('ui', 'lang', ['English', 'मराठी', 'हिंदी'])}</div>
+      <div class="chat"><div class="msg">${slipText(sel)}</div></div>
+      <p style="margin:8px 0 0;font-size:12px;color:var(--muted)">Tap a worker’s name to preview their slip. Sent on WhatsApp in the language the worker picks.</p></div>
+    <div class="note" style="background:var(--warn-bg)">${ICON.info}<span>Paying the labour head ${inr(total)} in cash in one day would exceed the ₹10,000 per person cash limit. Pay each worker directly to keep proof.</span></div>
+  </div>
+  <div class="foot">${S.wagesPaid ? `<button class="btn" disabled style="opacity:.75">Paid ${inr(total)} · ${W.length} wage slips sent</button>` : `<button class="btn" data-act="paywages">Pay ${inr(total)} and send ${W.length} wage slips</button>`}</div>`;
+}
+
+function scrSettings() {
+  const pend = S.entries.filter(e => e.pending).length;
+  return `${statusBar()}${appbar('More', S.firm, 'menu')}
+  <div class="body">
+    <div class="card" style="display:grid;gap:10px">
+      <div class="row"><span style="color:var(--zb-blue)">${ICON.download}</span><div class="grow"><div style="font-weight:600">Export all my data</div><div style="font-size:12px;color:var(--muted)">Your books are yours, whether you stay or not</div></div></div>
+      <div class="choices"><button data-act="export" data-kind="excel">Excel (.csv)</button><button data-act="export" data-kind="pdf">PDF statements</button><button data-act="export" data-kind="tally">Tally format (.xml)</button></div>
+    </div>
+    <div class="card"><div class="row"><span style="color:var(--zb-blue)">${ICON.lock}</span><div class="grow"><div style="font-weight:600">Stored in India</div><div style="font-size:12px;color:var(--muted)">Your books are kept in data centres in India. Only the people below can see them.</div></div></div></div>
+    <div class="card"><h3>Team and permissions</h3><div class="list">
+      <div class="li"><div class="grow"><div class="ttl">You, owner</div><div class="meta">Everything</div></div></div>
+      <div class="li"><div class="grow"><div class="ttl">${S.team.supervisor}, supervisor</div><div class="meta">Records payments for ${S.team.site}. Cannot see contracts, bills or money held.</div></div></div>
+      <div class="li"><div class="grow"><div class="ttl">Sharma &amp; Associates, accountant</div><div class="meta">Classifies entries, sets tax defaults, files GST and TDS</div></div></div>
+    </div></div>
+    <div class="card" style="display:grid;gap:4px"><div class="row"><h3 class="grow" style="margin:0">Plan</h3><span class="chip info">Standard</span></div><p style="margin:0;font-size:12.5px;color:var(--muted)">₹749 a month, billed annually. Includes Site to Cash, progress invoicing and your accountant’s login.</p></div>
+    <div class="card"><div class="list">
+      <button class="li rowbtn" data-go="contracts"><span class="grow">Contracts</span><span class="meta">${S.contracts.length}</span>${ICON.chev}</button>
+      <button class="li rowbtn" data-go="daybook"><span class="grow">Sites</span><span class="meta">${S.sites.length}</span>${ICON.chev}</button>
+      <div class="li" style="flex-wrap:wrap"><div class="grow"><div>Evening reminder</div><div class="meta">For sites with no entries that day</div></div>${choices('ui', 'nudge', ['6 pm', '7 pm', '8 pm', 'Off'])}</div>
+      <div class="li" style="flex-wrap:wrap"><div class="grow"><div>Wage slip language</div><div class="meta">Default for new wage slips</div></div>${choices('ui', 'lang', ['English', 'मराठी', 'हिंदी'])}</div>
+      <button class="li rowbtn" data-go="wages"><span class="grow">Pay site workers</span>${ICON.chev}</button>
+      <button class="li rowbtn" data-go="daybook"><span class="grow">Offline entries</span><span class="meta">${pend ? `${pend} waiting to sync` : 'All synced'}</span>${ICON.chev}</button>
+    </div></div>
+  </div>${tabbar('settings')}`;
+}
+
+function scrFirstRun() {
+  const nc = S.contracts.length > 3;
+  const row = (done, title, sub, act = '', goTo = '') => `<${goTo ? `button class="li rowbtn" data-go="${goTo}"` : 'div class="li"'}><span class="chip ${done ? 'ok' : 'grey'}" style="min-width:26px;justify-content:center">${done ? '✓' : '4'}</span><div class="grow"><div class="ttl">${title}</div><div class="meta">${sub}</div></div>${act}${goTo ? ICON.chev + '</button>' : '</div>'}`;
+  return `${statusBar()}${appbar('Set up for site work', subBrand('· You chose Construction'), 'menu')}
+  <div class="body">
+    <div class="nudge"><span style="color:var(--zb-blue)">${ICON.site}</span><span><b>Your industry is Construction, so Zoho Books switches on Site to Cash.</b> Four steps, about five minutes. You can record a site expense straight away.</span></div>
+    <div class="card"><h3>Getting started</h3><div class="list">
+      ${row(true, 'Add your sites', S.sites.join(', '), '', 'daybook')}
+      ${row(true, 'Invite your site supervisor', `${S.team.supervisor}: records payments for ${S.team.site} only`, '', 'settings')}
+      ${row(true, 'Invite your accountant', 'Sharma &amp; Associates: classifies entries and files GST and TDS', '', 'settings')}
+      ${row(nc, 'Add your first contract', nc ? 'Done' : 'Value, retention and release terms, entered once', nc ? '' : '<button class="btn sm" data-go="newcontract">Add</button>')}
+    </div></div>
+    <div class="card" style="display:grid;gap:6px"><div class="row"><h3 class="grow" style="margin:0">Your plan</h3><span class="chip info">Standard · 14-day trial</span></div>
+      <p style="margin:0;font-size:12.5px;color:var(--muted)">Site to Cash comes with Standard: ₹749 a month, billed annually (₹8,988 a year), which also unlocks progress invoicing. On the Free plan you can try it on one site.</p></div>
+    <div class="note">${ICON.info}<span>No GST question blocks your first site expense. Add your GSTIN, or let your accountant add it from their login, before you raise your first tax invoice.</span></div>
+  </div>
+  <div class="foot"><button class="btn" data-go="${nc ? 'home' : 'newcontract'}">${nc ? 'Go to home' : 'Add your first contract'}</button><button class="btn sec" data-go="capture">Record a site expense first</button></div>`;
+}
+
+function scrSupHome() {
+  const mine = S.entries.filter(e => e.by !== 'Owner'), spent = sum(mine, e => e.amount), left = S.team.advance - spent;
+  return `${statusBar()}${appbar(S.team.supervisor, `Site supervisor · ${S.team.site}`, 'menu')}
+  <div class="body">
+    <button class="btn" data-go="capture" style="display:flex;gap:8px;justify-content:center;align-items:center;padding:16px">${ICON.camera}Record a site payment</button>
+    <div class="tiles">
+      <div class="tile ${left < 0 ? 't-pink' : 't-blue'}"><span class="c">Cash in hand</span><span class="v num">${inr(left)}</span><span class="c">of ${inr(S.team.advance)} advance from the owner</span></div>
+      <div class="tile t-grey"><span class="c">Recorded today</span><span class="v num">${inr(spent)}</span><span class="c">${mine.length} entries</span></div>
+    </div>
+    <div class="card"><h3>My entries today</h3>${mine.length ? `<div class="list">${mine.map(e => `<div class="li"><div class="grow"><div class="ttl">${esc(e.to)}</div><div class="meta">${e.what} · ${e.time}</div></div><span class="amt num">${inr(e.amount)}</span>${entryChip(e)}</div>`).join('')}</div>` : '<p style="margin:0;font-size:13px;color:var(--muted)">Nothing yet today.</p>'}</div>
+    <div class="note">${ICON.lock}<span>You record payments for ${S.team.site}. Contracts, bills and money held are visible only to the owner.</span></div>
+    ${left < 1000 ? `<div class="note" style="background:var(--warn-bg)">${ICON.info}<span>Cash in hand is running low. The owner has been told.</span></div>` : ''}
+  </div>`;
+}
+
+function accountantView() {
+  const all = rowsFor(), B = byId('B'), patil = st.client === S.firm;
+  const ql = st.q.trim().toLowerCase();
+  const rows = ql ? all.filter(r => [r.to, r.site, r.what, r.by].join(' ').toLowerCase().includes(ql)) : all;
+  const prev = st.preview && all.find(r => r.id === st.preview);
+  const names = [S.firm, ...Object.keys(S.clientEntries)];
+  const CL = names.map(n => { const e = n === S.firm ? S.entries : S.clientEntries[n]; return [n, e.filter(r => r.status === 'review').length, e.filter(r => r.status === 'query').length, DEADLINE[n]]; })
+    .filter(c => !ql || c[0].toLowerCase().includes(ql));
+  let main;
+  if (st.acctTab === 'clients') main = `
+        <div class="row" style="flex-wrap:wrap"><h2 class="grow">Your clients</h2><span class="chip warn">${sum(CL, c => c[1])} entries to classify</span><span class="chip info">12 contractor clients</span></div>
+        <p style="margin:0;font-size:12.5px;color:var(--muted)">One queue across clients, sorted by what needs you. Entries arrive from owners and supervisors with photo proof and a site name.</p>
+        <div class="tblwrap"><table><thead><tr><th>Client</th><th class="num">To review</th><th class="num">Questions open</th><th>Next deadline</th><th></th></tr></thead><tbody>
+        ${CL.map(c => `<tr><td><b style="font-weight:500">${c[0]}</b></td><td class="num">${c[1]}</td><td class="num">${c[2]}</td><td>${c[3]}</td><td><button class="wbtn ${c[1] || c[2] ? '' : 'sec'}" data-act="openclient" data-client="${c[0]}">Open queue</button></td></tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted)">No client matches your search.</td></tr>'}
+        ${ql ? '' : '<tr><td colspan="5" style="color:var(--muted)">8 more clients: nothing to review</td></tr>'}</tbody></table></div>`;
+  else if (st.acctTab === 'defaults') main = `
+        <div class="row" style="flex-wrap:wrap"><h2 class="grow">Tax defaults: ${st.client}</h2><span class="chip info">${S.rules.filter(r => r.on).length} rules on</span></div>
+        <p style="margin:0;font-size:12.5px;color:var(--muted)">Suggestions in the review queue come from these rules. The owner never sees a tax field; you can change anything before approving.</p>
+        <div class="tblwrap"><table><thead><tr><th>When an entry is</th><th>Suggest account</th><th>GST treatment</th><th>On</th></tr></thead>
+        <tbody>${S.rules.map((r, i) => `<tr><td>${esc(r.when)}</td><td>${r.acct}</td><td>${r.gst}</td><td>${sw(r.on, 'rule', 'Rule on', `data-i="${i}"`)}</td></tr>`).join('')}</tbody></table></div>
+        ${st.ruleForm ? `<div class="rform">
+          <label>When an entry is<input id="rwhen" data-bind="rule.when" value="${esc(st.rule.when)}" placeholder="For example: cement or sand from a registered dealer"></label>
+          <label>Suggest account<select id="racct">${['Materials','Site expenses','Transport','Staff welfare','Labour charges'].map(a => `<option>${a}</option>`).join('')}</select></label>
+          <label>GST treatment<select id="rgst">${['Registered, 18%','Unregistered','Composition','Out of scope'].map(a => `<option>${a}</option>`).join('')}</select></label>
+          <div class="row" style="gap:6px"><button class="wbtn" data-act="saverule">Save rule</button><button class="wbtn sec" data-act="rulecancel">Cancel</button></div></div>` : ''}
+        <div class="row">${st.ruleForm ? '' : '<button class="wbtn" data-act="ruleform">Add a rule</button>'}<button class="wbtn sec" data-act="acctab" data-tab="review">Back to review queue</button></div>`;
+  else main = `
+        <div class="row" style="flex-wrap:wrap"><h2 class="grow">Review queue: ${st.client}</h2><span class="chip warn">${all.filter(r=>r.status==='review').length} to classify</span>${all.some(r => r.status === 'query') ? `<span class="chip bad">${all.filter(r => r.status === 'query').length} asked</span>` : ''}<span class="chip ok">${all.filter(r=>r.status==='approved').length} approved</span></div>
+        <p style="margin:0;font-size:12.5px;color:var(--muted)">Captured on site by the owner or the supervisor, with photo proof. Suggestions come from your tax defaults for this client; change anything before approving, or ask the owner.${ql ? ` Showing entries matching "${esc(st.q)}".` : ''}</p>
+        ${prev ? `<div class="receipt"><div class="paper"><b style="color:var(--ink)">${esc(prev.to)}</b><span class="num">${inr(prev.amount)}</span><span>1/11/2026 ${prev.time}</span><span style="color:var(--ok)">Paid ✓</span></div><div class="grow" style="font-size:12.5px;display:grid;gap:6px"><b style="font-size:14px">Proof for ${esc(prev.to)}</b><span>Taken on the ${byShort(prev)}’s phone at ${prev.site}, ${prev.time}. ${prev.gst.startsWith('Registered') ? 'A GSTIN is visible on the photo.' : 'No GSTIN visible on the photo.'}</span><span style="color:var(--muted)">Suggested by rule: ${prev.acct}, ${prev.gst}.</span><div><button class="wbtn sec" data-act="preview" data-id="">Close</button></div></div></div>` : ''}
+        ${all.length ? `<div class="tblwrap"><table>
+          <thead><tr><th>Entry</th><th>Site</th><th class="num">Amount</th><th>Account</th><th>GST treatment</th><th>Status</th></tr></thead>
+          <tbody>${rows.map(r => `<tr>
+            <td style="min-width:140px"><b style="font-weight:500">${esc(r.to)}</b><br><span style="color:var(--muted);font-size:11.5px">${r.what} · ${r.time} · by ${byShort(r)} · <button class="linkbtn" data-act="preview" data-id="${r.id}">photo</button>${r.reply ? ` · owner: ${esc(r.reply)}` : ''}${r.status === 'query' && r.q ? ` · asked: ${esc(r.q)}` : ''}</span></td>
+            <td style="white-space:nowrap">${r.site}</td><td class="num">${inr(r.amount)}</td>
+            <td><select id="acct-${r.id}" aria-label="Account">${['Materials','Site expenses','Transport','Staff welfare','Labour charges'].map(a=>`<option ${a===r.acct?'selected':''}>${a}</option>`).join('')}</select></td>
+            <td><select id="gst-${r.id}" aria-label="GST treatment">${['Registered, 18%','Unregistered','Composition','Out of scope'].map(a=>`<option ${a===r.gst?'selected':''}>${a}</option>`).join('')}</select></td>
+            <td style="white-space:nowrap">${r.status==='review'?`<button class="wbtn" data-approve="${r.id}">Approve</button><br><button class="linkbtn" style="font-size:11.5px;margin-top:4px" data-act="ask" data-id="${r.id}">Ask owner</button>`:r.status==='query'?'<span class="chip bad">Asked owner</span>':'<span class="chip ok">Approved</span>'}</td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">No entry matches your search.</td></tr>'}</tbody>
+        </table></div>
+        <div class="row" style="flex-wrap:wrap;gap:8px"><button class="wbtn" data-act="approveall">Approve all as shown</button><button class="wbtn sec" data-act="acctab" data-tab="defaults">Edit tax defaults</button>${patil ? `<span style="font-size:12px;color:var(--muted);margin-left:auto">Retention ledger: Kalyan Phase 1 balance ${inr(B.held)} receivable, GST already paid</span>` : ''}</div>`
+        : `<div class="okcard">${ICON.check}<span>Nothing to review for ${st.client}. Every entry is classified.</span></div><div><button class="wbtn sec" data-act="acctab" data-tab="clients">Back to clients</button></div>`}`;
+  const nav = (tab, label) => `<button class="navbtn ${st.acctTab === tab ? 'on' : ''}" data-act="acctab" data-tab="${tab}" ${st.acctTab === tab ? 'aria-current="page"' : ''}>${label}</button>`;
+  const off = label => `<span class="navoff" title="Outside this concept" aria-disabled="true">${label}</span>`;
+  return `<div class="browser" role="region" aria-label="Accountant web view">
+    <div class="chrome"><i></i><i></i><i></i><span class="url">Accountant review (concept)</span></div>
+    <div class="wtop"><span class="brand"><img class="zlogo" style="height:22px" src="${LOGO_W}" alt="Zoho Books"><span class="ctag dark">Concept</span></span><input id="wsearch" class="search" type="search" placeholder="Search clients or entries" aria-label="Search clients or entries" value="${esc(st.q)}"><span style="margin-left:auto">Sharma &amp; Associates (sample)</span></div>
+    <div class="wbody">
+      <div class="wside">${nav('clients', 'Clients')}${nav('review', 'Review queue')}${nav('defaults', 'Tax defaults')}${off('GST filing')}${off('Reports')}</div>
+      <div class="wmain">${main}</div>
+    </div>
+  </div>`;
+}
+
+function drawer() {
+  if (!st.drawer) return '';
+  const items = st.view === 'sup' ? [['suphome', 'Home'], ['capture', 'Record a site payment']]
+    : [['home', 'Home'], ['alerts', 'Alerts'], ['daybook', 'Site day book'], ['contracts', 'Contracts'], ['newcontract', 'Set up a contract'], ['payment', 'Payment received'], ['bill', 'Running bill'], ['statement', 'Client statement'], ['wages', 'Pay site workers'], ['settings', 'More and settings']];
+  const who = st.view === 'sup' ? `${S.team.supervisor}<span>Site supervisor · ${S.team.site}</span>` : `${S.firm}<span>Standard plan</span>`;
+  return `<div class="drawer-bg" data-act="menu-close"><nav class="drawer" data-act="noop" aria-label="Menu"><div class="dh"><div class="brand" style="margin-bottom:8px"><img class="zlogo" style="height:20px" src="${LOGO_B}" alt="Zoho Books"><span class="ctag">Concept</span></div><b>${who.split('<span>')[0]}</b><span>${who.split('<span>')[1].replace('</span>', '')}</span></div>
+    ${items.map(([k, l]) => `<button class="ditem ${st.screen === k ? 'on' : ''}" data-go="${k}">${l}</button>`).join('')}</nav></div>`;
+}
+
+const SCREENS = {firstrun:scrFirstRun, suphome:scrSupHome, home:scrHome, alerts:scrAlerts, capture:scrCapture, daybook:scrDaybook, newcontract:scrNewContract, contracts:scrContracts, contract:scrContract, payment:scrPayment, remind:scrRemind, bill:scrBill, statement:scrStatement, wages:scrWages, settings:scrSettings};
+
+function render() {
+  const dev = document.getElementById('device');
+  document.querySelector('.stage').classList.toggle('acct', st.view === 'acct');
+  if (st.view === 'acct') {
+    dev.innerHTML = accountantView() + `<div class="toast ${st.toast?'show':''}" style="position:fixed">${st.toast}</div>`;
+  } else {
+    const fn = SCREENS[st.screen] || scrHome;
+    dev.innerHTML = `<div class="phone"><div class="screen" role="region" aria-label="Phone prototype">${fn()}${drawer()}<div class="toast ${st.toast?'show':''}">${st.toast}</div></div></div>`;
+    tick();
+  }
+  document.getElementById('story').innerHTML = storyPanel();
+  const steps = st.view === 'acct' ? ACCT_STEPS : st.view === 'sup' ? SUP_STEPS : OWNER_STEPS;
+  const cur = st.view === 'acct' ? st.acctTab : st.screen;
+  document.getElementById('steps').innerHTML = steps.map(([k,l,s]) => `<li><button class="${k===cur?'on':''}" data-step="${k}">${l}<small>${s}</small></button></li>`).join('');
+  const m = META[cur] || META.home;
+  document.getElementById('why-jobs').innerHTML = m.jobs.map(j => `<span>${j}</span>`).join('');
+  document.getElementById('why-ev').textContent = m.ev;
+  document.getElementById('v-owner').setAttribute('aria-pressed', st.view === 'owner');
+  document.getElementById('v-acct').setAttribute('aria-pressed', st.view === 'acct');
+  document.getElementById('v-sup').setAttribute('aria-pressed', st.view === 'sup');
+}
+function tick() {
+  const el = document.getElementById('timer');
+  if (el && st.capStart) el.textContent = Math.floor((Date.now() - st.capStart) / 1000) + ' s';
+}
+setInterval(tick, 500);
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'wsearch') {
+    const pos = e.target.selectionStart; st.q = e.target.value; render();
+    const el = document.getElementById('wsearch'); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (_) {} }
+    return;
+  }
+  const b = e.target.dataset.bind;
+  if (!b) return;
+  const [o, k] = b.split('.');
+  st[o][k] = 'num' in e.target.dataset ? Number(e.target.value.replace(/\D/g, '')) || 0 : e.target.value;
+});
+
+document.addEventListener('change', e => { if ('live' in e.target.dataset) render(); });
+document.addEventListener('keydown', e => {
+  if (st.story == null || (e.target.matches && e.target.matches('input, select, textarea'))) return;
+  if (e.key === 'ArrowRight') storyGo(st.story + 1);
+  else if (e.key === 'ArrowLeft') storyGo(st.story - 1);
+  else if (e.key === 'Escape') { st.story = null; render(); }
+});
+
+function download(name, mime, content) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type: mime}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const csvCell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+const xml = v => String(v).replace(/[<>&"]/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[ch]));
+function exportData(kind) {
+  if (kind === 'excel') {
+    const lines = [['Site day book, 1 Nov 2026'], ['Site', 'Paid to', 'What for', 'Amount (INR)', 'Time', 'Recorded by', 'Status', 'Account', 'GST treatment'],
+      ...S.entries.map(e => [e.site, e.to, e.what, e.amount, e.time, e.by, e.status === 'approved' ? 'Approved' : e.status === 'query' ? 'Question' : 'With CA', e.acct, e.gst]),
+      [], ['Contracts'], ['Contract', 'Client', 'Value', 'Billed', 'Received', 'TDS', 'Material recovered', 'Held', 'Due now'],
+      ...S.contracts.map(c => [c.name, c.client, c.value, c.billed, c.received, c.tds, c.recovery, c.held, Math.round(c.dueNow)]),
+      [], ['Wages, week ending 31 Oct 2026'], ['Worker', 'Role', 'Days', 'Rate', 'Pay', 'Paid by'],
+      ...S.workers.map(w => [w.name, w.role, w.days, w.rate, w.days * w.rate, w.upi ? 'UPI' : 'Cash'])];
+    download('patil-plaster-works-export.csv', 'text/csv;charset=utf-8', '﻿' + lines.map(r => r.map(csvCell).join(',')).join('\r\n'));
+    toast('Downloaded patil-plaster-works-export.csv (opens in Excel)');
+  } else if (kind === 'tally') {
+    const v = S.entries.map(e => `   <TALLYMESSAGE><VOUCHER VCHTYPE="Payment" ACTION="Create"><DATE>20261101</DATE><VOUCHERTYPENAME>Payment</VOUCHERTYPENAME><NARRATION>${xml(e.to)}, ${xml(e.site)}</NARRATION>
+    <ALLLEDGERENTRIES.LIST><LEDGERNAME>${xml(e.acct)}</LEDGERNAME><ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><AMOUNT>-${e.amount}</AMOUNT></ALLLEDGERENTRIES.LIST>
+    <ALLLEDGERENTRIES.LIST><LEDGERNAME>Petty Cash</LEDGERNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>${e.amount}</AMOUNT></ALLLEDGERENTRIES.LIST></VOUCHER></TALLYMESSAGE>`).join('\n');
+    download('patil-plaster-works-tally.xml', 'application/xml', `<ENVELOPE>\n <HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER>\n <BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>Vouchers</REPORTNAME></REQUESTDESC><REQUESTDATA>\n${v}\n </REQUESTDATA></IMPORTDATA></BODY>\n</ENVELOPE>\n`);
+    toast('Downloaded patil-plaster-works-tally.xml (Tally voucher import)');
+  } else {
+    const sheet = S.contracts.map(c => `<section><h2>${xml(c.name)}</h2><p>${xml(c.client)} · statement from ${xml(S.firm)} as on 1 Nov 2026</p><table>
+      ${[['Contract value', c.value], ['Billed to date (before GST)', c.billed], ['Paid to date (incl. GST)', c.received], ['TDS deducted', c.tds], ['Material recovered', c.recovery], ['Held by client', c.held], ['Billed and due now', c.dueNow], ['Not yet billed', c.value - c.billed]].map(([k, val]) => `<tr><td>${k}</td><td>${inr(val)}</td></tr>`).join('')}
+      </table>${c.release.filter(r => r.amt).map(r => `<p class="r">${xml(r.label)} · ${xml(r.when)}: ${inr(r.amt)}</p>`).join('')}</section>`).join('');
+    const w = window.open('', '_blank');
+    if (!w) { toast('Allow pop-ups to open the printable statements'); return; }
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Client statements, ${xml(S.firm)}</title><style>body{font-family:Inter,Arial,sans-serif;color:#222536;margin:32px}h1{font-size:20px}h2{font-size:16px;margin:24px 0 4px}p{color:#64697D;font-size:13px;margin:2px 0}table{border-collapse:collapse;width:100%;max-width:560px;margin-top:8px;font-size:13px}td{padding:6px 8px;border-bottom:1px solid #E9EAF5}td:last-child{text-align:right}.r{color:#222536}section{page-break-inside:avoid}.note{margin-top:28px;font-size:12px}</style></head><body><h1>Client statements: ${xml(S.firm)}</h1>${sheet}<p class="note">Concept prototype by Group 13, SPJIMR. Sample data. Use your browser's Print, then Save as PDF.</p><script>window.onload=()=>window.print()<\/script></body></html>`);
+    w.document.close();
+    toast('Printable statements opened; choose Save as PDF');
+  }
+}
+function copyText(t) {
+  const done = () => toast('Message copied');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  function fallback() {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+    ta.remove(); toast(ok ? 'Message copied' : 'Copy is blocked in this browser; select the message text instead');
+  }
+}
+
+function saveEntry(force) {
+  const d = st.draft, sup = st.view === 'sup', site = sup ? S.team.site : d.site;
+  const secs = Math.max(1, Math.round((Date.now() - st.capStart) / 1000));
+  const leave = () => { st.dup = null; st.stack = sup ? [] : ['home']; st.screen = sup ? 'suphome' : 'daybook'; render(); };
+  if (d.what === 'Work progress') {
+    S.photos.push({site, label: d.label || 'Progress', date: '1 Nov'});
+    d.what = 'Material'; leave();
+    toast(`Progress photo saved to ${site}, ready for the next bill`); return;
+  }
+  if (!force) {
+    const shot = d.source === 'share' ? `upi-${(d.to || '').split(' ')[0].toLowerCase()}-${d.amount}` : null;
+    const twin = S.entries.find(e => (shot && e.shot === shot) || ((e.day || 0) === 0 && e.to.trim().toLowerCase() === (d.to || '').trim().toLowerCase() && e.amount === d.amount));
+    if (twin) { st.dup = twin.id; render(); return; }
+  }
+  S.entries.push({id: Date.now(), site, to: d.to || 'Payee', what: d.what, amount: d.amount, time: '17:20', status: 'review', pending: d.offline || undefined,
+    by: sup ? `${S.team.supervisor.split(' ')[0]} (supervisor)` : 'Owner', day: 0, shot: d.source === 'share' ? `upi-${(d.to || '').split(' ')[0].toLowerCase()}-${d.amount}` : undefined,
+    acct: d.what === 'Material' ? 'Materials' : d.what === 'Transport' ? 'Transport' : d.what === 'Labour' ? 'Labour charges' : 'Site expenses', gst: 'Unregistered'});
+  st.closed = st.closed.filter(s => s !== site);
+  leave();
+  toast(d.offline ? `Saved offline in ${secs} s. Syncs when you are back online.` : `Saved to ${site} in ${secs} s. Sent to the accountant.`);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, [data-go], [data-step], [data-act]');
+  if (!t) return;
+  const ds = t.dataset;
+  if (t.id === 'v-owner') { const wasSup = st.view === 'sup'; st.view = 'owner'; st.dup = null; Object.assign(st.draft, {amount:650, to:'Ramesh Hardware'}); if (wasSup) { st.screen = 'home'; st.stack = []; } render(); return; }
+  if (t.id === 'v-sup') { st.view = 'sup'; st.dup = null; st.screen = 'suphome'; st.stack = []; Object.assign(st.draft, {source:'share', what:'Material', amount:1200, to:'Shree Cement Traders'}); render(); return; }
+  if (t.id === 'v-acct') { st.view = 'acct'; st.preview = null; render(); return; }
+  if (ds.step) {
+    if (st.view === 'acct') { st.acctTab = ds.step; st.preview = null; render(); return; }
+    if (STEP_CONTRACT[ds.step]) st.contract = STEP_CONTRACT[ds.step];
+    if (ds.step === 'remind') st.remindFor = 'release';
+    go(ds.step); return;
+  }
+  if (ds.go) { if (ds.site) st.draft.site = ds.site; if (ds.rf) st.remindFor = ds.rf; go(ds.go, {contract: ds.contract}); return; }
+  if (ds.toast) { toast(ds.toast); return; }
+  if (ds.set) { const [o, k] = ds.set.split('.'); st[o][k] = 'num' in ds ? Number(ds.val) : ds.val; render(); return; }
+  if (ds.approve) {
+    const r = rowsFor().find(x => x.id == ds.approve);
+    r.acct = document.getElementById('acct-' + r.id).value; r.gst = document.getElementById('gst-' + r.id).value; r.status = 'approved';
+    toast(`Approved: ${r.to}, ${r.acct}, ${r.gst}`); return;
+  }
+  const a = ds.act;
+  if (a === 'back') back();
+  else if (a === 'offline') {
+    st.draft.offline = !st.draft.offline;
+    const pend = S.entries.filter(x => x.pending);
+    if (!st.draft.offline && pend.length) { pend.forEach(x => delete x.pending); toast(`Back online: ${pend.length} entr${pend.length === 1 ? 'y' : 'ies'} synced to your accountant`); }
+    else render();
+  }
+  else if (a === 'save') saveEntry(false);
+  else if (a === 'dupsave') saveEntry(true);
+  else if (a === 'dupdiscard') { const sup = st.view === 'sup'; st.dup = null; st.stack = sup ? [] : ['home']; st.screen = sup ? 'suphome' : 'home'; render(); toast('Not saved: that payment is already in the books'); }
+  else if (a === 'close') { st.closed.push(ds.site); toast(sitesOpen().length ? `${ds.site} marked as nothing spent today` : 'All sites closed for today'); }
+  else if (a === 'reply') { const r = S.entries.find(x => x.id == ds.id); r.status = 'review'; r.reply = ds.ans; r.q = ''; toast('Reply sent to your accountant'); }
+  else if (a === 'savecontract') {
+    const n = st.nc, ret = parseFloat(n.ret) / 100;
+    if (!n.value) { toast('Enter the contract value'); return; }
+    const release = n.terms.startsWith('Half')
+      ? [{label:'Half at handover', when:'On handover', frac:.5, state:'later'}, {label:`Half after the ${n.defect} defect period`, when:`Handover + ${n.defect}`, frac:.5, state:'later'}]
+      : n.terms.startsWith('All') ? [{label:`All after the ${n.defect} defect period`, when:`Handover + ${n.defect}`, frac:1, state:'later'}]
+      : [{label:'Final instalment', when:'On completion', frac:1, state:'later'}];
+    const c = {id:'N' + Date.now(), name:n.name || 'New contract', site:n.site, client:n.client || 'Client', value:n.value, billed:0, bills:0, open:[], received:0, held:0, tds:0, recovery:0,
+      retPct:ret, tdsRate:n.tds === 'None' ? 0 : parseFloat(n.tds) / 100, kind:`Retention ${n.ret} of each running bill; ${n.terms.toLowerCase()}; TDS ${n.tds === 'None' ? 'none' : n.tds}`, release};
+    sync(c); S.contracts.push(c); st.contract = c.id; st.stack = ['home', 'contracts']; st.screen = 'contract'; render();
+    toast('Contract saved. Retention is tracked on every bill and payment.');
+  }
+  else if (a === 'savepay') {
+    const c = byId(ds.contract), b = c.open[0], inv = b.base * 1.18, tds = b.short ? 0 : Math.round(b.base * c.tdsRate), ret = b.short ? 0 : Math.round(b.base * c.retPct), rec = st.pay.recovery, bank = st.pay.bank;
+    const diff = Math.round(inv - tds - ret - rec - bank);
+    if (diff < 0) return;
+    c.received += bank; c.tds += tds; c.held += ret; c.recovery += rec; c.open.shift();
+    const no = b.no.replace(' balance', '');
+    if (diff > 0) c.open.unshift({no: no + ' balance', base: diff / 1.18, days: 0, short: true});
+    sync(c); st.pay = {recovery: 0, bank: null};
+    st.contract = c.id; st.stack = ['home']; st.screen = 'contract'; render();
+    toast(diff > 0 ? `Saved. ${inr(diff)} kept as due on ${no}; chase it from Alerts.` : `${no} closed at gross. ${inr(ret)} added to money held.`);
+  }
+  else if (a === 'tg') { st.remind[ds.key] = !st.remind[ds.key]; render(); }
+  else if (a === 'sendwa') { try { window.open('https://wa.me/?text=' + encodeURIComponent(st.msg), '_blank', 'noopener'); } catch (_) {} toast('Opening WhatsApp with the message ready'); }
+  else if (a === 'copymsg') copyText(st.msg);
+  else if (a === 'menu') { st.drawer = true; render(); }
+  else if (a === 'menu-close') { st.drawer = false; render(); }
+  else if (a === 'noop') {}
+  else if (a === 'export') exportData(ds.kind);
+  else if (a === 'openclient') { st.client = ds.client; st.acctTab = 'review'; st.preview = null; st.q = ''; render(); }
+  else if (a === 'ruleform') { st.ruleForm = true; st.rule = {when: ''}; render(); }
+  else if (a === 'rulecancel') { st.ruleForm = false; render(); }
+  else if (a === 'saverule') {
+    if (!st.rule.when.trim()) { toast('Describe when the rule applies'); return; }
+    S.rules.push({on: true, when: st.rule.when.trim(), acct: document.getElementById('racct').value, gst: document.getElementById('rgst').value});
+    st.ruleForm = false; toast('Rule added; it applies to new entries');
+  }
+  else if (a === 'createbill') {
+    const c = byId(ds.contract), base = Math.min(Math.round(c.value * parseFloat(st.ui.billPct) / 100), c.value - c.billed);
+    c.bills += 1; c.billed += base; c.open.push({no:`RA-${c.bills}`, base, days:0}); sync(c);
+    st.contract = c.id; go('statement'); toast(`RA-${c.bills} created at gross; deductions are recorded when it is paid`);
+  }
+  else if (a === 'days') { const w = S.workers[ds.i]; w.days = Math.min(7, Math.max(0, w.days + Number(ds.d))); st.slip = Number(ds.i); render(); }
+  else if (a === 'slip') { st.slip = Number(ds.i); render(); }
+  else if (a === 'addslip') { S.workers[ds.i].slip = true; st.slip = Number(ds.i); toast('Signed slip photo saved as proof of payment'); }
+  else if (a === 'paywages') {
+    const cash = S.workers.find(w => !w.upi && !w.slip);
+    if (cash) { st.slip = S.workers.indexOf(cash); toast(`Add ${cash.name.split(' ')[0]}\u2019s signed slip photo before paying in cash`); return; }
+    S.wagesPaid = true; toast(`${inr(sum(S.workers, w => w.days * w.rate))} paid to ${S.workers.length} workers; wage slips sent on WhatsApp`);
+  }
+  else if (a === 'acctab') { st.acctTab = ds.tab; st.preview = null; render(); }
+  else if (a === 'preview') { st.preview = ds.id ? Number(ds.id) : null; render(); }
+  else if (a === 'ask') {
+    const r = rowsFor().find(x => x.id == ds.id);
+    r.status = 'query'; r.q = r.what === 'Transport' ? 'Was this tempo for the flat, or did it carry material for Tower B?' : `Is there a bill with a GSTIN for this ${inr(r.amount)}?`;
+    toast('Question sent to the owner’s phone');
+  }
+  else if (a === 'approveall') {
+    rowsFor().filter(r => r.status === 'review').forEach(r => { r.acct = document.getElementById('acct-' + r.id).value; r.gst = document.getElementById('gst-' + r.id).value; r.status = 'approved'; });
+    toast('All entries approved as shown');
+  }
+  else if (a === 'story') { resetDemo(); storyGo(0); }
+  else if (a === 'story-next') storyGo(st.story + 1);
+  else if (a === 'story-prev') storyGo(st.story - 1);
+  else if (a === 'story-exit') { st.story = null; render(); }
+  else if (a === 'reset') { resetDemo(); render(); toast('Demo reset to the starting data'); }
+  else if (a === 'rule') { const r = S.rules[ds.i]; r.on = !r.on; render(); }
+});
+
+render();
+</script>

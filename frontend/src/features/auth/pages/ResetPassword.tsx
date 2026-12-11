@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { apiClient as api } from '../../../core/api/apiClient';
-import { BarChart3, Lock, ArrowLeft, AlertCircle, Loader2, CheckCircle2, RotateCw } from 'lucide-react';
+import { IconChartBar as BarChart3, IconLock as Lock, IconArrowLeft as ArrowLeft, IconAlertCircle as AlertCircle, IconLoader2 as Loader2, IconCircleCheck as CheckCircle2, IconRotateClockwise as RotateCw } from '@tabler/icons-react';
 
 const resetSchema = z.object({
   otp: z.string().length(6, { message: 'Verification code must be exactly 6 digits' }),

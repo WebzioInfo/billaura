@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Search, ChevronLeft, ChevronRight, CalendarDays, MoreHorizontal, FileDown, FileUp, Printer, FileText, Settings, History, Activity, Clock, CheckSquare, XSquare, UserX, Sun, Monitor, MapPin, MessageSquare, Play, Square, FileClock, Save, CheckCircle2, Lock, Loader2, Download } from 'lucide-react';
+import { IconSearch as Search, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconCalendarEvent as CalendarDays, IconDots as MoreHorizontal, IconFileDownload as FileDown, IconCircle as FileUp, IconPrinter as Printer, IconFileText as FileText, IconSettings as Settings, IconHistory as History, IconActivity as Activity, IconClock as Clock, IconCheckbox as CheckSquare, IconCircle as XSquare, IconUserX as UserX, IconSun as Sun, IconDeviceDesktop as Monitor, IconMapPin as MapPin, IconMessage as MessageSquare, IconPlayerPlay as Play, IconSquare as Square, IconCircle as FileClock, IconDeviceFloppy as Save, IconCircleCheck as CheckCircle2, IconLock as Lock, IconLoader2 as Loader2, IconDownload as Download } from '@tabler/icons-react';
 import { Input } from '@/shared/components/ui/Input';
 import { Button } from '@/shared/components/ui/Button';
 import { SearchableSelect } from '@/shared/components/ui/SearchableSelect';

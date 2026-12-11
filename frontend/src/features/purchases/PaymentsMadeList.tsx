@@ -1,21 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  FileText,
-  Edit,
-  Printer,
-  Trash2,
-  Mail,
-  Eye,
-  CheckCircle,
-  Building,
-  CreditCard,
-  Search,
-  Filter,
-  AlertCircle,
-  RotateCcw,
-} from 'lucide-react';
+import { IconFileText as FileText, IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconMail as Mail, IconEye as Eye, IconCircleCheck as CheckCircle, IconBuilding as Building, IconCreditCard as CreditCard, IconSearch as Search, IconFilter as Filter, IconAlertCircle as AlertCircle, IconRotate as RotateCcw } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import {

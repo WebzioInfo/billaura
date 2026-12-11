@@ -1,16 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  X,
-  ArrowLeft,
-  ChevronDown,
-  ChevronRight,
-  Settings,
-  HelpCircle,
-  AlertTriangle,
-  Pencil
-} from 'lucide-react';
+import { IconX as X, IconArrowLeft as ArrowLeft, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconSettings as Settings, IconHelpCircle as HelpCircle, IconAlertTriangle as AlertTriangle, IconPencil as Pencil } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';

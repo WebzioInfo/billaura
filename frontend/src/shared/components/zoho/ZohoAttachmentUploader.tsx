@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Paperclip, X, FileText, ChevronDown } from 'lucide-react';
+import { IconPaperclip as Paperclip, IconX as X, IconFileText as FileText, IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface AttachmentFile {

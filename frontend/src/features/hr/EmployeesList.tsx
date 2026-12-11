@@ -10,7 +10,7 @@ import { usePagination } from '@/shared/hooks/usePagination';
 import { EmptyState, LoadingState } from '@/shared/components/ui/LayoutComponents';
 import apiClient from '@/core/api';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Users, Search, Download, Upload, Mail, Phone, Briefcase, Building } from 'lucide-react';
+import { IconPlus as Plus, IconUsers as Users, IconSearch as Search, IconDownload as Download, IconUpload as Upload, IconMail as Mail, IconPhone as Phone, IconBriefcase as Briefcase, IconBuilding as Building } from '@tabler/icons-react';
 import { EmployeeModal } from './components/EmployeeModal';
 import { Badge } from '@/shared/components/ui/Badge';
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Edit, Trash2, Search, Download, ArrowUpRight } from 'lucide-react';
+import { IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2, IconSearch as Search, IconDownload as Download, IconArrowUpRight as ArrowUpRight } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ConfirmDialog } from '@/shared/components/ui/action-system/ConfirmDialog';
 import { BrandFormModal } from './BrandFormModal';

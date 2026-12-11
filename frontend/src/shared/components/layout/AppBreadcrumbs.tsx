@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { ChevronRight, Home } from 'lucide-react';
+import { IconChevronRight as ChevronRight, IconHome as Home } from '@tabler/icons-react';
 
 const ROUTE_LABELS: Record<string, { group: string; label: string }> = {
   '/dashboard': { group: 'Overview', label: 'Executive Dashboard' },

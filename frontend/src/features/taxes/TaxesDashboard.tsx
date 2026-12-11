@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import notification from '@/core/services/NotificationService';
-import { Shield, RefreshCw, Printer, Download, FileSpreadsheet, Search, Loader2, ArrowUpRight, ArrowDownLeft, Percent } from 'lucide-react';
+import { IconShield as Shield, IconRefresh as RefreshCw, IconPrinter as Printer, IconDownload as Download, IconFileSpreadsheet as FileSpreadsheet, IconSearch as Search, IconLoader2 as Loader2, IconArrowUpRight as ArrowUpRight, IconArrowDownLeft as ArrowDownLeft, IconPercentage as Percent } from '@tabler/icons-react';
 import { apiClient as api } from '../../core/api/apiClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExportService } from '@/core/services/ExportService';

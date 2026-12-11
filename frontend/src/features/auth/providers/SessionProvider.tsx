@@ -1,7 +1,6 @@
 import { PropsWithChildren, useEffect, useState, useRef } from 'react';
 import { apiClient } from '@/core/api/apiClient';
 import { useSessionStore } from '../stores/sessionStore';
-import { LoadingScreen } from '@/shared/components/feedback/LoadingScreen';
 import { TokenService } from '../../../core/auth/TokenService';
 import { isTokenValid } from '../../../core/auth/jwt';
 
@@ -36,7 +35,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
         }
 
         const payload = await apiClient.post('/auth/refresh', { refreshToken: storedRefreshToken });
-        
+
         const token = payload.accessToken || payload.access_token;
         if (payload && token && payload.user) {
           TokenService.setTokens(token, payload.refreshToken || payload.refresh_token);
@@ -58,10 +57,6 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
     initSession();
   }, [clearSession, setSession]);
-
-  if (!initFinished) {
-    return <LoadingScreen text="Starting session..." />;
-  }
 
   return <>{children}</>;
 }

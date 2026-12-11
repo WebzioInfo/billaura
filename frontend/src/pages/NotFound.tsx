@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle } from 'lucide-react';
+import { IconAlertCircle as AlertCircle } from '@tabler/icons-react';
 
 export function NotFound() {
   return (

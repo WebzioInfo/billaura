@@ -1,19 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  ChevronDown,
-  ChevronRight,
-  Upload,
-  Trash2,
-  Eye,
-  Save,
-  Check,
-  AlertCircle,
-  Loader2,
-  Image as ImageIcon,
-  CheckCircle2,
-} from 'lucide-react';
+import { IconArrowLeft as ArrowLeft, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconUpload as Upload, IconTrash as Trash2, IconEye as Eye, IconDeviceFloppy as Save, IconCheck as Check, IconAlertCircle as AlertCircle, IconLoader2 as Loader2, IconPhoto as ImageIcon, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
 import { templateService } from '@/features/settings/services/templateService';
 import { DocumentTemplate } from '@/features/settings/types/template';
 import { DocumentRenderer } from '@/shared/components/documents/DocumentRenderer';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Input, InputProps } from './Input';
-import { Wand2, Loader2 } from 'lucide-react';
+import { IconCircle as Wand2, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 

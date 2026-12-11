@@ -5,7 +5,7 @@ import { Card } from '../../../shared/components/ui/Card';
 import { Input } from '../../../shared/components/ui/Input';
 import { Select } from '../../../shared/components/ui/Select';
 import { Button } from '../../../shared/components/ui/Button';
-import { Save, X, Building2, UserCircle, Settings } from 'lucide-react';
+import { IconDeviceFloppy as Save, IconX as X, IconBuilding as Building2, IconUserCircle as UserCircle, IconSettings as Settings } from '@tabler/icons-react';
 import { apiClient } from '../../../core/api/apiClient';
 import toast from 'react-hot-toast';
 

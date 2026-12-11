@@ -4,14 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import {
-  CreditCard,
-  Settings,
-  X,
-  RefreshCw,
-  HelpCircle,
-  Plus,
-} from 'lucide-react';
+import { IconCreditCard as CreditCard, IconSettings as Settings, IconX as X, IconRefresh as RefreshCw, IconHelpCircle as HelpCircle, IconPlus as Plus } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import {

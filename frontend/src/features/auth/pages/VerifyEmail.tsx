@@ -6,7 +6,7 @@ import * as z from 'zod';
 import { apiClient as api } from '../../../core/api/apiClient';
 import { useSessionStore } from '../stores/sessionStore';
 import { TokenService } from '../../../core/auth/TokenService';
-import { BarChart3, Mail, AlertCircle, Loader2, CheckCircle2, RotateCw } from 'lucide-react';
+import { IconChartBar as BarChart3, IconMail as Mail, IconAlertCircle as AlertCircle, IconLoader2 as Loader2, IconCircleCheck as CheckCircle2, IconRotateClockwise as RotateCw } from '@tabler/icons-react';
 
 const verifySchema = z.object({
   otp: z.string().length(6, { message: 'OTP must be exactly 6 digits' }),

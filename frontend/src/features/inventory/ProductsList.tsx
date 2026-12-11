@@ -1,23 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import {
-  Trash2,
-  Edit,
-  Plus,
-  MoreVertical,
-  MoreHorizontal,
-  SlidersHorizontal,
-  ChevronRight,
-  ChevronDown,
-  RefreshCw,
-  FileDown,
-  Copy,
-  X,
-  Check,
-  Search,
-  ArrowUpDown,
-} from 'lucide-react';
+import { IconTrash as Trash2, IconEdit as Edit, IconPlus as Plus, IconDotsVertical as MoreVertical, IconDots as MoreHorizontal, IconAdjustmentsHorizontal as SlidersHorizontal, IconChevronRight as ChevronRight, IconChevronDown as ChevronDown, IconRefresh as RefreshCw, IconFileDownload as FileDown, IconCopy as Copy, IconX as X, IconCheck as Check, IconSearch as Search, IconArrowsSort as ArrowUpDown } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';

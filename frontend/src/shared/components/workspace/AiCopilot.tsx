@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, X, TrendingUp, AlertCircle, HelpCircle } from 'lucide-react';
+import { IconSparkles as Sparkles, IconX as X, IconTrendingUp as TrendingUp, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
 

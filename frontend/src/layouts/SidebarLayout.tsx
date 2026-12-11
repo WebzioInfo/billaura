@@ -2,7 +2,7 @@ import { PropsWithChildren } from "react";
 import { useRecentItemsStore } from "@/store/recentItemsStore";
 import { useFavoritesStore } from "@/store/favoritesStore";
 import { useNavigate } from "react-router-dom";
-import { Star, Clock, FileText, Users, Building2, BookOpen, LayoutDashboard } from "lucide-react";
+import { IconStar as Star, IconClock as Clock, IconFileText as FileText, IconUsers as Users, IconBuilding as Building2, IconBook as BookOpen, IconLayoutDashboard as LayoutDashboard } from '@tabler/icons-react';
 import { cn } from "@/lib/utils";
 
 export function SidebarLayout({ children }: PropsWithChildren) {

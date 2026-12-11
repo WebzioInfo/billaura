@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus, Minus, CheckCircle2, AlertTriangle, ArrowRight, Loader2, Package, Warehouse as WarehouseIcon } from 'lucide-react';
+import { IconX as X, IconPlus as Plus, IconMinus as Minus, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconArrowRight as ArrowRight, IconLoader2 as Loader2, IconPackage as Package, IconBuildingWarehouse as WarehouseIcon } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
 import notification from '@/core/services/NotificationService';
 import { useQueryClient } from '@tanstack/react-query';

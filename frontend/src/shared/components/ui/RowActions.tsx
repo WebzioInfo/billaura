@@ -1,18 +1,6 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useId } from 'react';
 import ReactDOM from 'react-dom';
-import {
-  Eye,
-  Download,
-  Printer,
-  MoreHorizontal,
-  Edit2,
-  Copy,
-  CreditCard,
-  Bell,
-  Share2,
-  Trash2,
-  Loader2,
-} from 'lucide-react';
+import { IconEye as Eye, IconDownload as Download, IconPrinter as Printer, IconDots as MoreHorizontal, IconEdit as Edit2, IconCopy as Copy, IconCreditCard as CreditCard, IconBell as Bell, IconShare as Share2, IconTrash as Trash2, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface RowActionCustomItem {

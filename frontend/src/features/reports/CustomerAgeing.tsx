@@ -6,7 +6,7 @@ import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableLoader, CurrencyCell } from '@/shared/components/ui';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
-import { Printer, Download } from 'lucide-react';
+import { IconPrinter as Printer, IconDownload as Download } from '@tabler/icons-react';
 
 export default function CustomerAgeing() {
   const [asOfDate, setAsOfDate] = useState<string>(new Date().toISOString().split('T')[0]);

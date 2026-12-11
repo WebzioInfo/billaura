@@ -1,17 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Download,
-  Printer,
-  ChevronDown,
-  ChevronRight,
-  Calendar,
-  Info,
-  FileText,
-  FileSpreadsheet,
-  RotateCcw,
-} from 'lucide-react';
+import { IconDownload as Download, IconPrinter as Printer, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconCalendar as Calendar, IconInfoCircle as Info, IconFileText as FileText, IconFileSpreadsheet as FileSpreadsheet, IconRotate as RotateCcw } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import { ExportService } from '@/core/services/ExportService';
 import notification from '@/core/services/NotificationService';

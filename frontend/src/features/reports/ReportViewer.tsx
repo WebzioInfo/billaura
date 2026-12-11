@@ -1,26 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Menu,
-  Sliders,
-  Star,
-  Share2,
-  Download,
-  Printer,
-  RotateCw,
-  X,
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  ArrowLeft,
-  AlertCircle,
-  FileSpreadsheet,
-  FileText,
-  TrendingUp,
-  Percent,
-  Check,
-} from 'lucide-react';
+import { IconMenu2 as Menu, IconAdjustments as Sliders, IconStar as Star, IconShare as Share2, IconDownload as Download, IconPrinter as Printer, IconRotateClockwise as RotateCw, IconX as X, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconFolder as Folder, IconArrowLeft as ArrowLeft, IconAlertCircle as AlertCircle, IconFileSpreadsheet as FileSpreadsheet, IconFileText as FileText, IconTrendingUp as TrendingUp, IconPercentage as Percent, IconCheck as Check } from '@tabler/icons-react';
 import notification from '@/core/services/NotificationService';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import {

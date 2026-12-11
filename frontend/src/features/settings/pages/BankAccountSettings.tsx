@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Edit, Trash2, Building2 } from 'lucide-react';
+import { IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2, IconBuilding as Building2 } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../core/api/apiClient';
 import toast from 'react-hot-toast';

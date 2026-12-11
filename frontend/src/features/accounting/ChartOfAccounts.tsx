@@ -3,28 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as xlsx from 'xlsx';
 import notification from '@/core/services/NotificationService';
-import {
-  Plus,
-  Search,
-  Folder,
-  FolderOpen,
-  ChevronRight,
-  ChevronDown,
-  Lock,
-  Settings,
-  MoreVertical,
-  ExternalLink,
-  Edit2,
-  Trash2,
-  Check,
-  X,
-  Loader2,
-  Calendar,
-  AlertCircle,
-  HelpCircle,
-  ShieldCheck,
-  ShieldAlert,
-} from 'lucide-react';
+import { IconPlus as Plus, IconSearch as Search, IconFolder as Folder, IconFolderOpen as FolderOpen, IconChevronRight as ChevronRight, IconChevronDown as ChevronDown, IconLock as Lock, IconSettings as Settings, IconDotsVertical as MoreVertical, IconExternalLink as ExternalLink, IconEdit as Edit2, IconTrash as Trash2, IconCheck as Check, IconX as X, IconLoader2 as Loader2, IconCalendar as Calendar, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconShieldCheck as ShieldCheck, IconShieldExclamation as ShieldAlert } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
 import {
   ZohoPageHeader,

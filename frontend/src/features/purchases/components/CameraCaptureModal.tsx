@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Camera, X, RefreshCw, Check, AlertTriangle, SwitchCamera, Sparkles } from 'lucide-react';
+import { IconCamera as Camera, IconX as X, IconRefresh as RefreshCw, IconCheck as Check, IconAlertTriangle as AlertTriangle, IconCircle as SwitchCamera, IconSparkles as Sparkles } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui';
 
 interface CameraCaptureModalProps {

@@ -1,29 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/core/api';
-import {
-  Layers,
-  Plus,
-  Search,
-  ArrowRightLeft,
-  Sparkles,
-  CheckCircle2,
-  Calculator,
-  ShieldCheck,
-  Scale,
-  Package,
-  Droplet,
-  GraduationCap,
-  FlaskConical,
-  Stethoscope,
-  Clock,
-  Laptop,
-  X,
-  Filter,
-  Edit,
-  Trash2,
-  Lock,
-} from 'lucide-react';
+import { IconCircle as Layers, IconPlus as Plus, IconSearch as Search, IconArrowsExchange as ArrowRightLeft, IconSparkles as Sparkles, IconCircleCheck as CheckCircle2, IconCalculator as Calculator, IconShieldCheck as ShieldCheck, IconScale as Scale, IconPackage as Package, IconDroplet as Droplet, IconCircle as GraduationCap, IconCircle as FlaskConical, IconStethoscope as Stethoscope, IconClock as Clock, IconDeviceLaptop as Laptop, IconX as X, IconFilter as Filter, IconEdit as Edit, IconTrash as Trash2, IconLock as Lock } from '@tabler/icons-react';
 import { toast } from 'react-hot-toast';
 import { SearchableSelect } from '@/shared/components/ui/SearchableSelect';
 import { dialog } from '@/core/services/DialogService';

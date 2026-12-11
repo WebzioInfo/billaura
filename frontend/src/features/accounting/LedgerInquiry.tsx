@@ -1,18 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Search,
-  BookOpen,
-  Printer,
-  Download,
-  ArrowUpDown,
-  ChevronRight,
-  ArrowLeft,
-  X,
-  AlertCircle,
-  FileSpreadsheet,
-} from 'lucide-react';
+import { IconSearch as Search, IconBook as BookOpen, IconPrinter as Printer, IconDownload as Download, IconArrowsSort as ArrowUpDown, IconChevronRight as ChevronRight, IconArrowLeft as ArrowLeft, IconX as X, IconAlertCircle as AlertCircle, IconFileSpreadsheet as FileSpreadsheet } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import { useDynamicTitle } from '@/shared/hooks/useDynamicTitle';
 import notification from '@/core/services/NotificationService';

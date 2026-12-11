@@ -4,26 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import {
-  Plus,
-  Trash2,
-  Edit2,
-  Printer,
-  ChevronDown,
-  UploadCloud,
-  FileText,
-  Search,
-  Check,
-  Building2,
-  Tag,
-  CreditCard,
-  User,
-  Inbox,
-  Paperclip,
-  Calendar,
-  ArrowUpDown,
-  X,
-} from 'lucide-react';
+import { IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit2, IconPrinter as Printer, IconChevronDown as ChevronDown, IconCloudUpload as UploadCloud, IconFileText as FileText, IconSearch as Search, IconCheck as Check, IconBuilding as Building2, IconTag as Tag, IconCreditCard as CreditCard, IconUser as User, IconInbox as Inbox, IconPaperclip as Paperclip, IconCalendar as Calendar, IconArrowsSort as ArrowUpDown, IconX as X } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import apiClient, { ensureArray } from '@/core/api';
 import { erpInvalidate } from '@/core/query/erpConsistency';

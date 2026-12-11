@@ -4,27 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import {
-  ShoppingBag,
-  FileText,
-  X,
-  Edit2,
-  RefreshCw,
-  HelpCircle,
-  Plus,
-  Paperclip,
-  Building,
-  Search,
-  Check,
-  ExternalLink,
-  Settings,
-  Layers,
-  MapPin,
-  Phone,
-  Mail,
-  User,
-  Info,
-} from 'lucide-react';
+import { IconShoppingBag as ShoppingBag, IconFileText as FileText, IconX as X, IconEdit as Edit2, IconRefresh as RefreshCw, IconHelpCircle as HelpCircle, IconPlus as Plus, IconPaperclip as Paperclip, IconBuilding as Building, IconSearch as Search, IconCheck as Check, IconExternalLink as ExternalLink, IconSettings as Settings, IconCircle as Layers, IconMapPin as MapPin, IconPhone as Phone, IconMail as Mail, IconUser as User, IconInfoCircle as Info } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useAuth } from '@/shared/hooks/useAuth';

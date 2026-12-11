@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { IconLoader2 as Loader2, IconAlertCircle as AlertCircle, IconRefresh as RefreshCw } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 // 1. AppSpinner: Standard spinning icon

@@ -1,24 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Edit,
-  Trash2,
-  Plus,
-  ChevronDown,
-  ChevronRight,
-  MoreVertical,
-  Paperclip,
-  Printer,
-  Download,
-  Mail,
-  Phone,
-  Building2,
-  Clock,
-  ShoppingCart,
-  CreditCard,
-  FileText,
-} from 'lucide-react';
+import { IconEdit as Edit, IconTrash as Trash2, IconPlus as Plus, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconDotsVertical as MoreVertical, IconPaperclip as Paperclip, IconPrinter as Printer, IconDownload as Download, IconMail as Mail, IconPhone as Phone, IconBuilding as Building2, IconClock as Clock, IconShoppingCart as ShoppingCart, IconCreditCard as CreditCard, IconFileText as FileText } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { dialog } from '@/core/services/DialogService';

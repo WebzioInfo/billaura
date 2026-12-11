@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { IconDownload as Download, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 

@@ -1,16 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  FileText,
-  CreditCard,
-  Printer,
-  Trash2,
-  DollarSign,
-  Plus,
-  ArrowRight,
-  Upload,
-} from 'lucide-react';
+import { IconFileText as FileText, IconCreditCard as CreditCard, IconPrinter as Printer, IconTrash as Trash2, IconCurrencyDollar as DollarSign, IconPlus as Plus, IconArrowRight as ArrowRight, IconUpload as Upload } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import {

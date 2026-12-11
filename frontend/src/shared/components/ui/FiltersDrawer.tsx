@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { IconAdjustmentsHorizontal as SlidersHorizontal, IconX as X } from '@tabler/icons-react';
 import { Button } from './Button';
 import { cn } from '@/lib/utils';
 

@@ -5,10 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { apiClient as api } from '../../../core/api/apiClient';
 import { useSessionStore } from '../stores/sessionStore';
-import {
-  Building2, Percent, Calendar, CheckCircle2, CreditCard,
-  ArrowRight, Loader2, LogOut
-} from 'lucide-react';
+import { IconBuilding as Building2, IconPercentage as Percent, IconCalendar as Calendar, IconCircleCheck as CheckCircle2, IconCreditCard as CreditCard, IconArrowRight as ArrowRight, IconLoader2 as Loader2, IconLogout as LogOut } from '@tabler/icons-react';
 
 // Steps definition
 type Step = 'BUSINESS_DETAILS' | 'TAX_DETAILS' | 'BRANCH_SETUP' | 'SUBSCRIPTION' | 'COMPLETED';

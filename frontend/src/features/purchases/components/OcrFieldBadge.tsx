@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Check, AlertTriangle, AlertCircle } from 'lucide-react';
+import { IconSparkles as Sparkles, IconCheck as Check, IconAlertTriangle as AlertTriangle, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
 
 interface OcrFieldBadgeProps {
   status?: 'extracted' | 'modified' | 'unmodified';

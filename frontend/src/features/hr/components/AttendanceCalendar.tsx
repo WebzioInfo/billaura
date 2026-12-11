@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Modal } from '../../../shared/components/ui/Modal';
-import { Clock, Calendar as CalendarIcon } from 'lucide-react';
+import { IconClock as Clock, IconCalendar as CalendarIcon } from '@tabler/icons-react';
 import { hrApi } from '../api/hr.api';
 import { useQuery } from '@tanstack/react-query';
 

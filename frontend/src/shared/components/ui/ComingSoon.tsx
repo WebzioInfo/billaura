@@ -1,5 +1,5 @@
 import React from 'react';
-import { Hammer, ArrowLeft } from 'lucide-react';
+import { IconHammer as Hammer, IconArrowLeft as ArrowLeft } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 
 export interface ComingSoonProps {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Command } from 'cmdk';
 import { Modal } from '@/shared/components/ui/Modal';
-import { Search, Home, Users, FileText, ShoppingCart, TrendingUp, Loader2 } from 'lucide-react';
+import { IconSearch as Search, IconHome as Home, IconUsers as Users, IconFileText as FileText, IconShoppingCart as ShoppingCart, IconTrendingUp as TrendingUp, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceStore } from '@/store/workspaceStore';
 import api from '@/core/api';

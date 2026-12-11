@@ -6,7 +6,7 @@ import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageContainer } from '@/shared/components/ui/LayoutComponents';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
-import { Plus, Tag, Percent, Binary, CheckCircle2 } from 'lucide-react';
+import { IconPlus as Plus, IconTag as Tag, IconPercentage as Percent, IconBinary as Binary, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
 
 export const InvoiceConfiguration: React.FC = () => {
   const queryClient = useQueryClient();

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Truck } from 'lucide-react';
+import { IconPlus as Plus, IconTruck as Truck } from '@tabler/icons-react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, StatusBadge, DateCell } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/Button';
@@ -14,7 +14,7 @@ export const DeliveryNotesList = () => {
     queryKey: ['delivery-notes'],
     queryFn: async () => {
       const res = await apiClient.get('/delivery-notes');
-      const items = res.data || [];
+      const items = res.data?.data ?? res.data ?? [];
       return Array.isArray(items) ? items : [];
     }
   });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ArrowUpRight, ArrowRight, Menu, X } from 'lucide-react';
+import { IconArrowUpRight as ArrowUpRight, IconArrowRight as ArrowRight, IconMenu2 as Menu, IconX as X } from '@tabler/icons-react';
 
 export const LandingPage = () => {
   const navigate = useNavigate();

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Search, Star, Folder, Home, X } from 'lucide-react';
+import { IconSearch as Search, IconStar as Star, IconFolder as Folder, IconHome as Home, IconX as X } from '@tabler/icons-react';
 import { REPORT_CATALOG, REPORT_CATEGORIES } from './reportRegistry';
 
 const FAVORITES_STORAGE_KEY = 'billaura_reports_favorites';

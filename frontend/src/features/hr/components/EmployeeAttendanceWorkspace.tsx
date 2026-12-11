@@ -1,10 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { 
-  Calendar as CalendarIcon, ChevronLeft, ChevronRight,
-  Clock, TrendingUp, CheckCircle, XCircle, AlertCircle, 
-  Coffee, Star, Info, CalendarDays, Activity, ChevronDown, Check
-} from 'lucide-react';
+import { IconCalendar as CalendarIcon, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconClock as Clock, IconTrendingUp as TrendingUp, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconAlertCircle as AlertCircle, IconCoffee as Coffee, IconStar as Star, IconInfoCircle as Info, IconCalendarEvent as CalendarDays, IconActivity as Activity, IconChevronDown as ChevronDown, IconCheck as Check } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';

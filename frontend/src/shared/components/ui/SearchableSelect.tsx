@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Loader2, Check, ChevronDown, X, Plus, AlertCircle, RefreshCw, Sparkles } from 'lucide-react';
+import { IconSearch as Search, IconLoader2 as Loader2, IconCheck as Check, IconChevronDown as ChevronDown, IconX as X, IconPlus as Plus, IconAlertCircle as AlertCircle, IconRefresh as RefreshCw, IconSparkles as Sparkles } from '@tabler/icons-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ensureArray } from '../../../core/api/apiClient';
 import { QuickCreateModal } from '../quick-create/QuickCreateModal';

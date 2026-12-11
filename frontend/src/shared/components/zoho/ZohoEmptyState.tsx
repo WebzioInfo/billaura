@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, UploadCloud } from 'lucide-react';
+import { IconPlus as Plus, IconCloudUpload as UploadCloud } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface ZohoEmptyStateProps {

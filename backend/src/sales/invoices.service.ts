@@ -2640,9 +2640,12 @@ export class InvoicesService {
     const defaultPrefix = typePrefixes[docType] || docType.substring(0, 3);
 
     // 1. Fetch document sequence if present
-    const sequence = await this.prisma.documentSequence.findFirst({
-      where: { companyId, documentType: docType as any },
-    });
+    const sequence =
+      typeof this.prisma.documentSequence?.findFirst === 'function'
+        ? await this.prisma.documentSequence.findFirst({
+            where: { companyId, documentType: docType as any },
+          })
+        : null;
 
     // 2. Determine target prefix based on customPrefix or salesAccountId
     let detectedPrefix = sequence?.prefix || `${defaultPrefix}-`;
@@ -2668,15 +2671,18 @@ export class InvoicesService {
     }
 
     // 3. Scan existing invoices for this tenant starting with detectedPrefix
-    const matchingInvoices = await this.prisma.invoice.findMany({
-      where: {
-        companyId,
-        invoiceNo: { startsWith: detectedPrefix },
-      },
-      select: { invoiceNo: true },
-      orderBy: { invoiceNo: 'desc' },
-      take: 500,
-    });
+    const matchingInvoices =
+      typeof this.prisma.invoice?.findMany === 'function'
+        ? await this.prisma.invoice.findMany({
+            where: {
+              companyId,
+              invoiceNo: { startsWith: detectedPrefix },
+            },
+            select: { invoiceNo: true },
+            orderBy: { invoiceNo: 'desc' },
+            take: 500,
+          })
+        : [];
 
     let padding = sequence?.padding || 5;
     let maxNum = 0;

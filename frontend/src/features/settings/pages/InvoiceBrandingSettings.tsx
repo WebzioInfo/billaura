@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { useSessionStore } from '../../auth/stores/sessionStore';
 import { apiClient } from '../../../core/api/apiClient';
 import toast from 'react-hot-toast';
-import { Paintbrush, FileText, Upload } from 'lucide-react';
+import { IconCircle as Paintbrush, IconFileText as FileText, IconUpload as Upload } from '@tabler/icons-react';
 
 export function InvoiceBrandingSettings() {
   const { user, setSession } = useSessionStore();

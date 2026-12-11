@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Plus, MoreVertical, RefreshCw, Download, Upload, SlidersHorizontal, Search, X } from 'lucide-react';
+import { IconChevronDown as ChevronDown, IconPlus as Plus, IconDotsVertical as MoreVertical, IconRefresh as RefreshCw, IconDownload as Download, IconUpload as Upload, IconAdjustmentsHorizontal as SlidersHorizontal, IconSearch as Search, IconX as X } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface ZohoViewFilter {

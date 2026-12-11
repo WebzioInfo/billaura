@@ -1,20 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  Search,
-  Plus,
-  History,
-  Building2,
-  Bell,
-  Settings,
-  Grid,
-  ChevronDown,
-  User,
-  LogOut,
-  HelpCircle,
-  Clock,
-  ArrowRight,
-  ExternalLink,
-} from 'lucide-react';
+import { IconSearch as Search, IconPlus as Plus, IconHistory as History, IconBuilding as Building2, IconBell as Bell, IconSettings as Settings, IconGridDots as Grid, IconChevronDown as ChevronDown, IconUser as User, IconLogout as LogOut, IconHelpCircle as HelpCircle, IconClock as Clock, IconArrowRight as ArrowRight, IconExternalLink as ExternalLink } from '@tabler/icons-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { useWorkspaceStore } from '@/shared/stores/workspaceStore';
@@ -143,7 +128,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
       const updated = [newItem, ...filtered].slice(0, 10);
       try {
         localStorage.setItem('billaura_recent_history', JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
   }, [location.pathname, location.search]);
@@ -191,7 +176,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
   const handleLogout = async () => {
     try {
       await authService.logout();
-    } catch {}
+    } catch { }
     clearSession();
     navigate('/login');
   };
@@ -220,11 +205,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
   const companyName = user?.companyName || 'BillAura Technologies';
   const userInitials = user?.name
     ? user.name
-        .split(' ')
-        .map((n: string) => n[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase()
+      .split(' ')
+      .map((n: string) => n[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase()
     : 'BA';
 
   return (
@@ -301,7 +286,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
       <div className="flex-1 max-w-lg mx-4 hidden md:flex items-center">
         <form
           onSubmit={handleSearchSubmit}
-          className="w-full h-8 bg-[#2A3356] border border-[#3E4973] hover:border-[#536294] focus-within:border-[#408DFB] focus-within:ring-0 focus-within:outline-none outline-none ring-0 rounded-[4px] flex items-center overflow-hidden transition-colors"
+          className="w-full h-8 bg-[#2A3356] border border-[#3E4973] hover:border-[#536294] focus-within:border-[#408DFB] focus-within:ring-0 focus-within:outline-none outline-none ring-0 rounded-[4px] flex items-center transition-colors"
         >
           {/* Module Scope Dropdown */}
           <div className="relative">

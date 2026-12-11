@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Edit, Trash2, Search, Filter, Download, Repeat } from 'lucide-react';
+import { IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2, IconSearch as Search, IconFilter as Filter, IconDownload as Download, IconRepeat as Repeat } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSkeleton, StatusBadge, CurrencyCell, DateCell } from '@/shared/components/ui';
@@ -10,6 +10,7 @@ import { Badge } from '@/shared/components/ui/Badge';
 import { ConfirmDialog } from '@/shared/components/ui/action-system/ConfirmDialog';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
+import { ExportService } from '@/core/services/ExportService';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useNavigate } from 'react-router-dom';
 
@@ -78,7 +79,27 @@ export const RecurringInvoicesList = () => {
           </Button>
         }
         secondaryAction={
-          <Button variant="outline" className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="flex items-center gap-2"
+            onClick={() => {
+              if (!invoices.length) {
+                notification.error('No recurring invoices to export');
+                return;
+              }
+              ExportService.exportCsv(
+                'recurring-invoices',
+                invoices.map((inv: any) => ({
+                  ProfileName: inv.profileName || inv.name || '',
+                  Customer: inv.businessPartner?.name || inv.customerName || '',
+                  Frequency: inv.frequency || '',
+                  NextInvoiceDate: inv.nextInvoiceDate || '',
+                  Amount: inv.grandTotal ?? inv.amount ?? 0,
+                  Status: inv.status || '',
+                })),
+              );
+            }}
+          >
             <Download className="w-4 h-4" /> Export
           </Button>
         }

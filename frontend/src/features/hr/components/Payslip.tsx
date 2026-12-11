@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
-import { Download, Printer, CheckCircle } from 'lucide-react';
+import { IconDownload as Download, IconPrinter as Printer, IconCircleCheck as CheckCircle } from '@tabler/icons-react';
 import { formatCurrency } from '@/shared/utils/formatters';
 import { ExportService } from '@/core/services/ExportService';
 import { ReportEngine } from '@/core/reporting/ReportEngine';

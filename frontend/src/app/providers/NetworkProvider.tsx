@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNetworkStore } from '@/shared/stores/networkStore';
-import { WifiOff, ServerCrash, CheckCircle2 } from 'lucide-react';
+import { IconWifiOff as WifiOff, IconCircle as ServerCrash, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -47,15 +47,13 @@ export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   return (
     <>
-      {/* Network Banners */}
-      <div
-        className={cn(
-          "fixed top-0 left-0 right-0 z-[100] transition-transform duration-300 ease-in-out flex justify-center",
-          (isOffline || isServerUnreachable || showRestored) ? "translate-y-0" : "-translate-y-full"
-        )}
-        role="alert"
-        aria-live="assertive"
-      >
+      {/* Network Banners (in-flow so top header/buttons are never overlapped) */}
+      {(isOffline || isServerUnreachable || showRestored) && (
+        <div
+          className="w-full z-[100] flex justify-center"
+          role="alert"
+          aria-live="assertive"
+        >
         {isOffline ? (
           <div className="bg-red-500 text-white px-6 py-3 w-full flex items-center justify-center gap-3 shadow-md">
             <WifiOff className="w-5 h-5 animate-pulse" />
@@ -80,7 +78,8 @@ export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({ child
             <span className="text-sm font-semibold">Connection Restored</span>
           </div>
         ) : null}
-      </div>
+        </div>
+      )}
 
       {children}
     </>

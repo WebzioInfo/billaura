@@ -1,28 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowLeft,
-  RefreshCw,
-  Info,
-  Calendar,
-  CreditCard,
-  Plus,
-  Trash2,
-  CheckCircle2,
-  Download,
-  FileText,
-  User,
-  Building2,
-  Mail,
-  Phone,
-  MapPin,
-  X,
-  AlertCircle,
-  HelpCircle,
-  Layers,
-  IndianRupee,
-} from 'lucide-react';
+import { IconArrowLeft as ArrowLeft, IconRefresh as RefreshCw, IconInfoCircle as Info, IconCalendar as Calendar, IconCreditCard as CreditCard, IconPlus as Plus, IconTrash as Trash2, IconCircleCheck as CheckCircle2, IconDownload as Download, IconFileText as FileText, IconUser as User, IconBuilding as Building2, IconMail as Mail, IconPhone as Phone, IconMapPin as MapPin, IconX as X, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconCircle as Layers, IconCurrencyRupee as IndianRupee } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';

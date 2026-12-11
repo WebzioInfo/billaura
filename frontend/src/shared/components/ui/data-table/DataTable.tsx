@@ -11,7 +11,7 @@ import {
   VisibilityState,
   ColumnFiltersState,
 } from '@tanstack/react-table';
-import { ChevronUp, ChevronDown } from 'lucide-react';
+import { IconChevronUp as ChevronUp, IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import * as xlsx from 'xlsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../Table';

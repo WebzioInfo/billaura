@@ -8,10 +8,7 @@ import { hrApi } from '../api/hr.api';
 import { ExportService } from '@/core/services/ExportService';
 import { ReportEngine } from '@/core/reporting/ReportEngine';
 import notification from '@/core/services/NotificationService';
-import { 
-  Eye, Download, Printer, Calendar, User, Clock, Building2, 
-  FileText, History, CheckCircle, Ban, Calculator, AlertCircle
-} from 'lucide-react';
+import { IconEye as Eye, IconDownload as Download, IconPrinter as Printer, IconCalendar as Calendar, IconUser as User, IconClock as Clock, IconBuilding as Building2, IconFileText as FileText, IconHistory as History, IconCircleCheck as CheckCircle, IconBan as Ban, IconCalculator as Calculator, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
 
 interface EnterprisePayrollDetailsModalProps {
   salarySlipId: string;

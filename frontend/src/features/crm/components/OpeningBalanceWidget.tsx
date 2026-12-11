@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IndianRupee, ArrowRight, ArrowLeft, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { IconCurrencyRupee as IndianRupee, IconArrowRight as ArrowRight, IconArrowLeft as ArrowLeft, IconCircleCheck as CheckCircle2, IconShieldExclamation as ShieldAlert } from '@tabler/icons-react';
 import { formatCurrency } from '@/lib/utils';
 import { Input, Select, Badge, Button } from '@/shared/components/ui';
 

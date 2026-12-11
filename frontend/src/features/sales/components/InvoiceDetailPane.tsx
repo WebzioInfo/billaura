@@ -1,33 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  X,
-  Edit,
-  Mail,
-  Printer,
-  Download,
-  Share2,
-  CreditCard,
-  MoreVertical,
-  Paperclip,
-  MessageSquare,
-  Copy,
-  Trash2,
-  AlertCircle,
-  CheckCircle2,
-  RefreshCw,
-  FileText,
-  Calendar,
-  Building2,
-  Clock,
-  ExternalLink,
-  ChevronDown,
-  ChevronRight,
-  Send,
-  Ban,
-  Check,
-} from 'lucide-react';
+import { IconX as X, IconEdit as Edit, IconMail as Mail, IconPrinter as Printer, IconDownload as Download, IconShare as Share2, IconCreditCard as CreditCard, IconDotsVertical as MoreVertical, IconPaperclip as Paperclip, IconMessage as MessageSquare, IconCopy as Copy, IconTrash as Trash2, IconAlertCircle as AlertCircle, IconCircleCheck as CheckCircle2, IconRefresh as RefreshCw, IconFileText as FileText, IconCalendar as Calendar, IconBuilding as Building2, IconClock as Clock, IconExternalLink as ExternalLink, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconSend as Send, IconBan as Ban, IconCheck as Check } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Mail, Phone, Plus, Trash2, Copy } from 'lucide-react';
+import { IconX as X, IconMail as Mail, IconPhone as Phone, IconPlus as Plus, IconTrash as Trash2, IconCopy as Copy } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Loader2, Check, ChevronDown, Plus } from 'lucide-react';
+import { IconSearch as Search, IconLoader2 as Loader2, IconCheck as Check, IconChevronDown as ChevronDown, IconPlus as Plus } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import apiClient, { ensureArray } from '@/core/api';

@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import notification from '@/core/services/NotificationService';
 import apiClient from '@/core/api';
 import { Button, Input, Select } from '@/shared/components/ui';
-import { Loader2, Save, FileText, Settings, RefreshCw } from 'lucide-react';
+import { IconLoader2 as Loader2, IconDeviceFloppy as Save, IconFileText as FileText, IconSettings as Settings, IconRefresh as RefreshCw } from '@tabler/icons-react';
 
 const DOCUMENT_TYPES = [
   { id: 'INVOICE', label: 'Sales Invoice', prefix: 'INV-{YY}-' },

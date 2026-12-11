@@ -1,9 +1,5 @@
 import React, { useState } from 'react';
-import { 
-  X, CheckCircle2, AlertTriangle, AlertCircle, Sparkles, 
-  ExternalLink, ZoomIn, ZoomOut, RotateCw, FileText, 
-  PlusCircle, MinusCircle, ShieldCheck, Tag
-} from 'lucide-react';
+import { IconX as X, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconAlertCircle as AlertCircle, IconSparkles as Sparkles, IconExternalLink as ExternalLink, IconZoomIn as ZoomIn, IconZoomOut as ZoomOut, IconRotateClockwise as RotateCw, IconFileText as FileText, IconCirclePlus as PlusCircle, IconCircle as MinusCircle, IconShieldCheck as ShieldCheck, IconTag as Tag } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui';
 
 export interface OcrReviewItem {

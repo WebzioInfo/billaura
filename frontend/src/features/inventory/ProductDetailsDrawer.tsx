@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Package, TrendingUp, DollarSign, Layers, FileText, BarChart3, Clock, ShoppingCart, ShoppingBag, ShieldCheck, Tag, Award } from 'lucide-react';
+import { IconX as X, IconPackage as Package, IconTrendingUp as TrendingUp, IconCurrencyDollar as DollarSign, IconCircle as Layers, IconFileText as FileText, IconChartBar as BarChart3, IconClock as Clock, IconShoppingCart as ShoppingCart, IconShoppingBag as ShoppingBag, IconShieldCheck as ShieldCheck, IconTag as Tag, IconAward as Award } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
 

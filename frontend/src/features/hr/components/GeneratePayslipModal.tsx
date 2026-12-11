@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
 import notification from '@/core/services/NotificationService';
-import { Calculator, CheckCircle2, ChevronRight, Download, Printer, Mail, DollarSign } from 'lucide-react';
+import { IconCalculator as Calculator, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconDownload as Download, IconPrinter as Printer, IconMail as Mail, IconCurrencyDollar as DollarSign } from '@tabler/icons-react';
 import { formatCurrency } from '@/shared/utils/formatters';
 
 interface GeneratePayslipModalProps {

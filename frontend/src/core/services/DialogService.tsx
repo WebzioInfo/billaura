@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
-import { Trash2, AlertTriangle, Info, BadgeCheck, Shield, KeyRound, LogOut, Save, Loader2, X } from 'lucide-react';
+import { IconTrash as Trash2, IconAlertTriangle as AlertTriangle, IconInfoCircle as Info, IconRosetteDiscountCheck as BadgeCheck, IconShield as Shield, IconCircle as KeyRound, IconLogout as LogOut, IconDeviceFloppy as Save, IconLoader2 as Loader2, IconX as X } from '@tabler/icons-react';
 
 export type DialogType = 
   | 'confirm' 

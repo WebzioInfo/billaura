@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, Shield, Key, Bell, Clock } from 'lucide-react';
+import { IconUser as User, IconShield as Shield, IconKey as Key, IconBell as Bell, IconClock as Clock } from '@tabler/icons-react';
 import { useSessionStore } from '../auth/stores/sessionStore';
 
 export const UserProfilePage = () => {

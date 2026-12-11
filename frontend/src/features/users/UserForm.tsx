@@ -3,7 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import { Save, ArrowLeft, Upload, Loader2, Info } from 'lucide-react';
+import { IconDeviceFloppy as Save, IconArrowLeft as ArrowLeft, IconUpload as Upload, IconLoader2 as Loader2, IconInfoCircle as Info } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { PageContainer } from '../../shared/components/ui/LayoutComponents';
 import { PageHeader } from '../../shared/components/ui/PageHeader';

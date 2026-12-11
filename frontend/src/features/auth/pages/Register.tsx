@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { apiClient as api } from '../../../core/api/apiClient';
-import { BarChart3, User, Mail, Lock, AlertCircle, Loader2 } from 'lucide-react';
+import { IconChartBar as BarChart3, IconUser as User, IconMail as Mail, IconLock as Lock, IconAlertCircle as AlertCircle, IconLoader2 as Loader2 } from '@tabler/icons-react';
 
 const registerSchema = z.object({
   firstName: z.string().min(2, { message: 'First name is too short' }),

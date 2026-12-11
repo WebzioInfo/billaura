@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, Loader2, Image as ImageIcon } from 'lucide-react';
+import { IconX as X, IconDeviceFloppy as Save, IconLoader2 as Loader2, IconPhoto as ImageIcon } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Input, Button, Select } from '@/shared/components/ui';
 import apiClient from '@/core/api';

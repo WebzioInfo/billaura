@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { apiClient as api } from '../../../core/api/apiClient';
-import { BarChart3, Mail, ArrowLeft, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
+import { IconChartBar as BarChart3, IconMail as Mail, IconArrowLeft as ArrowLeft, IconAlertCircle as AlertCircle, IconLoader2 as Loader2, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
 
 const forgotSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address' }),

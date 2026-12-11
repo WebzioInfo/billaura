@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { DataTable } from '../../../shared/components/ui/data-table';
 import { Button } from '../../../shared/components/ui/Button';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2 } from '@tabler/icons-react';
 import { IncomeCategoryFormModal } from './IncomeCategoryFormModal';
 import { apiClient as api } from '../../../core/api/apiClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageLayout } from '@/shared/components/layout/PageLayout';
 import { Button } from '@/shared/components/ui/Button';
-import { Download, RefreshCw, Calendar } from 'lucide-react';
+import { IconDownload as Download, IconRefresh as RefreshCw, IconCalendar as Calendar } from '@tabler/icons-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, CurrencyCell, DateCell } from '@/shared/components/ui';
 import { Pagination } from '@/shared/components/ui/Pagination';
 import { usePagination } from '@/shared/hooks/usePagination';

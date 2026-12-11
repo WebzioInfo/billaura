@@ -3,21 +3,7 @@ import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
-import {
-  FileText,
-  Settings,
-  X,
-  RefreshCw,
-  AlertCircle,
-  Info,
-  Calendar,
-  HelpCircle,
-  RotateCcw,
-  Plus,
-  ShoppingCart,
-  ChevronDown,
-  Package,
-} from 'lucide-react';
+import { IconFileText as FileText, IconSettings as Settings, IconX as X, IconRefresh as RefreshCw, IconAlertCircle as AlertCircle, IconInfoCircle as Info, IconCalendar as Calendar, IconHelpCircle as HelpCircle, IconRotate as RotateCcw, IconPlus as Plus, IconShoppingCart as ShoppingCart, IconChevronDown as ChevronDown, IconPackage as Package } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';

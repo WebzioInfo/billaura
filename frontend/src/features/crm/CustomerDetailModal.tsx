@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { IconX as X } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { apiClient as api } from '../../core/api/apiClient';
 

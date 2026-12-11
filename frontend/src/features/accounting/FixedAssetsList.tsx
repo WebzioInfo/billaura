@@ -3,7 +3,7 @@ import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableLoader, StatusBadge, DateCell, CurrencyCell } from '@/shared/components/ui';
 import apiClient from '@/core/api';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { IconPlus as Plus } from '@tabler/icons-react';
 
 export const FixedAssetsList = () => {
   const { data: assets = [], isLoading } = useQuery({

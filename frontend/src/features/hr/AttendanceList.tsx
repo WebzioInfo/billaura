@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Clock, Calendar as CalendarIcon, CheckSquare, Lock, Save, Loader2, CheckCircle2 } from 'lucide-react';
+import { IconClock as Clock, IconCalendar as CalendarIcon, IconCheckbox as CheckSquare, IconLock as Lock, IconDeviceFloppy as Save, IconLoader2 as Loader2, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageContainer, EmptyState } from '@/shared/components/ui/LayoutComponents';
 import { TableLoader } from '@/shared/components/ui/LoadingSystem';

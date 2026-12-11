@@ -18,12 +18,7 @@ import notification from '@/core/services/NotificationService';
 import { ReportEngine } from '@/core/reporting/ReportEngine';
 import { ExportService } from '@/core/services/ExportService';
 import { DocumentEngine } from '@/core/reporting/DocumentEngine';
-import { 
-  Plus, Eye, Edit, CheckCircle, Trash2, Lock, DollarSign, 
-  Search, Filter, Download, ArrowUpDown, FileText, ChevronDown,
-  Printer, MoreHorizontal, Users, Wallet, Clock, CheckCircle2, TrendingUp,
-  FileSpreadsheet, ShieldAlert, FileCode, Check, Calendar, History
-} from 'lucide-react';
+import { IconPlus as Plus, IconEye as Eye, IconEdit as Edit, IconCircleCheck as CheckCircle, IconTrash as Trash2, IconLock as Lock, IconCurrencyDollar as DollarSign, IconSearch as Search, IconFilter as Filter, IconDownload as Download, IconArrowsSort as ArrowUpDown, IconFileText as FileText, IconChevronDown as ChevronDown, IconPrinter as Printer, IconDots as MoreHorizontal, IconUsers as Users, IconWallet as Wallet, IconClock as Clock, IconCircleCheck as CheckCircle2, IconTrendingUp as TrendingUp, IconFileSpreadsheet as FileSpreadsheet, IconShieldExclamation as ShieldAlert, IconFileCode as FileCode, IconCheck as Check, IconCalendar as Calendar, IconHistory as History } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 
 export const PayrollDashboard: React.FC = () => {

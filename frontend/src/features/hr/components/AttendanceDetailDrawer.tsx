@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Calendar, Clock, Activity, ExternalLink, CalendarDays, CheckCircle, XCircle, AlertCircle, Coffee, Star, PlusCircle } from 'lucide-react';
+import { IconX as X, IconCalendar as Calendar, IconClock as Clock, IconActivity as Activity, IconExternalLink as ExternalLink, IconCalendarEvent as CalendarDays, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconAlertCircle as AlertCircle, IconCoffee as Coffee, IconStar as Star, IconCirclePlus as PlusCircle } from '@tabler/icons-react';
 import { Card } from '@/shared/components/ui/Card';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';

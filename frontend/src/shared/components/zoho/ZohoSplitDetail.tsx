@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  ChevronDown,
-  Plus,
-  MoreVertical,
-  Paperclip,
-  MessageSquare,
-  X,
-  Search,
-} from 'lucide-react';
+import { IconChevronDown as ChevronDown, IconPlus as Plus, IconDotsVertical as MoreVertical, IconPaperclip as Paperclip, IconMessage as MessageSquare, IconX as X, IconSearch as Search } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { ZohoStatusText } from './ZohoStatusText';
 

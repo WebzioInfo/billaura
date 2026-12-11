@@ -4,8 +4,55 @@
 
 :root {
   color-scheme: light;
-  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: "Inter Variable", "Inter", "Source Sans Pro", Helvetica, Arial, sans-serif;
   --page-gutter: 16px;
+
+  /* Reference Design System Tokens */
+  --color-primary: #408DFB;
+  --color-primary-hover: #3078E0;
+  --color-primary-mobile: #0880FB;
+  --color-primary-mobile-dark: #2773EB;
+  --color-link: #1567E8;
+  --color-header: #21263C;
+  --color-header-text: #F0F0F0;
+  --color-sidebar: #F7F7FE;
+  --color-navigation-text: #181C2E;
+  --color-text: #222536;
+  --color-text-secondary: #21263C;
+  --color-text-muted: #64697D;
+  --color-surface: #FFFFFF;
+  --color-page-background: #FDFDFD;
+  --color-surface-subtle: #F2F5FE;
+  --color-border: #E9EAF5;
+  --color-input-border: #DDDDDD;
+  --color-secondary-button: #F5F5F5;
+  --color-secondary-button-border: #DDDDDD;
+  --color-receivables-surface: #ECF5FE;
+  --color-overdue-surface: #FAE8E6;
+  --color-amount-surface: #EBF3FE;
+  --color-neutral-tile: #F1F0F5;
+  --color-warning-tile: #FEF0D5;
+  --color-success: #247B48;
+  --color-success-surface: #E6F4EC;
+  --color-warning: #A05B08;
+  --color-warning-surface: #FDF1DF;
+  --color-danger: #D1141C;
+  --color-danger-surface: #FBE7E8;
+  --color-required: #D6141D;
+  --color-upload-surface: #F5F8FF;
+  --radius-card: 12px;
+  --radius-button: 5px;
+  --radius-input: 6px;
+  --radius-navigation: 6px;
+  --radius-mobile-button: 8px;
+  --shadow-card: 0 2px 10px rgba(23, 26, 36, 0.04);
+  --header-height: 48px;
+  --sidebar-width: 220px;
+  --input-height: 34px;
+  --button-height: 33px;
+  --navigation-item-height: 30px;
+  --mobile-button-height: 48px;
+  --mobile-page-padding: 16px;
 
   /* Zoho Books Core Color Tokens */
   --topbar-bg: #1E2540;
@@ -260,8 +307,31 @@
 
 /* Global Typography & SaaS Density */
 html {
-  font-size: 13px;
+  font-size: 16px;
   scroll-behavior: smooth;
+}
+
+/* Remove Chrome's native blue double-ring focus outline across all interactive elements */
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible,
+button:focus,
+button:focus-visible,
+a:focus,
+a:focus-visible,
+[role="button"]:focus,
+[role="button"]:focus-visible {
+  outline: none !important;
+}
+
+/* Ensure all native select boxes and options use clean light background */
+select,
+select option {
+  background-color: #ffffff;
+  color: #21263C;
 }
 
 html,
@@ -284,13 +354,22 @@ body {
 }
 
 /* Ensure all form controls and buttons strictly inherit font */
-input, select, textarea, button {
+input,
+select,
+textarea,
+button {
   font-family: inherit;
   font-size: 13px;
 }
 
 /* Headings font styling strictly Inter */
-h1, h2, h3, h4, h5, h6, .font-heading {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-heading {
   font-family: var(--font-sans);
 }
 
@@ -312,15 +391,42 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.zoho-status-draft { color: #6B7280; }
-.zoho-status-sent { color: #2F80ED; }
-.zoho-status-paid { color: #1FAD6B; }
-.zoho-status-closed { color: #1FAD6B; }
-.zoho-status-invoiced { color: #1FAD6B; }
-.zoho-status-adjusted { color: #1FAD6B; }
-.zoho-status-overdue { color: #F76831; }
-.zoho-status-accepted { color: #F76831; }
-.zoho-status-open { color: #2F80ED; }
+
+.zoho-status-draft {
+  color: #6B7280;
+}
+
+.zoho-status-sent {
+  color: #2F80ED;
+}
+
+.zoho-status-paid {
+  color: #1FAD6B;
+}
+
+.zoho-status-closed {
+  color: #1FAD6B;
+}
+
+.zoho-status-invoiced {
+  color: #1FAD6B;
+}
+
+.zoho-status-adjusted {
+  color: #1FAD6B;
+}
+
+.zoho-status-overdue {
+  color: #F76831;
+}
+
+.zoho-status-accepted {
+  color: #F76831;
+}
+
+.zoho-status-open {
+  color: #2F80ED;
+}
 
 /* Standard App-Wide Typography Scale */
 .text-title-display {
@@ -415,11 +521,6 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   box-shadow: var(--shadow-sm);
 }
 
-/* Focus Ring Customization */
-*:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 
 /* Custom Sleek Scrollbar */
 ::-webkit-scrollbar {
@@ -446,29 +547,36 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   scrollbar-color: transparent transparent;
   transition: scrollbar-color 0.2s ease;
 }
+
 .scrollbar-overlay:hover {
   scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
 }
+
 .scrollbar-overlay::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 .scrollbar-overlay::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .scrollbar-overlay::-webkit-scrollbar-thumb {
   background-color: transparent;
   border-radius: 9999px;
   transition: background-color 0.2s ease;
 }
+
 .scrollbar-overlay:hover::-webkit-scrollbar-thumb {
   background-color: rgba(156, 163, 175, 0.5);
 }
+
 .scrollbar-overlay::-webkit-scrollbar-thumb:hover {
   background-color: rgba(107, 114, 128, 0.8);
 }
 
 @media print {
+
   header,
   nav,
   aside,
@@ -503,4 +611,4 @@ h1, h2, h3, h4, h5, h6, .font-heading {
     margin: 1.5cm;
     size: auto;
   }
-}
+}

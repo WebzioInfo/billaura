@@ -416,7 +416,6 @@ export const router = createBrowserRouter([
       { path: 'payroll/:id/:tab', element: <PayrollWorkspacePage /> },
       { path: 'fixed-assets', element: <FixedAssetsList /> },
       { path: 'projects', element: <ProjectsList /> },
-      { path: 'settings', element: <SettingsPage /> },
       { path: 'settings/general', element: <Navigate to="/settings?tab=company" replace /> },
       { path: 'company', element: <Navigate to="/settings?tab=company" replace /> },
       { path: 'branches', element: <Navigate to="/settings?tab=branches" replace /> },
@@ -446,6 +445,15 @@ export const router = createBrowserRouter([
       
       // Placeholders for unimplemented features have been removed to enforce nested routing
     ],
+  },
+  // Full-Screen Settings Workspace (hides main app sidebar & header)
+  {
+    path: '/settings',
+    element: (
+      <ProtectedRoute>
+        <SettingsPage />
+      </ProtectedRoute>
+    ),
   },
   // Legacy URL Redirects
   {

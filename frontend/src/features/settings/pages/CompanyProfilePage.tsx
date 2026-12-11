@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Building2, ShieldAlert, Loader2, Save, UploadCloud, X } from 'lucide-react';
+import { IconBuilding as Building2, IconShieldExclamation as ShieldAlert, IconLoader2 as Loader2, IconDeviceFloppy as Save, IconCloudUpload as UploadCloud, IconX as X } from '@tabler/icons-react';
 import notification from '@/core/services/NotificationService';
 import apiClient from '@/core/api';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';

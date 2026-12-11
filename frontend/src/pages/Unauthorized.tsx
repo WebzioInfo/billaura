@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldAlert } from 'lucide-react';
+import { IconShieldExclamation as ShieldAlert } from '@tabler/icons-react';
 
 export function Unauthorized() {
   return (

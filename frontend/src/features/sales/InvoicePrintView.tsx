@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { IconArrowLeft as ArrowLeft } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 
 export const InvoicePrintView = () => {

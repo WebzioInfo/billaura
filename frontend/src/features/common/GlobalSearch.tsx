@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, FileText, User, Box, ArrowRight } from 'lucide-react';
+import { IconSearch as Search, IconFileText as FileText, IconUser as User, IconBox as Box, IconArrowRight as ArrowRight } from '@tabler/icons-react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageContainer } from '@/shared/components/ui/LayoutComponents';
 import { Input } from '@/shared/components/ui/Input';

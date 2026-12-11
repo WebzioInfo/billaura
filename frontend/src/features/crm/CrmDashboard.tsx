@@ -4,10 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import { 
-  Users, Search, Plus, Edit2, Trash2, 
-  Phone, Mail, Calendar, Loader2, TrendingUp, Check, Briefcase, Eye 
-} from 'lucide-react';
+import { IconUsers as Users, IconSearch as Search, IconPlus as Plus, IconEdit as Edit2, IconTrash as Trash2, IconPhone as Phone, IconMail as Mail, IconCalendar as Calendar, IconLoader2 as Loader2, IconTrendingUp as TrendingUp, IconCheck as Check, IconBriefcase as Briefcase, IconEye as Eye } from '@tabler/icons-react';
 import { apiClient as api } from '../../core/api/apiClient';
 import { DeleteDialog } from '../../shared/components/ui';
 import { CustomerDetailModal } from './CustomerDetailModal';

@@ -8,7 +8,7 @@ import { Select } from '@/shared/components/ui/Select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableLoader, CurrencyCell, DateCell, SearchableSelect } from '@/shared/components/ui';
 import { formatCurrency, formatDate } from '@/shared/utils/formatters';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
-import { Printer, Download } from 'lucide-react';
+import { IconPrinter as Printer, IconDownload as Download } from '@tabler/icons-react';
 
 export default function CustomerStatement() {
   const [customerId, setCustomerId] = useState<string>('');

@@ -1,24 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Plus, 
-  MoreHorizontal, 
-  ChevronDown, 
-  ChevronRight,
-  ArrowUpDown,
-  RefreshCw,
-  FileDown,
-  Upload,
-  X,
-  FileText, 
-  Check,
-  Edit, 
-  Trash2, 
-  Printer, 
-  Package, 
-  BarChart2,
-  Search,
-} from 'lucide-react';
+import { IconPlus as Plus, IconDots as MoreHorizontal, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconArrowsSort as ArrowUpDown, IconRefresh as RefreshCw, IconFileDownload as FileDown, IconUpload as Upload, IconX as X, IconFileText as FileText, IconCheck as Check, IconEdit as Edit, IconTrash as Trash2, IconPrinter as Printer, IconPackage as Package, IconChartBar as BarChart2, IconSearch as Search } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient as api } from '@/core/api/apiClient';
 import notification from '@/core/services/NotificationService';

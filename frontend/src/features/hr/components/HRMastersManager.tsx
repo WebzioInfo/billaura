@@ -4,11 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { apiClient as api } from '../../../core/api/apiClient';
 import notification from '@/core/services/NotificationService';
 import { dialog } from '@/core/services/DialogService';
-import {
-  Building2, Briefcase, Clock, FileText, CheckCircle2, XCircle,
-  Plus, Edit, Trash2, Calendar, DollarSign, Search, Filter,
-  Settings, Loader2, ArrowLeftRight, RotateCcw, AlertTriangle
-} from 'lucide-react';
+import { IconBuilding as Building2, IconBriefcase as Briefcase, IconClock as Clock, IconFileText as FileText, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2, IconCalendar as Calendar, IconCurrencyDollar as DollarSign, IconSearch as Search, IconFilter as Filter, IconSettings as Settings, IconLoader2 as Loader2, IconArrowsLeftRight as ArrowLeftRight, IconRotate as RotateCcw, IconAlertTriangle as AlertTriangle } from '@tabler/icons-react';
 import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { SearchableSelect } from '@/shared/components/ui/SearchableSelect';

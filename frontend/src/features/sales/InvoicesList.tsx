@@ -2,32 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
-import {
-  Plus,
-  Search,
-  Filter,
-  FileSpreadsheet,
-  AlertTriangle,
-  ChevronDown,
-  RefreshCw,
-  Trash2,
-  Edit,
-  Mail,
-  Printer,
-  Share2,
-  CreditCard,
-  CheckCircle2,
-  FileText,
-  Paperclip,
-  RotateCcw,
-  BookOpen,
-  ArrowRight,
-  ExternalLink,
-  ChevronRight,
-  SlidersHorizontal,
-  X,
-  Send
-} from 'lucide-react';
+import { IconPlus as Plus, IconSearch as Search, IconFilter as Filter, IconFileSpreadsheet as FileSpreadsheet, IconAlertTriangle as AlertTriangle, IconChevronDown as ChevronDown, IconRefresh as RefreshCw, IconTrash as Trash2, IconEdit as Edit, IconMail as Mail, IconPrinter as Printer, IconShare as Share2, IconCreditCard as CreditCard, IconCircleCheck as CheckCircle2, IconFileText as FileText, IconPaperclip as Paperclip, IconRotate as RotateCcw, IconBook as BookOpen, IconArrowRight as ArrowRight, IconExternalLink as ExternalLink, IconChevronRight as ChevronRight, IconAdjustmentsHorizontal as SlidersHorizontal, IconX as X, IconSend as Send } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Card } from '@/shared/components/ui/Card';
-import { FileText, Wallet, TrendingUp, Tags } from 'lucide-react';
+import { IconFileText as FileText, IconWallet as Wallet, IconTrendingUp as TrendingUp, IconTags as Tags } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui/Button';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';

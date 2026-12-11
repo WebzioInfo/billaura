@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, Edit2, Loader2, Save, X } from 'lucide-react';
+import { IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit2, IconLoader2 as Loader2, IconDeviceFloppy as Save, IconX as X } from '@tabler/icons-react';
 import { Card } from '@/shared/components/ui/Card';
 import { Button, Input, Select } from '@/shared/components/ui';
 import { DataTable } from '@/shared/components/ui/data-table/DataTable';

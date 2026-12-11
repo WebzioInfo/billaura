@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, BookOpen, Printer, AlertTriangle } from 'lucide-react';
+import { IconArrowLeft as ArrowLeft, IconBook as BookOpen, IconPrinter as Printer, IconAlertTriangle as AlertTriangle } from '@tabler/icons-react';
 import { PageContainer } from '@/shared/components/ui/LayoutComponents';
 import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';

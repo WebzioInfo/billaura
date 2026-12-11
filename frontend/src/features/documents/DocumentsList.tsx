@@ -1,20 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
-import {
-  Upload,
-  Folder,
-  FolderPlus,
-  FileText,
-  FileSpreadsheet,
-  Image as ImageIcon,
-  Download,
-  Trash2,
-  Search,
-  MoreVertical,
-  X,
-  Loader2,
-  Paperclip,
-  Check,
-} from 'lucide-react';
+import { IconUpload as Upload, IconFolder as Folder, IconFolderPlus as FolderPlus, IconFileText as FileText, IconFileSpreadsheet as FileSpreadsheet, IconPhoto as ImageIcon, IconDownload as Download, IconTrash as Trash2, IconSearch as Search, IconDotsVertical as MoreVertical, IconX as X, IconLoader2 as Loader2, IconPaperclip as Paperclip, IconCheck as Check } from '@tabler/icons-react';
 import notification from '@/core/services/NotificationService';
 import {
   ZohoPageHeader,

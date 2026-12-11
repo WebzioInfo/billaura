@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useLayoutEffect, KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Loader2, ChevronDown } from 'lucide-react';
+import { IconSearch as Search, IconLoader2 as Loader2, IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
 import { FormErrorDisplay } from './FormErrorDisplay';

@@ -1,8 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Plus, FileText, Users, Receipt, ShoppingCart, Truck, 
-  Landmark, Building2, Package, Calculator, ChevronRight
-} from 'lucide-react';
+import { IconPlus as Plus, IconFileText as FileText, IconUsers as Users, IconReceipt as Receipt, IconShoppingCart as ShoppingCart, IconTruck as Truck, IconBuildingBank as Landmark, IconBuilding as Building2, IconPackage as Package, IconCalculator as Calculator, IconChevronRight as ChevronRight } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceStore } from '@/shared/stores/workspaceStore';
 

@@ -4,11 +4,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import {
-  Building, Search, Plus, Trash2, 
-  Loader2, Briefcase, Users, Calendar, DollarSign, Settings,
-  Eye, CheckCircle2, ChevronRight, UserCheck, Edit
-} from 'lucide-react';
+import { IconBuilding as Building, IconSearch as Search, IconPlus as Plus, IconTrash as Trash2, IconLoader2 as Loader2, IconBriefcase as Briefcase, IconUsers as Users, IconCalendar as Calendar, IconCurrencyDollar as DollarSign, IconSettings as Settings, IconEye as Eye, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconUserCheck as UserCheck, IconEdit as Edit } from '@tabler/icons-react';
 import { apiClient as api } from '../../core/api/apiClient';
 import { dialog } from '@/core/services/DialogService';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';

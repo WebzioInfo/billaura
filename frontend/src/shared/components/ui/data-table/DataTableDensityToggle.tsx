@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlignJustify, List } from 'lucide-react';
+import { IconCircle as AlignJustify, IconList as List } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export type TableDensity = 'comfortable' | 'compact';

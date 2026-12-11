@@ -3,11 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ExportService } from '@/core/services/ExportService';
 import { DocumentEngine } from '@/core/reporting/DocumentEngine';
-import { 
-  ArrowLeft, FileText, Calendar, Building, Landmark, Save, Plus, Trash2, 
-  Printer, Mail, AlertCircle, CheckCircle, FileCheck, HelpCircle, ArrowRight,
-  TrendingUp, Play, Clock, User, ShieldAlert, RotateCcw, Loader2
-} from 'lucide-react';
+import { IconArrowLeft as ArrowLeft, IconFileText as FileText, IconCalendar as Calendar, IconBuilding as Building, IconBuildingBank as Landmark, IconDeviceFloppy as Save, IconPlus as Plus, IconTrash as Trash2, IconPrinter as Printer, IconMail as Mail, IconAlertCircle as AlertCircle, IconCircleCheck as CheckCircle, IconFileCheck as FileCheck, IconHelpCircle as HelpCircle, IconArrowRight as ArrowRight, IconTrendingUp as TrendingUp, IconPlayerPlay as Play, IconClock as Clock, IconUser as User, IconShieldExclamation as ShieldAlert, IconRotate as RotateCcw, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageContainer, LoadingState, EmptyState, FinancialSummary, SummaryRow, PageLoader } from '@/shared/components/ui';
 import { Card } from '@/shared/components/ui/Card';

@@ -4,11 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import { 
-  Package, Search, Plus, Edit2, Trash2, Warehouse as WarehouseIcon, 
-  Tag, Loader2, RefreshCw, AlertTriangle, History, 
-  Filter, Layers, ArrowUpDown, ChevronLeft, ChevronRight
-} from 'lucide-react';
+import { IconPackage as Package, IconSearch as Search, IconPlus as Plus, IconEdit as Edit2, IconTrash as Trash2, IconBuildingWarehouse as WarehouseIcon, IconTag as Tag, IconLoader2 as Loader2, IconRefresh as RefreshCw, IconAlertTriangle as AlertTriangle, IconHistory as History, IconFilter as Filter, IconCircle as Layers, IconArrowsSort as ArrowUpDown, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight } from '@tabler/icons-react';
 import { apiClient as api } from '../../core/api/apiClient';
 import ProductFormModal from './ProductFormModal';
 import { useQueryClient, useQuery } from '@tanstack/react-query';

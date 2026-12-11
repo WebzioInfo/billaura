@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Info } from 'lucide-react';
+import { IconArrowLeft as ArrowLeft, IconInfoCircle as Info } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { IconButton } from './IconButton';
 

@@ -5,13 +5,7 @@ import { apiClient as api } from '@/core/api/apiClient';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { SearchableSelect } from '@/shared/components/ui';
-import {
-  Info,
-  Loader2,
-  AlertTriangle,
-  ArrowUpRight,
-  HelpCircle,
-} from 'lucide-react';
+import { IconInfoCircle as Info, IconLoader2 as Loader2, IconAlertTriangle as AlertTriangle, IconArrowUpRight as ArrowUpRight, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
 
 interface CapitalTransaction {
   id: string;

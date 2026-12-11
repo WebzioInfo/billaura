@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
-import { AlertCircle, Clock, FileWarning, CheckCircle2, Search, ArrowRight, UserX, UserCheck, Calendar, Briefcase, FileText, DollarSign, Gift, Scroll } from 'lucide-react';
+import { IconAlertCircle as AlertCircle, IconClock as Clock, IconFileAlert as FileWarning, IconCircleCheck as CheckCircle2, IconSearch as Search, IconArrowRight as ArrowRight, IconUserX as UserX, IconUserCheck as UserCheck, IconCalendar as Calendar, IconBriefcase as Briefcase, IconFileText as FileText, IconCurrencyDollar as DollarSign, IconGift as Gift, IconCircle as Scroll } from '@tabler/icons-react';
 import { Badge } from '@/shared/components/ui/Badge';
 
 interface SmartOperationsPanelProps {

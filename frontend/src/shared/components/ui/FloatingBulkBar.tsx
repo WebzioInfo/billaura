@@ -1,11 +1,11 @@
 import React from 'react';
-import { Check, X, LucideIcon } from 'lucide-react';
+import { IconCheck as Check, IconX as X, type Icon as TablerIcon } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface BulkActionItem {
   id: string;
   label: string;
-  icon?: LucideIcon;
+  icon?: TablerIcon;
   onClick: () => void;
   disabled?: boolean;
   variant?: 'default' | 'accent' | 'danger';

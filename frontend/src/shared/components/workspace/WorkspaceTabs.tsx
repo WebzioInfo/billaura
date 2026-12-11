@@ -1,6 +1,6 @@
 import React from 'react';
 import { useWorkspaceStore } from '@/store/workspaceStore';
-import { X, Pin, PinOff } from 'lucide-react';
+import { IconX as X, IconPin as Pin, IconPinOff as PinOff } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import {

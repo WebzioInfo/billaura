@@ -6,7 +6,7 @@ import * as z from 'zod';
 import { authService } from '../../../core/api';
 import { useSessionStore } from '../stores/sessionStore';
 import { TokenService } from '../../../core/auth/TokenService';
-import { Lock, Mail, AlertCircle, Loader2, Eye, EyeOff } from 'lucide-react';
+import { IconLock as Lock, IconMail as Mail, IconAlertCircle as AlertCircle, IconLoader2 as Loader2, IconEye as Eye, IconEyeOff as EyeOff } from '@tabler/icons-react';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Invalid email address' }),

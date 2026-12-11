@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, Download, RefreshCw } from 'lucide-react';
+import { IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2, IconSearch as Search, IconDownload as Download, IconRefresh as RefreshCw } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { dialog } from '@/core/services/DialogService';

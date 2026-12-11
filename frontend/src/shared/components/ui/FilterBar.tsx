@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Search, X, SlidersHorizontal, Download, Bell, CheckSquare, Maximize2, Minimize2 } from 'lucide-react';
+import { IconSearch as Search, IconX as X, IconAdjustmentsHorizontal as SlidersHorizontal, IconDownload as Download, IconBell as Bell, IconCheckbox as CheckSquare, IconMaximize as Maximize2, IconMinimize as Minimize2 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface StatusTabItem {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Search, ChevronDown, X, Package } from 'lucide-react';
+import { IconSearch as Search, IconChevronDown as ChevronDown, IconX as X, IconPackage as Package } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 
 export interface ProductItem {

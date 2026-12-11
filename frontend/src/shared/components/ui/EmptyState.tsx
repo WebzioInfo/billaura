@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { IconSparkles as Sparkles } from '@tabler/icons-react';
 import { Button } from './Button';
 import { cn } from '@/lib/utils';
 

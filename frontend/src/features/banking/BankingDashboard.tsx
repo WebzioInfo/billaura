@@ -2,23 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import notification from '@/core/services/NotificationService';
-import {
-  Plus,
-  Landmark,
-  Wallet,
-  CreditCard,
-  Upload,
-  CheckCircle2,
-  Filter,
-  ArrowUpRight,
-  ArrowDownLeft,
-  X,
-  Loader2,
-  FileText,
-  Search,
-  ExternalLink,
-  Trash2,
-} from 'lucide-react';
+import { IconPlus as Plus, IconBuildingBank as Landmark, IconWallet as Wallet, IconCreditCard as CreditCard, IconUpload as Upload, IconCircleCheck as CheckCircle2, IconFilter as Filter, IconArrowUpRight as ArrowUpRight, IconArrowDownLeft as ArrowDownLeft, IconX as X, IconLoader2 as Loader2, IconFileText as FileText, IconSearch as Search, IconExternalLink as ExternalLink, IconTrash as Trash2 } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
 import {
   ZohoPageHeader,

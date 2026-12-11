@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { PageLoader } from '@/shared/components/ui/LoadingSystem';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { IconAlertCircle as AlertCircle, IconRefresh as RefreshCw } from '@tabler/icons-react';
 
 export interface PageLayoutProps extends React.HTMLAttributes<HTMLDivElement> {
   children?: React.ReactNode;

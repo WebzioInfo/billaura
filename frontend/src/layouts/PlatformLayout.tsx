@@ -1,9 +1,6 @@
 import React, { useState, Suspense } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, Users, LogOut, Menu, X, ChevronDown, User, Bell, Shield,
-  CreditCard, LifeBuoy, DollarSign, Activity, FileText, Settings
-} from 'lucide-react';
+import { IconLayoutDashboard as LayoutDashboard, IconUsers as Users, IconLogout as LogOut, IconMenu2 as Menu, IconX as X, IconChevronDown as ChevronDown, IconUser as User, IconBell as Bell, IconShield as Shield, IconCreditCard as CreditCard, IconCircle as LifeBuoy, IconCurrencyDollar as DollarSign, IconActivity as Activity, IconFileText as FileText, IconSettings as Settings } from '@tabler/icons-react';
 import { useSessionStore } from '../features/auth/stores/sessionStore';
 import { authService } from '../core/api';
 import { AiCopilot } from '@/shared/components/workspace/AiCopilot';

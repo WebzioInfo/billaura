@@ -1,15 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  X, 
-  Plus, 
-  Trash2, 
-  Package, 
-  Layers, 
-  Upload, 
-  Paperclip,
-  Check,
-  ChevronDown
-} from 'lucide-react';
+import { IconX as X, IconPlus as Plus, IconTrash as Trash2, IconPackage as Package, IconCircle as Layers, IconUpload as Upload, IconPaperclip as Paperclip, IconCheck as Check, IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
 import notification from '@/core/services/NotificationService';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

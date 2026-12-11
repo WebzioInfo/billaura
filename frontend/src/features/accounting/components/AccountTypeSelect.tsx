@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { ChevronDown, Search, Check, X, ShieldAlert } from 'lucide-react';
+import { IconChevronDown as ChevronDown, IconSearch as Search, IconCheck as Check, IconX as X, IconShieldExclamation as ShieldAlert } from '@tabler/icons-react';
 import {
   GROUPED_ACCOUNT_TYPES,
   AccountTypeMetadata,

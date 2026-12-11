@@ -1,6 +1,6 @@
 import { WorkspaceTabs } from "@/shared/components/workspace/WorkspaceTabs";
 import { NotificationCenter } from "../shared/components/ui/NotificationCenter";
-import { Search, Command, HelpCircle } from "lucide-react";
+import { IconSearch as Search, IconCommand as Command, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
 import { useCommandPaletteStore } from "@/store/commandPaletteStore";
 import { useHelpStore } from "@/shared/stores/helpStore";
 

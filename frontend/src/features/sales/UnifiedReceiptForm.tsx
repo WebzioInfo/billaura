@@ -1,11 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { 
-  ArrowLeft, Receipt, Check, FileCheck, Landmark, Trash2, Plus, 
-  HelpCircle, AlertCircle, Save, Calendar, Info, RefreshCw, ShoppingCart,
-  ChevronDown, Search, Loader2 
-} from 'lucide-react';
+import { IconArrowLeft as ArrowLeft, IconReceipt as Receipt, IconCheck as Check, IconFileCheck as FileCheck, IconBuildingBank as Landmark, IconTrash as Trash2, IconPlus as Plus, IconHelpCircle as HelpCircle, IconAlertCircle as AlertCircle, IconDeviceFloppy as Save, IconCalendar as Calendar, IconInfoCircle as Info, IconRefresh as RefreshCw, IconShoppingCart as ShoppingCart, IconChevronDown as ChevronDown, IconSearch as Search, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import { PageContainer, LoadingState, AsyncSelect } from '@/shared/components/ui';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Button } from '@/shared/components/ui/Button';

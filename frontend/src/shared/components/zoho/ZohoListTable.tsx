@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import {
-  SlidersHorizontal,
-  Search,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  MoreVertical,
-  X,
-} from 'lucide-react';
+import { IconAdjustmentsHorizontal as SlidersHorizontal, IconSearch as Search, IconChevronDown as ChevronDown, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconDotsVertical as MoreVertical, IconX as X } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/shared/components/ui/Checkbox';
 

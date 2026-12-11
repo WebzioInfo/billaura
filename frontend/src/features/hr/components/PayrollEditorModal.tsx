@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { AttendanceCalendar } from './AttendanceCalendar';
 import { hrApi } from '../api/hr.api';
 import notification from '@/core/services/NotificationService';
-import { X, Save, Clock, Calculator, ArrowLeft } from 'lucide-react';
+import { IconX as X, IconDeviceFloppy as Save, IconClock as Clock, IconCalculator as Calculator, IconArrowLeft as ArrowLeft } from '@tabler/icons-react';
 
 interface PayrollEditorModalProps {
   salarySlipId: string;

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '../../shared/components/ui/Card';
 import { Button } from '../../shared/components/ui/Button';
-import { Download, RefreshCw, Trash2, Database, Archive, Shield, UploadCloud } from 'lucide-react';
+import { IconDownload as Download, IconRefresh as RefreshCw, IconTrash as Trash2, IconDatabase as Database, IconArchive as Archive, IconShield as Shield, IconCloudUpload as UploadCloud } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient as api } from '../../core/api/apiClient';
 import { format } from 'date-fns';

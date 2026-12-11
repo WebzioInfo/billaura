@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Download, Printer, Loader2 } from 'lucide-react';
+import { IconX as X, IconDownload as Download, IconPrinter as Printer, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import { PdfDocumentProps } from './PdfDownloadButton';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';

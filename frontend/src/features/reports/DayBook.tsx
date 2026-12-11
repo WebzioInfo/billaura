@@ -2,19 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
-import {
-  Printer,
-  Download,
-  ChevronDown,
-  ArrowUpDown,
-  Search,
-  X,
-  FileText,
-  AlertCircle,
-  ExternalLink,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { IconPrinter as Printer, IconDownload as Download, IconChevronDown as ChevronDown, IconArrowsSort as ArrowUpDown, IconSearch as Search, IconX as X, IconFileText as FileText, IconAlertCircle as AlertCircle, IconExternalLink as ExternalLink, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight } from '@tabler/icons-react';
 
 interface DayBookVoucherLine {
   id: string;

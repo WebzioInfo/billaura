@@ -7,7 +7,7 @@ export const env = {
   // API Configuration
   API_URL: (import.meta.env.VITE_API_URL ?? 'http://localhost:4000').replace(/\/+$/, ''),
   API_BASE_URL: (() => {
-    const rawUrl = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(/\/+$/, '');
+    const rawUrl = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/+$/, '');
     if (rawUrl.startsWith('http')) {
       return rawUrl;
     }

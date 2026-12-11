@@ -2,22 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
-import {
-  Plus,
-  Search,
-  RefreshCw,
-  Trash2,
-  Edit,
-  Mail,
-  Printer,
-  FileCheck,
-  Lock,
-  SlidersHorizontal,
-  X,
-  ChevronDown,
-  Check,
-  FileText
-} from 'lucide-react';
+import { IconPlus as Plus, IconSearch as Search, IconRefresh as RefreshCw, IconTrash as Trash2, IconEdit as Edit, IconMail as Mail, IconPrinter as Printer, IconFileCheck as FileCheck, IconLock as Lock, IconAdjustmentsHorizontal as SlidersHorizontal, IconX as X, IconChevronDown as ChevronDown, IconCheck as Check, IconFileText as FileText } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import {

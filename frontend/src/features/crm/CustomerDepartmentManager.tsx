@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageContainer, EmptyState } from '@/shared/components/ui/LayoutComponents';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableLoader, Button, Input, Select, FormErrorDisplay } from '@/shared/components/ui';
-import { Plus, Edit, Trash2, Save, X } from 'lucide-react';
+import { IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2, IconDeviceFloppy as Save, IconX as X } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { dialog } from '@/core/services/DialogService';

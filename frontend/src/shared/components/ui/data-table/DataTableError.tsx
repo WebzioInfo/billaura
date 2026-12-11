@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { IconAlertCircle as AlertCircle, IconRefresh as RefreshCw } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface DataTableErrorProps {

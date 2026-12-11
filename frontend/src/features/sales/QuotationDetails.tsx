@@ -1,30 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  ChevronDown,
-  Plus,
-  MoreVertical,
-  Paperclip,
-  MessageSquare,
-  X,
-  Edit,
-  Send,
-  Share2,
-  Printer,
-  FileCheck,
-  Download,
-  Settings,
-  Mail,
-  Trash2,
-  Copy,
-  CheckCircle,
-  XCircle,
-  Clock,
-  ExternalLink,
-  ChevronRight,
-  FileText,
-} from 'lucide-react';
+import { IconChevronDown as ChevronDown, IconPlus as Plus, IconDotsVertical as MoreVertical, IconPaperclip as Paperclip, IconMessage as MessageSquare, IconX as X, IconEdit as Edit, IconSend as Send, IconShare as Share2, IconPrinter as Printer, IconFileCheck as FileCheck, IconDownload as Download, IconSettings as Settings, IconMail as Mail, IconTrash as Trash2, IconCopy as Copy, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconClock as Clock, IconExternalLink as ExternalLink, IconChevronRight as ChevronRight, IconFileText as FileText } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useDynamicTitle } from '@/shared/hooks/useDynamicTitle';

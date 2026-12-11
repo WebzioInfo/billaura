@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useHelpStore } from '@/shared/stores/helpStore';
 import { helpArticles, searchHelpArticles, getArticleByRoute } from '@/docs/registry';
-import { X, Search, BookOpen, ExternalLink, HelpCircle } from 'lucide-react';
+import { IconX as X, IconSearch as Search, IconBook as BookOpen, IconExternalLink as ExternalLink, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
 import { useLocation, Link } from 'react-router-dom';
 
 export function HelpDrawer() {

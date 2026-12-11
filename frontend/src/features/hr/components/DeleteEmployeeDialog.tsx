@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
-import { AlertTriangle } from 'lucide-react';
+import { IconAlertTriangle as AlertTriangle } from '@tabler/icons-react';
 
 interface DeleteEmployeeDialogProps {
   isOpen: boolean;

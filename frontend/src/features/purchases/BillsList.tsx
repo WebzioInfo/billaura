@@ -1,22 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  FileText,
-  Edit,
-  Printer,
-  Trash2,
-  DollarSign,
-  ChevronRight,
-  ChevronDown,
-  ChevronUp,
-  ArrowUpRight,
-  LayoutGrid,
-  List,
-  Eye,
-  AlertCircle,
-  X,
-} from 'lucide-react';
+import { IconFileText as FileText, IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconCurrencyDollar as DollarSign, IconChevronRight as ChevronRight, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconArrowUpRight as ArrowUpRight, IconLayoutGrid as LayoutGrid, IconList as List, IconEye as Eye, IconAlertCircle as AlertCircle, IconX as X } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';

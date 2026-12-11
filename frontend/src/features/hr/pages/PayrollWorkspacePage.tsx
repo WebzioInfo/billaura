@@ -5,7 +5,7 @@ import { Payslip } from '../components/Payslip';
 import { Modal } from '../../../shared/components/ui/Modal';
 import { hrApi } from '../api/hr.api';
 import notification from '@/core/services/NotificationService';
-import { ArrowLeft, Edit, Eye, Calendar, Lock, DollarSign, FileText, History, Check } from 'lucide-react';
+import { IconArrowLeft as ArrowLeft, IconEdit as Edit, IconEye as Eye, IconCalendar as Calendar, IconLock as Lock, IconCurrencyDollar as DollarSign, IconFileText as FileText, IconHistory as History, IconCheck as Check } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const PayrollWorkspacePage: React.FC = () => {

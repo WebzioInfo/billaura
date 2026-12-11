@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
-import { FileText, ArrowRight } from 'lucide-react';
+import { IconFileText as FileText, IconArrowRight as ArrowRight } from '@tabler/icons-react';
 
 import { formatDate, formatCurrency } from '@/shared/utils/formatters';
 

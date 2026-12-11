@@ -1,27 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  UploadCloud,
-  FileText,
-  Search,
-  Check,
-  Building2,
-  Trash2,
-  AlertCircle,
-  HelpCircle,
-  ExternalLink,
-  ChevronDown,
-  ArrowLeft,
-  X,
-  Info,
-  Car,
-  Receipt,
-  Tag,
-  Copy,
-  Minus,
-  Square,
-} from 'lucide-react';
+import { IconCloudUpload as UploadCloud, IconFileText as FileText, IconSearch as Search, IconCheck as Check, IconBuilding as Building2, IconTrash as Trash2, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconExternalLink as ExternalLink, IconChevronDown as ChevronDown, IconArrowLeft as ArrowLeft, IconX as X, IconInfoCircle as Info, IconCar as Car, IconReceipt as Receipt, IconTag as Tag, IconCopy as Copy, IconMinus as Minus, IconSquare as Square } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useAuth } from '@/shared/hooks/useAuth';

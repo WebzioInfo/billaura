@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Download } from 'lucide-react';
+import { IconSearch as Search, IconDownload as Download } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { DataTableDensityToggle, TableDensity } from './DataTableDensityToggle';
 import { DataTableColumnToggle, ColumnItem } from './DataTableColumnToggle';

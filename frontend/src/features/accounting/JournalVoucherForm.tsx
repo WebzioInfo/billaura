@@ -2,34 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Save,
-  Plus,
-  Trash2,
-  CheckCircle2,
-  AlertTriangle,
-  BookOpen,
-  Search,
-  ChevronDown,
-  RotateCcw,
-  Sparkles,
-  Receipt,
-  Building2,
-  Wallet,
-  X,
-  Loader2,
-  Check,
-  Settings,
-  Paperclip,
-  Calendar,
-  HelpCircle,
-  Repeat,
-  GripVertical,
-  Upload,
-  Copy,
-  Minus,
-  Square,
-} from 'lucide-react';
+import { IconDeviceFloppy as Save, IconPlus as Plus, IconTrash as Trash2, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconBook as BookOpen, IconSearch as Search, IconChevronDown as ChevronDown, IconRotate as RotateCcw, IconSparkles as Sparkles, IconReceipt as Receipt, IconBuilding as Building2, IconWallet as Wallet, IconX as X, IconLoader2 as Loader2, IconCheck as Check, IconSettings as Settings, IconPaperclip as Paperclip, IconCalendar as Calendar, IconHelpCircle as HelpCircle, IconRepeat as Repeat, IconGripVertical as GripVertical, IconUpload as Upload, IconCopy as Copy, IconMinus as Minus, IconSquare as Square } from '@tabler/icons-react';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { apiClient as api, ensureArray } from '@/core/api/apiClient';

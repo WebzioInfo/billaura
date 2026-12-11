@@ -5,7 +5,7 @@ import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { PageContainer, EmptyState, LoadingState, AmountText } from '@/shared/components/ui';
 import apiClient from '@/core/api';
-import { Download, BarChart2 } from 'lucide-react';
+import { IconDownload as Download, IconChartBar as BarChart2 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 
 export const TrialBalance = () => {

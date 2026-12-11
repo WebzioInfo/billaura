@@ -1,12 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { 
-  Search, Plus, Bell, User, Building2, History, Star, CornerDownLeft,
-  LayoutDashboard, Users, Target, MessageSquare, FileSpreadsheet, 
-  Truck, FileText, DollarSign, CreditCard, RefreshCw, Receipt, 
-  BarChart3, Coins, Wrench, TrendingUp, Tag, Box, 
-  Binary, Layers, BookOpen, Landmark, Percent, Calendar, 
-  DoorOpen, Folder, Database, PlusCircle
-} from 'lucide-react';
+import { IconSearch as Search, IconPlus as Plus, IconBell as Bell, IconUser as User, IconBuilding as Building2, IconHistory as History, IconStar as Star, IconCornerDownLeft as CornerDownLeft, IconLayoutDashboard as LayoutDashboard, IconUsers as Users, IconTarget as Target, IconMessage as MessageSquare, IconFileSpreadsheet as FileSpreadsheet, IconTruck as Truck, IconFileText as FileText, IconCurrencyDollar as DollarSign, IconCreditCard as CreditCard, IconRefresh as RefreshCw, IconReceipt as Receipt, IconChartBar as BarChart3, IconCoins as Coins, IconTool as Wrench, IconTrendingUp as TrendingUp, IconTag as Tag, IconBox as Box, IconBinary as Binary, IconCircle as Layers, IconBook as BookOpen, IconBuildingBank as Landmark, IconPercentage as Percent, IconCalendar as Calendar, IconCircle as DoorOpen, IconFolder as Folder, IconDatabase as Database, IconCirclePlus as PlusCircle } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { useNavigate } from 'react-router-dom';

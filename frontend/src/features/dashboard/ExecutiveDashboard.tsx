@@ -1,25 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Plus,
-  Landmark,
-  Wallet,
-  CreditCard,
-  ChevronDown,
-  Building2,
-  TrendingUp,
-  TrendingDown,
-  ArrowUpRight,
-  ArrowDownLeft,
-  Calendar,
-  Layers,
-  FileText,
-  AlertCircle,
-  HelpCircle,
-  Loader2,
-  ExternalLink,
-} from 'lucide-react';
+import { IconPlus as Plus, IconBuildingBank as Landmark, IconWallet as Wallet, IconCreditCard as CreditCard, IconChevronDown as ChevronDown, IconBuilding as Building2, IconTrendingUp as TrendingUp, IconTrendingDown as TrendingDown, IconArrowUpRight as ArrowUpRight, IconArrowDownLeft as ArrowDownLeft, IconCalendar as Calendar, IconCircle as Layers, IconFileText as FileText, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconLoader2 as Loader2, IconExternalLink as ExternalLink } from '@tabler/icons-react';
 import {
   AreaChart,
   Area,
@@ -66,13 +48,40 @@ export const ExecutiveDashboard: React.FC = () => {
   const [showReceivableBuckets, setShowReceivableBuckets] = useState<boolean>(false);
   const [showPayableBuckets, setShowPayableBuckets] = useState<boolean>(false);
 
+  const mapRangeToPeriod = (range: string) => {
+    switch (range) {
+      case 'Last Fiscal Year':
+        return 'last_year';
+      case 'This Quarter':
+        return 'this_quarter';
+      case 'Last 6 Months':
+        return 'last_6_months';
+      case 'This Month':
+        return 'this_month';
+      default:
+        return 'this_year';
+    }
+  };
+
   // Queries
   const companyId = user?.companyId;
   const { data, isLoading } = useQuery<any>({
-    queryKey: ['dashboard-summary', companyId],
+    queryKey: [
+      'dashboard-summary',
+      companyId,
+      cashFlowRange,
+      incomeExpenseRange,
+      incomeExpenseBasis,
+      topExpenseRange,
+    ],
     queryFn: async () => {
       const res = await apiClient.get<any>('/dashboard/summary', {
-        params: { period: 'this_year' },
+        params: {
+          period: mapRangeToPeriod(incomeExpenseRange),
+          basis: incomeExpenseBasis.toLowerCase(),
+          cashFlowPeriod: mapRangeToPeriod(cashFlowRange),
+          topExpensePeriod: mapRangeToPeriod(topExpenseRange),
+        },
       }).catch(() => null);
       return res?.data || res || null;
     },
@@ -111,11 +120,11 @@ export const ExecutiveDashboard: React.FC = () => {
     const buckets = Array.isArray(r?.buckets) && r.buckets.length > 0
       ? r.buckets
       : [
-          { label: '1 - 15 days', amount: 0 },
-          { label: '16 - 30 days', amount: 0 },
-          { label: '31 - 45 days', amount: 0 },
-          { label: '> 45 days', amount: 0 },
-        ];
+        { label: '1 - 15 days', amount: 0 },
+        { label: '16 - 30 days', amount: 0 },
+        { label: '31 - 45 days', amount: 0 },
+        { label: '> 45 days', amount: 0 },
+      ];
 
     return {
       total,
@@ -138,11 +147,11 @@ export const ExecutiveDashboard: React.FC = () => {
     const buckets = Array.isArray(p?.buckets) && p.buckets.length > 0
       ? p.buckets
       : [
-          { label: '1 - 15 days', amount: 0 },
-          { label: '16 - 30 days', amount: 0 },
-          { label: '31 - 45 days', amount: 0 },
-          { label: '> 45 days', amount: 0 },
-        ];
+        { label: '1 - 15 days', amount: 0 },
+        { label: '16 - 30 days', amount: 0 },
+        { label: '31 - 45 days', amount: 0 },
+        { label: '> 45 days', amount: 0 },
+      ];
 
     return {
       total,
@@ -230,7 +239,7 @@ export const ExecutiveDashboard: React.FC = () => {
     <div className="flex flex-col h-full bg-[#F8F9FB] text-[#1E2540] overflow-y-auto font-sans select-none">
       {/* Organisation Header Band */}
       <div className="bg-white border-b border-[#E5E7EB] px-6 pt-5 pb-0 shrink-0">
-        <div className="max-w-[1080px] mx-auto flex items-center justify-between pb-4">
+        <div className="flex items-center justify-between pb-4">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded border border-[#E5E7EB] bg-blue-50 text-[#408DFB] flex items-center justify-center font-bold text-lg shadow-xs">
               {companyName.charAt(0).toUpperCase()}
@@ -247,45 +256,42 @@ export const ExecutiveDashboard: React.FC = () => {
         </div>
 
         {/* Tabs Bar: Dashboard | Getting Started | Recent Updates */}
-        <div className="max-w-[1080px] mx-auto flex items-center gap-6 text-xs font-semibold">
+        <div className="flex items-center gap-6 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className={`pb-2.5 transition-colors cursor-pointer border-b-2 ${
-              activeTab === 'dashboard'
-                ? 'text-[#408DFB] border-[#408DFB]'
-                : 'text-gray-500 hover:text-gray-900 border-transparent'
-            }`}
+            className={`pb-2.5 transition-colors cursor-pointer border-0 border-b-2 focus:outline-none focus:shadow-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 ${activeTab === 'dashboard'
+              ? 'text-[#408DFB] border-[#408DFB]'
+              : 'text-gray-500 hover:text-gray-900 border-transparent'
+              }`}
           >
             Dashboard
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('getting-started')}
-            className={`pb-2.5 transition-colors cursor-pointer border-b-2 ${
-              activeTab === 'getting-started'
-                ? 'text-[#408DFB] border-[#408DFB]'
-                : 'text-gray-500 hover:text-gray-900 border-transparent'
-            }`}
+            className={`pb-2.5 transition-colors cursor-pointer border-b-2 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 ${activeTab === 'getting-started'
+              ? 'text-[#408DFB] border-[#408DFB]'
+              : 'text-gray-500 hover:text-gray-900 border-transparent'
+              }`}
           >
             Getting Started
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('recent-updates')}
-            className={`pb-2.5 transition-colors cursor-pointer border-b-2 ${
-              activeTab === 'recent-updates'
-                ? 'text-[#408DFB] border-[#408DFB]'
-                : 'text-gray-500 hover:text-gray-900 border-transparent'
-            }`}
+            className={`pb-2.5 transition-colors cursor-pointer border-b-2 focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 ${activeTab === 'recent-updates'
+              ? 'text-[#408DFB] border-[#408DFB]'
+              : 'text-gray-500 hover:text-gray-900 border-transparent'
+              }`}
           >
             Recent Updates
           </button>
         </div>
       </div>
 
-      {/* Main Content Area (Restricted to max-w-[1080px] per prompt instructions) */}
-      <div className="flex-1 max-w-[1080px] w-full mx-auto p-6 space-y-6">
+      {/* Main Content Area */}
+      <div className="flex-1 w-full p-6 space-y-6">
         {activeTab === 'getting-started' ? (
           <div className="bg-white border border-[#E5E7EB] rounded p-6 space-y-4">
             <h2 className="text-sm font-bold text-gray-900">Getting Started with BillAura ERP</h2>
@@ -590,18 +596,16 @@ export const ExecutiveDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setIncomeExpenseBasis('Accrual')}
-                      className={`px-2 py-0.5 rounded font-medium ${
-                        incomeExpenseBasis === 'Accrual' ? 'bg-white shadow-xs text-[#408DFB]' : 'text-gray-500'
-                      }`}
+                      className={`px-2 py-0.5 rounded font-medium ${incomeExpenseBasis === 'Accrual' ? 'bg-white shadow-xs text-[#408DFB]' : 'text-gray-500'
+                        }`}
                     >
                       Accrual
                     </button>
                     <button
                       type="button"
                       onClick={() => setIncomeExpenseBasis('Cash')}
-                      className={`px-2 py-0.5 rounded font-medium ${
-                        incomeExpenseBasis === 'Cash' ? 'bg-white shadow-xs text-[#408DFB]' : 'text-gray-500'
-                      }`}
+                      className={`px-2 py-0.5 rounded font-medium ${incomeExpenseBasis === 'Cash' ? 'bg-white shadow-xs text-[#408DFB]' : 'text-gray-500'
+                        }`}
                     >
                       Cash
                     </button>

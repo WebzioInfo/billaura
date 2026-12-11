@@ -1,10 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useLocation, useSearchParams } from 'react-router-dom';
-import {
-  Plus, Trash2, Calendar, Receipt, Search, ChevronDown, Check, CreditCard,
-  Banknote, HelpCircle, Loader2, ArrowLeft, Info, Landmark, Wallet,
-  CheckCircle, FileCheck, AlertCircle, RefreshCw, Printer, Edit3
-} from 'lucide-react';
+import { IconPlus as Plus, IconTrash as Trash2, IconCalendar as Calendar, IconReceipt as Receipt, IconSearch as Search, IconChevronDown as ChevronDown, IconCheck as Check, IconCreditCard as CreditCard, IconCashBanknote as Banknote, IconHelpCircle as HelpCircle, IconLoader2 as Loader2, IconArrowLeft as ArrowLeft, IconInfoCircle as Info, IconBuildingBank as Landmark, IconWallet as Wallet, IconCircleCheck as CheckCircle, IconFileCheck as FileCheck, IconAlertCircle as AlertCircle, IconRefresh as RefreshCw, IconPrinter as Printer, IconEdit as Edit3 } from '@tabler/icons-react';
 import { PageContainer, LoadingState, FinancialSummary, SummaryRow, AsyncSelect, SearchableSelect, PageLoader } from '@/shared/components/ui';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Button } from '@/shared/components/ui/Button';

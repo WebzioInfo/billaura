@@ -3,6 +3,30 @@ import { DocumentEngine } from '@/core/reporting/DocumentEngine';
 
 export class ExportService {
   /**
+   * Escapes and sanitizes a single CSV cell value, preventing formula injection
+   * and preserving UTF-8 / multi-line / comma-containing values.
+   */
+  private static formatCsvCell(raw: unknown): string {
+    if (raw === null || raw === undefined) return '';
+    let cell =
+      raw instanceof Date
+        ? raw.toISOString()
+        : typeof raw === 'object'
+          ? JSON.stringify(raw)
+          : String(raw);
+
+    // Neutralize CSV formula injection (Excel/Sheets) while keeping negative numbers intact
+    if (/^[=+\-@\t\r]/.test(cell) && !/^-\d+(\.\d+)?$/.test(cell)) {
+      cell = `'${cell}`;
+    }
+
+    if (/[",\r\n]/.test(cell)) {
+      cell = `"${cell.replace(/"/g, '""')}"`;
+    }
+    return cell;
+  }
+
+  /**
    * Generates and downloads a CSV file from an array of objects.
    */
   static exportCsv(filename: string, rows: any[], headers?: string[]) {
@@ -13,34 +37,28 @@ export class ExportService {
     const columnHeaders = headers || keys;
 
     const csvContent =
-      columnHeaders.join(separator) +
-      '\n' +
-      rows.map(row => {
-        return keys.map(k => {
-          let cell = row[k] === null || row[k] === undefined ? '' : row[k];
-          if (typeof cell === 'string') {
-            cell = cell.replace(/"/g, '""');
-            if (cell.search(/("|,|\n)/g) >= 0) {
-              cell = `"${cell}"`;
-            }
-          }
-          return cell;
-        }).join(separator);
-      }).join('\n');
+      '\uFEFF' +
+      columnHeaders.map((h) => this.formatCsvCell(h)).join(separator) +
+      '\r\n' +
+      rows
+        .map((row) => keys.map((k) => this.formatCsvCell(row[k])).join(separator))
+        .join('\r\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    
-    if ((navigator as any).msSaveBlob) { // IE 10+
-      (navigator as any).msSaveBlob(blob, filename);
+    const safeFilename = filename.endsWith('.csv') ? filename : `${filename}.csv`;
+
+    if ((navigator as any).msSaveBlob) {
+      (navigator as any).msSaveBlob(blob, safeFilename);
     } else {
       const url = URL.createObjectURL(blob);
       link.setAttribute('href', url);
-      link.setAttribute('download', filename.endsWith('.csv') ? filename : `${filename}.csv`);
+      link.setAttribute('download', safeFilename);
       link.style.visibility = 'hidden';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
   }
 

@@ -76,22 +76,6 @@ export const KeyboardNavigationProvider: React.FC<KeyboardNavigationProviderProp
   }, []);
 
   useEffect(() => {
-    // Inject global premium focus indicators
-    const styleId = 'keyboard-nav-focus-styles';
-    if (!document.getElementById(styleId)) {
-      const style = document.createElement('style');
-      style.id = styleId;
-      style.innerHTML = `
-        input:focus, select:focus, textarea:focus, button:focus {
-          outline: 2px solid #2563eb !important;
-          outline-offset: 1px !important;
-          box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18) !important;
-          transition: box-shadow 0.15s ease-out, outline 0.15s ease-out;
-        }
-      `;
-      document.head.appendChild(style);
-    }
-
     const handleKeyDown = (e: KeyboardEvent) => {
       const active = document.activeElement as HTMLElement;
       if (!active || active.tagName === 'BODY') return;

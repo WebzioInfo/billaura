@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { X, Search, Edit2, HelpCircle } from 'lucide-react';
+import { IconX as X, IconSearch as Search, IconEdit as Edit2, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';

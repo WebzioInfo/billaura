@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Calculator, CheckCircle2, ChevronRight, ArrowLeft, Loader2, Save } from 'lucide-react';
+import { IconCalculator as Calculator, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconArrowLeft as ArrowLeft, IconLoader2 as Loader2, IconDeviceFloppy as Save } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';

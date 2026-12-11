@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import { Shield, Plus, Edit2, Trash2, Search, Loader2, Check, Copy } from 'lucide-react';
+import { IconShield as Shield, IconPlus as Plus, IconEdit as Edit2, IconTrash as Trash2, IconSearch as Search, IconLoader2 as Loader2, IconCheck as Check, IconCopy as Copy } from '@tabler/icons-react';
 import { apiClient } from '../../core/api/apiClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DeleteDialog } from '../../shared/components/ui';

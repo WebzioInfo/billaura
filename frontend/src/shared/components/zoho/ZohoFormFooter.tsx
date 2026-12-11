@@ -1,5 +1,5 @@
 import React from 'react';
-import { RotateCcw } from 'lucide-react';
+import { IconRotate as RotateCcw } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface FormAction {

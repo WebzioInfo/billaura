@@ -6,7 +6,7 @@ import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
 import { SearchableSelect } from '@/shared/components/ui';
-import { User, Briefcase, Building, Clock, DollarSign, Shield, FileText, Phone } from 'lucide-react';
+import { IconUser as User, IconBriefcase as Briefcase, IconBuilding as Building, IconClock as Clock, IconCurrencyDollar as DollarSign, IconShield as Shield, IconFileText as FileText, IconPhone as Phone } from '@tabler/icons-react';
 
 interface EditEmployeeWorkspaceProps {
   isOpen: boolean;

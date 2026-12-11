@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Settings } from 'lucide-react';
+import { IconX as X, IconSettings as Settings } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface ZohoTransactionFormProps {

@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-import { 
-  ZoomIn, ZoomOut, RotateCw, RotateCcw, Maximize2, Download, 
-  ExternalLink, X, RefreshCw, FileText
-} from 'lucide-react';
+import { IconZoomIn as ZoomIn, IconZoomOut as ZoomOut, IconRotateClockwise as RotateCw, IconRotate as RotateCcw, IconMaximize as Maximize2, IconDownload as Download, IconExternalLink as ExternalLink, IconX as X, IconRefresh as RefreshCw, IconFileText as FileText } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui';
 
 interface BillOcrReviewViewerProps {

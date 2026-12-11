@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
 import notification from '@/core/services/NotificationService';
-import { FileText, Download, Printer, CheckCircle, Calendar, FileSpreadsheet } from 'lucide-react';
+import { IconFileText as FileText, IconDownload as Download, IconPrinter as Printer, IconCircleCheck as CheckCircle, IconCalendar as Calendar, IconFileSpreadsheet as FileSpreadsheet } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
 interface AttendanceReportWizardProps {
   isOpen: boolean;

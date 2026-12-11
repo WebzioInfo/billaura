@@ -4,10 +4,7 @@ import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import {
-  Search, Plus, Edit2, Trash2,
-  Loader2, DollarSign, ShoppingCart
-} from 'lucide-react';
+import { IconSearch as Search, IconPlus as Plus, IconEdit as Edit2, IconTrash as Trash2, IconLoader2 as Loader2, IconCurrencyDollar as DollarSign, IconShoppingCart as ShoppingCart } from '@tabler/icons-react';
 import { apiClient as api } from '../../core/api/apiClient';
 import { PdfDownloadButton } from '../../shared/components/pdf/PdfDownloadButton';
 import { DataTable, DataTableColumnHeader, FilterPanel } from '../../shared/components/ui/data-table';

@@ -1,10 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { 
-  User, Briefcase, Calendar, DollarSign, Umbrella, TrendingUp, Clock, FileText, 
-  Activity, Zap, Shield, Phone, Mail, MapPin, Building, History, MonitorSmartphone, Key
-} from 'lucide-react';
+import { IconUser as User, IconBriefcase as Briefcase, IconCalendar as Calendar, IconCurrencyDollar as DollarSign, IconUmbrella as Umbrella, IconTrendingUp as TrendingUp, IconClock as Clock, IconFileText as FileText, IconActivity as Activity, IconBolt as Zap, IconShield as Shield, IconPhone as Phone, IconMail as Mail, IconMapPin as MapPin, IconBuilding as Building, IconHistory as History, IconCircle as MonitorSmartphone, IconKey as Key } from '@tabler/icons-react';
 import { Card } from '@/shared/components/ui/Card';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';

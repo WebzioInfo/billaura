@@ -1,5 +1,5 @@
 import React from 'react';
-import { SearchX } from 'lucide-react';
+import { IconCircle as SearchX } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface DataTableEmptyProps {

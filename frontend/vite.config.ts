@@ -14,18 +14,6 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/api\./i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 * 7 // 7 days
-              },
-              networkTimeoutSeconds: 10,
-            }
-          },
-          {
             urlPattern: /\.(?:png|jpg|jpeg|svg|webp)$/,
             handler: 'StaleWhileRevalidate',
             options: {
@@ -39,8 +27,8 @@ export default defineConfig({
         ]
       },
       manifest: {
-        name: 'Bill Aura',
-        short_name: 'Bill Aura',
+        name: 'Billzio',
+        short_name: 'Billzio',
         description: 'Professional accounting software by Webzio.',
         theme_color: '#000000',
         background_color: '#ffffff',

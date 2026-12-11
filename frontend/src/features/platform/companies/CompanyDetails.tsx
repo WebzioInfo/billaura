@@ -4,7 +4,7 @@ import { PageHeader } from '../../../shared/components/ui/PageHeader';
 import { Card } from '../../../shared/components/ui/Card';
 import { Button } from '../../../shared/components/ui/Button';
 import { Badge } from '../../../shared/components/ui/Badge';
-import { ArrowLeft, Building, Users, Server, FileText, Activity, Shield } from 'lucide-react';
+import { IconArrowLeft as ArrowLeft, IconBuilding as Building, IconUsers as Users, IconServer as Server, IconFileText as FileText, IconActivity as Activity, IconShield as Shield } from '@tabler/icons-react';
 
 export const CompanyDetails = () => {
   const { id } = useParams();

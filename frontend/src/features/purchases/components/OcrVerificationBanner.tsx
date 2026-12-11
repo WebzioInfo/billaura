@@ -1,8 +1,5 @@
 import React from 'react';
-import { 
-  CheckCircle2, AlertTriangle, AlertCircle, Sparkles, 
-  ExternalLink, Eye, ShieldCheck, RefreshCw, X 
-} from 'lucide-react';
+import { IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconAlertCircle as AlertCircle, IconSparkles as Sparkles, IconExternalLink as ExternalLink, IconEye as Eye, IconShieldCheck as ShieldCheck, IconRefresh as RefreshCw, IconX as X } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui';
 
 interface OcrVerificationBannerProps {

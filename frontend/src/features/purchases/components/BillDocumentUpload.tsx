@@ -1,8 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { 
-  UploadCloud, FileText, Camera, Eye, RefreshCw, Trash2, 
-  CheckCircle2, AlertCircle, Sparkles, Loader2, Image as ImageIcon 
-} from 'lucide-react';
+import { IconCloudUpload as UploadCloud, IconFileText as FileText, IconCamera as Camera, IconEye as Eye, IconRefresh as RefreshCw, IconTrash as Trash2, IconCircleCheck as CheckCircle2, IconAlertCircle as AlertCircle, IconSparkles as Sparkles, IconLoader2 as Loader2, IconPhoto as ImageIcon } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
