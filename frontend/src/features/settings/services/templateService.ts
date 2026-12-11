@@ -5,7 +5,12 @@ export const templateService = {
   getTemplates: async (docType?: string): Promise<DocumentTemplate[]> => {
     const response = await api.get(`/document-templates${docType ? `?docType=${docType}` : ''}`);
     const data = response.data;
-    return Array.isArray(data) ? data : data?.data || [];
+    const list: DocumentTemplate[] = Array.isArray(data) ? data : data?.data || [];
+    if (!docType) return list;
+    const target = docType.toUpperCase();
+    return list.filter(
+      (t: any) => !t.documentType || String(t.documentType).toUpperCase() === target,
+    );
   },
 
   getTemplate: async (id: string): Promise<DocumentTemplate> => {

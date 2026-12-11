@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { IconPlus as Plus, IconBuildingBank as Landmark, IconWallet as Wallet, IconCreditCard as CreditCard, IconChevronDown as ChevronDown, IconBuilding as Building2, IconTrendingUp as TrendingUp, IconTrendingDown as TrendingDown, IconArrowUpRight as ArrowUpRight, IconArrowDownLeft as ArrowDownLeft, IconCalendar as Calendar, IconCircle as Layers, IconFileText as FileText, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconLoader2 as Loader2, IconExternalLink as ExternalLink } from '@tabler/icons-react';
 import {
   AreaChart,
@@ -66,20 +66,44 @@ export const ExecutiveDashboard: React.FC = () => {
   // Queries
   const companyId = user?.companyId;
   const { data, isLoading } = useQuery<any>({
-    queryKey: [
-      'dashboard-summary',
-      companyId,
-      cashFlowRange,
-      incomeExpenseRange,
-      incomeExpenseBasis,
-      topExpenseRange,
-    ],
+    queryKey: ['dashboard-summary', companyId, cashFlowRange],
+    queryFn: async () => {
+      const res = await apiClient.get<any>('/dashboard/summary', {
+        params: {
+          period: mapRangeToPeriod(cashFlowRange),
+        },
+      }).catch(() => null);
+      return res?.data || res || null;
+    },
+    enabled: !!companyId,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+  // Independent Income & Expense query (only updates Income & Expense card)
+  const { data: incomeExpenseQueryData, isFetching: isFetchingIncomeExpense } = useQuery<any>({
+    queryKey: ['dashboard-income-expense', companyId, incomeExpenseRange, incomeExpenseBasis],
     queryFn: async () => {
       const res = await apiClient.get<any>('/dashboard/summary', {
         params: {
           period: mapRangeToPeriod(incomeExpenseRange),
           basis: incomeExpenseBasis.toLowerCase(),
-          cashFlowPeriod: mapRangeToPeriod(cashFlowRange),
+        },
+      }).catch(() => null);
+      return res?.data || res || null;
+    },
+    enabled: !!companyId,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+
+  // Independent Top Expenses query (only updates Top Expenses card)
+  const { data: topExpenseData, isFetching: isFetchingTopExpenses } = useQuery<any>({
+    queryKey: ['dashboard-top-expenses', companyId, topExpenseRange],
+    queryFn: async () => {
+      const res = await apiClient.get<any>('/dashboard/summary', {
+        params: {
+          period: mapRangeToPeriod(topExpenseRange),
           topExpensePeriod: mapRangeToPeriod(topExpenseRange),
         },
       }).catch(() => null);
@@ -87,6 +111,7 @@ export const ExecutiveDashboard: React.FC = () => {
     },
     enabled: !!companyId,
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 
   const { data: bankAccounts = [] } = useQuery<any[]>({
@@ -166,12 +191,22 @@ export const ExecutiveDashboard: React.FC = () => {
   // Cash Flow Monthly Data from real ledger chartData
   const cashFlowChartData = useMemo(() => {
     if (!data?.chartData || !Array.isArray(data.chartData)) return [];
-    return data.chartData.map((item: any) => ({
-      month: item.month || item.label,
-      balance: Number(item.balance || 0),
-      incoming: Number(item.incoming ?? item.received ?? 0),
-      outgoing: Number(item.outgoing ?? item.expenses ?? 0),
-    }));
+    let running = Number(data?.cashFlowSummary?.opening ?? 0);
+    return data.chartData.map((item: any) => {
+      const incoming = Number(item.incoming ?? item.received ?? 0);
+      const outgoing = Number(item.outgoing ?? item.expenses ?? 0);
+      if (item.balance !== undefined && item.balance !== null) {
+        running = Number(item.balance);
+      } else {
+        running += incoming - outgoing;
+      }
+      return {
+        month: item.month || item.label,
+        balance: Number(running.toFixed(2)),
+        incoming,
+        outgoing,
+      };
+    });
   }, [data]);
 
   // Cash Flow Summary figures from genuine ledger balances
@@ -199,8 +234,8 @@ export const ExecutiveDashboard: React.FC = () => {
       income: Number(item.income ?? item.sales ?? 0),
       expense: Number(item.expense ?? item.expenses ?? 0),
     }));
+    
   }, [data]);
-
   const totalIncome = useMemo(() => {
     return incomeExpenseData.reduce((acc: number, c: any) => acc + c.income, 0);
   }, [incomeExpenseData]);

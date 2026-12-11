@@ -89,18 +89,18 @@ export const ZohoPageHeader: React.FC<ZohoPageHeaderProps> = ({
           <button
             type="button"
             onClick={() => setViewDropdownOpen(!viewDropdownOpen)}
-            className="flex items-center gap-1.5 text-base font-semibold text-[#2B2F36] hover:text-[#408DFB] transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-[16px] font-medium text-[#222536] hover:text-[#1567E8] transition-colors cursor-pointer px-2 py-1 rounded-[6px] hover:bg-[#F2F5FE]"
           >
-            <span>{activeViewLabel}</span>
-            <ChevronDown className="w-4 h-4 text-[#6B7280]" />
+            <span>{activeViewLabel?.replace(/\s*▾$/, '')}</span>
+            <ChevronDown className={cn('w-4 h-4 text-[#408DFB] transition-transform', viewDropdownOpen && 'rotate-180')} />
           </button>
         ) : (
           <h1 className="text-base font-semibold text-[#2B2F36]">{title}</h1>
         )}
 
         {viewDropdownOpen && views.length > 0 && (
-          <div className="absolute left-0 mt-1.5 w-56 bg-white text-[#2B2F36] rounded-[4px] shadow-xl border border-[#E5E7EB] py-1.5 z-50 text-xs animate-in fade-in duration-100">
-            <div className="px-3 py-1 text-[11px] font-semibold text-[#6B7280] uppercase tracking-wider border-b border-[#E5E7EB]">
+          <div className="absolute left-0 mt-1.5 w-60 bg-white text-[#21263C] rounded-[8px] shadow-lg border border-[#E9EAF5] py-1.5 z-50 text-[13px] animate-in fade-in duration-100">
+            <div className="px-4 py-1.5 text-[11px] font-medium text-[#64697D] uppercase tracking-wider border-b border-[#E9EAF5]">
               Default Filters
             </div>
             {views.map((v) => (

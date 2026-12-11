@@ -351,28 +351,28 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                         key={child.id}
                         onClick={() => handleNavigate(child.path, child.label)}
                         className={cn(
-                          'group/child flex items-center justify-between px-3 h-[32px] rounded-[4px] text-[13px] font-normal transition-colors cursor-pointer select-none',
+                          'group/child flex items-center justify-between pl-3 pr-1 h-[32px] rounded-[6px] text-[13px] font-normal transition-colors cursor-pointer select-none',
                           childActive
                             ? 'bg-[#408DFB] text-white font-medium'
-                            : 'text-[#4B5563] hover:bg-[#F8F9FB] hover:text-[#2B2F36]'
+                            : 'text-[#181C2E] hover:bg-[#E8ECF8] hover:text-[#181C2E]'
                         )}
                       >
                         <span className="truncate">{child.label}</span>
 
-                        {/* Solid blue pill "+" button on active or on child hover if newPath exists */}
+                        {/* Quick-create "+" button on active or on child hover if newPath exists */}
                         {child.newPath && (
                           <button
                             type="button"
                             onClick={(e) => handleNewClick(e, child.newPath, child.label)}
                             className={cn(
-                              'w-4 h-4 rounded-[2px] flex items-center justify-center transition-opacity cursor-pointer',
+                              'w-6 h-6 rounded-[4px] flex items-center justify-center transition-opacity cursor-pointer shrink-0',
                               childActive
                                 ? 'text-white hover:bg-white/20'
-                                : 'opacity-0 group-hover/child:opacity-100 text-[#408DFB] hover:bg-[#EDF2F7]'
+                                : 'opacity-0 group-hover/child:opacity-100 text-[#181C2E] hover:bg-[#DCE1F0]'
                             )}
                             title={`New ${child.label}`}
                           >
-                            <Plus className="w-3 h-3" />
+                            <Plus className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>

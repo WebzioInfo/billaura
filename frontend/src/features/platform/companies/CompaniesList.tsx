@@ -15,13 +15,14 @@ export const CompaniesList = () => {
   const { data: companies = [], isLoading } = useQuery({
     queryKey: ['platform-companies'],
     queryFn: async () => {
-      const res = await apiClient.get('/companies');
-      return res.data?.data || res.data || [];
+      const res = await apiClient.get('/platform/companies');
+      const list = res.data?.data ?? res.data ?? [];
+      return Array.isArray(list) ? list : [];
     }
   });
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 bg-[#F7F7FB] text-[#222536] min-h-full">
       <PageHeader
         title="Companies"
         description="Manage tenants and their subscription environments"

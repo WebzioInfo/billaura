@@ -6,6 +6,7 @@ import apiClient from '../../../core/api';
 import notification from '../../../core/services/NotificationService';
 import { QUICK_CREATE_REGISTRY, QuickCreateEntityType, QuickCreateFieldDef } from './quickCreateRegistry';
 import { useQuickCreatePermission } from './useQuickCreatePermission';
+import { BusinessPartnerForm } from '../../../features/crm/BusinessPartnerForm';
 
 export interface QuickCreateModalProps {
   isOpen: boolean;
@@ -152,6 +153,31 @@ export const QuickCreateModal: React.FC<QuickCreateModalProps> = ({
       setIsSubmitting(false);
     }
   };
+
+  if (entity === 'customer') {
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+        onClick={onClose}
+      >
+        <div
+          className="bg-white rounded-[12px] shadow-2xl border border-[#E9EAF5] w-full max-w-5xl max-h-[90vh] overflow-y-auto"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <BusinessPartnerForm
+            isModal
+            initialName={initialValues?.name}
+            onSuccess={(created) => {
+              onSuccess(created);
+              onClose();
+            }}
+            onCancel={onClose}
+          />
+        </div>
+      </div>,
+      document.body,
+    );
+  }
 
   return createPortal(
     <div

@@ -27,7 +27,19 @@ interface ContactPerson {
   mobile: string;
 }
 
-export const BusinessPartnerForm: React.FC = () => {
+export interface BusinessPartnerFormProps {
+  isModal?: boolean;
+  initialName?: string;
+  onSuccess?: (createdCustomer: any) => void;
+  onCancel?: () => void;
+}
+
+export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({
+  isModal = false,
+  initialName,
+  onSuccess,
+  onCancel,
+}) => {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -285,6 +297,10 @@ export const BusinessPartnerForm: React.FC = () => {
         await erpInvalidate.customer(queryClient, { customerId: newId || undefined });
       }
       notification.success(`${entityLabel} saved successfully`);
+      if (isModal && onSuccess) {
+        onSuccess(res?.data?.data || res?.data || res);
+        return;
+      }
       navigate(`/${entityPath}`);
     },
     onError: (err: any) => {
@@ -314,7 +330,7 @@ export const BusinessPartnerForm: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => navigate(`/${entityPath}`)}
+          onClick={() => (isModal && onCancel ? onCancel() : navigate(`/${entityPath}`))}
           className="p-1 rounded-[4px] text-[#6B7280] hover:text-[#E54B4B] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
           title="Close and exit form"
         >
@@ -1043,7 +1059,7 @@ export const BusinessPartnerForm: React.FC = () => {
         secondaryActions={[
           {
             label: 'Cancel',
-            onClick: () => navigate(`/${entityPath}`),
+            onClick: () => (isModal && onCancel ? onCancel() : navigate(`/${entityPath}`)),
           },
         ]}
       />

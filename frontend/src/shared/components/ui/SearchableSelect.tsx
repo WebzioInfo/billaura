@@ -201,9 +201,9 @@ export const SearchableSelect = ({
       const spaceBelow = window.innerHeight - rect.bottom;
       const spaceAbove = rect.top;
       const dropdownHeight = 280; // max-h-[280px]
-      
+
       const isUp = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
-      
+
       setDropdownStyle({
         position: 'fixed',
         top: isUp ? Math.max(8, rect.top - dropdownHeight - 4) : rect.bottom + 4,
@@ -252,7 +252,7 @@ export const SearchableSelect = ({
       const mapped = resolveOption(opt);
       if (mapped.label && mapped.label.toLowerCase().includes(searchLower)) return true;
       if (mapped.description && mapped.description.toLowerCase().includes(searchLower)) return true;
-      
+
       if (Array.isArray(mapped.searchKeywords)) {
         for (const kw of mapped.searchKeywords) {
           if (kw && String(kw).toLowerCase().includes(searchLower)) return true;
@@ -371,9 +371,8 @@ export const SearchableSelect = ({
       {name && <input type="hidden" name={name} value={value ? String(value) : ''} />}
 
       <div
-        className={`relative w-full bg-white text-[#21263C] border border-[#DDDDDD] rounded-[6px] flex items-center justify-between px-3 py-1.5 text-[13px] cursor-pointer transition-all select-none ${
-          error ? 'border-red-500 focus-within:ring-2 focus-within:ring-red-500/20' : 'border-border hover:border-border/80 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20'
-        } ${disabled ? 'opacity-60 cursor-not-allowed bg-muted/20' : ''} ${triggerClassName}`}
+        className={`relative w-full bg-white text-[#21263C] border border-[#DDDDDD] rounded-[6px] flex items-center justify-between px-3 py-1.5 text-[13px] cursor-pointer transition-all select-none ${error ? 'border-red-500 focus-within:ring-2 focus-within:ring-red-500/20' : 'border-border hover:border-border/80 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20'
+          } ${disabled ? 'opacity-60 cursor-not-allowed bg-muted/20' : ''} ${triggerClassName}`}
         onClick={() => {
           if (!disabled) {
             setIsOpen((prev) => !prev);
@@ -530,9 +529,12 @@ export const SearchableSelect = ({
                       className="px-0.5"
                     >
                       <div
-                        className={`flex flex-col px-3 h-[42px] justify-center cursor-pointer rounded-lg transition-colors select-none ${
-                          isSelected ? 'bg-accent/15 text-accent font-semibold' : ''
-                        } ${isActive && !isSelected ? 'bg-muted/70 text-foreground' : 'text-foreground hover:bg-muted/40'}`}
+                        className={`group/opt flex items-center gap-2.5 px-3 h-[44px] cursor-pointer rounded-[6px] transition-colors select-none ${isActive
+                          ? 'bg-[#408DFB] text-white'
+                          : isSelected
+                            ? 'bg-[#F2F5FE] text-[#1567E8] font-medium'
+                            : 'text-[#222536] hover:bg-[#408DFB] hover:text-white'
+                          }`}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSelectValue(optValue, opt);
@@ -543,17 +545,35 @@ export const SearchableSelect = ({
                         role="option"
                         aria-selected={isSelected}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs truncate font-medium">
-                            <HighlightMatch text={optLabel} match={searchTerm} />
-                          </span>
-                          {isSelected && <Check className="w-4 h-4 text-accent shrink-0 ml-2" />}
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-medium shrink-0 ${isActive
+                            ? 'bg-white text-[#408DFB]'
+                            : 'bg-[#E8ECF8] text-[#4B5563] group-hover/opt:bg-white group-hover/opt:text-[#408DFB]'
+                            }`}
+                        >
+                          {optLabel.charAt(0).toUpperCase() || '?'}
                         </div>
-                        {description && (
-                          <span className="text-[10px] text-muted-foreground truncate leading-tight">
-                            <HighlightMatch text={description} match={searchTerm} />
-                          </span>
-                        )}
+                        <div className="min-w-0 flex-1 flex flex-col justify-center">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[13px] truncate font-medium">
+                              <HighlightMatch text={optLabel} match={searchTerm} />
+                            </span>
+                            {isSelected && (
+                              <Check
+                                className={`w-4 h-4 shrink-0 ml-2 ${isActive ? 'text-white' : 'text-[#408DFB] group-hover/opt:text-white'
+                                  }`}
+                              />
+                            )}
+                          </div>
+                          {description && (
+                            <span
+                              className={`text-[11px] truncate leading-tight ${isActive ? 'text-white/90' : 'text-[#64697D] group-hover/opt:text-white/90'
+                                }`}
+                            >
+                              <HighlightMatch text={description} match={searchTerm} />
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -561,13 +581,33 @@ export const SearchableSelect = ({
               </div>
             )}
           </div>
+          {handleCreate && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(false);
+                handleCreate();
+              }}
+              className="w-full px-3 py-2.5 border-t border-[#E9EAF5] bg-white hover:bg-[#F2F5FE] flex items-center gap-2 text-[13px] font-medium text-[#1567E8] cursor-pointer transition-colors shrink-0"
+            >
+              <span className="w-4 h-4 rounded-full bg-[#408DFB] text-white flex items-center justify-center shrink-0">
+                <Plus className="w-3 h-3 stroke-[2.5]" />
+              </span>
+              <span>
+                {quickCreateEntity && quickEntityConfig
+                  ? `New ${quickEntityConfig.title}`
+                  : createLabel || `New ${entityName === 'options' ? 'Customer' : entityName}`}
+              </span>
+            </button>
+          )}
         </div>,
         document.body
       )}
 
       {error && (
         <div className="mt-1.5 text-xs text-red-500 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
-          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
           {error}
         </div>
       )}

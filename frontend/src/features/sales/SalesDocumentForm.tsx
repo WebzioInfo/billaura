@@ -118,9 +118,15 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const duplicateId = searchParams.get('duplicateId');
   const salesOrderId = searchParams.get('salesOrderId');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [customerDrawerOpen, setCustomerDrawerOpen] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'DRAFT' | 'SENT'>('SENT');
   const [docType, setDocType] = useState<SalesDocumentType>(initialDocType);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [docClassification, setDocClassification] = useState<'OFFICIAL' | 'INTERNAL'>('OFFICIAL');
+  const [numMode, setNumMode] = useState<'AUTO' | 'MANUAL'>('AUTO');
+  const [numPrefix, setNumPrefix] = useState('B2BF/');
+  const [numNext, setNumNext] = useState('1');
+  const [numPadding, setNumPadding] = useState(5);
   const [attachedFiles, setAttachedFiles] = useState<AttachmentFile[]>([]);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [bulkSearch, setBulkSearch] = useState('');
@@ -134,9 +140,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   const templateDocType =
     docType === 'QUOTATION' ? 'quote' :
-    docType === 'SALES_ORDER' ? 'sales_order' :
-    docType === 'CREDIT_NOTE' ? 'credit_note' :
-    docType === 'DELIVERY_CHALLAN' ? 'delivery_challan' : 'invoice';
+      docType === 'SALES_ORDER' ? 'sales_order' :
+        docType === 'CREDIT_NOTE' ? 'credit_note' :
+          docType === 'DELIVERY_CHALLAN' ? 'delivery_challan' : 'invoice';
 
   const { data: availableTemplates = [] } = useQuery({
     queryKey: ['document-templates', templateDocType],
@@ -327,8 +333,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
           draftData.invoiceType === 'BILL_OF_SUPPLY'
             ? 'NO_TAX'
             : draftData.invoiceType === 'RETAIL_INVOICE'
-            ? 'B2C'
-            : 'B2B'
+              ? 'B2C'
+              : 'B2B'
         );
       }
       if (draftData.invoiceNo) setValue('invoiceNo', draftData.invoiceNo);
@@ -342,12 +348,12 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       const extraMeta =
         typeof draftData.gstBreakup === 'string'
           ? (() => {
-              try {
-                return JSON.parse(draftData.gstBreakup);
-              } catch {
-                return {};
-              }
-            })()
+            try {
+              return JSON.parse(draftData.gstBreakup);
+            } catch {
+              return {};
+            }
+          })()
           : draftData.gstBreakup || {};
       setValue('notes', extraMeta.notes || draftData.notes || 'Thanks for your business.');
       setValue(
@@ -753,9 +759,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
           ) {
             const availableStock = product.stocks
               ? product.stocks.reduce(
-                  (acc: number, s: any) => acc + Number(s.availableQuantity ?? s.quantity ?? 0),
-                  0
-                )
+                (acc: number, s: any) => acc + Number(s.availableQuantity ?? s.quantity ?? 0),
+                0
+              )
               : 0;
 
             if (reqQty > availableStock) {
@@ -830,10 +836,10 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
             rate: finalTaxableRate,
             taxPercent:
               data.invoiceType === 'NO_TAX' ||
-              docType === 'BILL_OF_SUPPLY' ||
-              docType === 'EXEMPT_SUPPLY' ||
-              docType === 'NIL_RATED_INVOICE' ||
-              docType === 'EXPORT_INVOICE'
+                docType === 'BILL_OF_SUPPLY' ||
+                docType === 'EXEMPT_SUPPLY' ||
+                docType === 'NIL_RATED_INVOICE' ||
+                docType === 'EXPORT_INVOICE'
                 ? 0
                 : Number(item.taxPercent),
           };
@@ -985,17 +991,190 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         />
       </div>
       {selectedCustomer && (
-        <div className="flex items-center gap-3 text-xs text-[#6B7280]">
-          {(selectedCustomer.gstNumber || selectedCustomer.gstin) && (
-            <span className="bg-[#EFF6FF] text-[#408DFB] px-2 py-0.5 rounded-[4px] font-mono text-[11px] font-medium border border-[#BFDBFE]">
-              GSTIN: {selectedCustomer.gstNumber || selectedCustomer.gstin}
-            </span>
-          )}
-          {selectedPlaceOfSupply && (
-            <span className="text-[#6B7280]">
-              Place of Supply: <strong className="text-[#2B2F36]">{selectedPlaceOfSupply}</strong>
-            </span>
-          )}
+        <div className="space-y-3 pt-2">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setCustomerDrawerOpen(true)}
+              className="h-8 px-3 rounded-[6px] bg-[#21263C] hover:bg-[#2A3356] text-white text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <span className="truncate max-w-[160px]">{selectedCustomer.name}&apos;s Details</span>
+              <span>›</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-[12px] text-[#222536]">
+            {/* Billing Address & GST Details */}
+            <div className="space-y-3">
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#64697D] mb-1">
+                  Billing Address
+                </div>
+                <div className="text-[#21263C] leading-relaxed whitespace-pre-line">
+                  {[
+                    selectedCustomer.billingAddress || selectedCustomer.address,
+                    [selectedCustomer.city, selectedCustomer.state, selectedCustomer.pinCode || selectedCustomer.pincode]
+                      .filter(Boolean)
+                      .join(', '),
+                    selectedCustomer.country || 'India',
+                  ]
+                    .filter(Boolean)
+                    .join('\n') || '—'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#64697D] mb-0.5">
+                  Billing Recipient GST Details
+                </div>
+                <div className="text-[#64697D]">
+                  GST Treatment:{' '}
+                  <span className="text-[#21263C]">
+                    {selectedCustomer.gstTreatment ||
+                      (selectedCustomer.gstNumber || selectedCustomer.gstin
+                        ? 'Registered Business - Regular'
+                        : 'Unregistered / Consumer')}
+                  </span>
+                </div>
+                {(selectedCustomer.gstNumber || selectedCustomer.gstin) && (
+                  <div className="text-[#64697D]">
+                    GSTIN:{' '}
+                    <span className="text-[#21263C] font-mono">
+                      {selectedCustomer.gstNumber || selectedCustomer.gstin}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Shipping Address & GST Details */}
+            <div className="space-y-3">
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#64697D] mb-1">
+                  Shipping Address
+                </div>
+                <div className="text-[#21263C] leading-relaxed whitespace-pre-line">
+                  {selectedCustomer.shippingAddress ||
+                    [
+                      selectedCustomer.billingAddress || selectedCustomer.address,
+                      [selectedCustomer.city, selectedCustomer.state, selectedCustomer.pinCode || selectedCustomer.pincode]
+                        .filter(Boolean)
+                        .join(', '),
+                      selectedCustomer.country || 'India',
+                    ]
+                      .filter(Boolean)
+                      .join('\n') ||
+                    'Same as billing address'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#64697D] mb-0.5">
+                  Shipping Recipient GST Details
+                </div>
+                <div className="text-[#64697D]">
+                  GSTIN:{' '}
+                  <span className="text-[#21263C] font-mono">
+                    {selectedCustomer.gstNumber || selectedCustomer.gstin || '—'}
+                  </span>
+                </div>
+                <div className="text-[#64697D]">
+                  Business Legal Name:{' '}
+                  <span className="text-[#21263C]">
+                    {selectedCustomer.legalName || selectedCustomer.companyName || selectedCustomer.name || '—'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedCustomer && customerDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/20"
+          onClick={() => setCustomerDrawerOpen(false)}
+        >
+          <div
+            className="w-full max-w-[380px] h-full bg-white border-l border-[#E9EAF5] shadow-2xl flex flex-col overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-[#E9EAF5] flex items-center justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-[8px] bg-[#F1F0F5] text-[#222536] flex items-center justify-center font-semibold text-[15px] shrink-0">
+                  {(selectedCustomer.name || '?').charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] text-[#64697D]">Customer</div>
+                  <div className="text-[15px] font-medium text-[#222536] truncate">
+                    {selectedCustomer.name}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCustomerDrawerOpen(false)}
+                className="p-1.5 rounded-[5px] text-[#D1141C] hover:bg-[#FBE7E8] cursor-pointer"
+                aria-label="Close customer details"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-4 space-y-4 text-[12px]">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-[8px] border border-[#E9EAF5] bg-[#FDFDFD]">
+                  <div className="text-[11px] text-[#64697D]">Outstanding Receivables</div>
+                  <div className="text-[15px] font-semibold text-[#222536] tabular-nums mt-1">
+                    ₹{Number(selectedCustomer.receivableBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </div>
+                </div>
+                <div className="p-3 rounded-[8px] border border-[#E9EAF5] bg-[#FDFDFD]">
+                  <div className="text-[11px] text-[#64697D]">Unused Credits</div>
+                  <div className="text-[15px] font-semibold text-[#222536] tabular-nums mt-1">
+                    ₹{Number(selectedCustomer.unusedCredits || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="border border-[#E9EAF5] rounded-[8px] p-3.5 space-y-2">
+                <div className="text-[13px] font-medium text-[#222536] mb-2">Contact Details</div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64697D]">Customer Type</span>
+                  <span className="text-[#21263C] font-medium">{selectedCustomer.customerType || 'Business'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64697D]">Currency</span>
+                  <span className="text-[#21263C] font-medium">{selectedCustomer.currency || 'INR'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64697D]">GSTIN</span>
+                  <span className="text-[#21263C] font-mono">{selectedCustomer.gstNumber || selectedCustomer.gstin || '—'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64697D]">PAN</span>
+                  <span className="text-[#21263C] font-mono">{selectedCustomer.pan || '—'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64697D]">Place of Supply</span>
+                  <span className="text-[#21263C]">{selectedCustomer.state || selectedPlaceOfSupply || '—'}</span>
+                </div>
+              </div>
+
+              <div className="border border-[#E9EAF5] rounded-[8px] p-3.5 space-y-3">
+                <div className="text-[13px] font-medium text-[#222536]">Address</div>
+                <div>
+                  <div className="text-[11px] text-[#64697D] mb-0.5">Billing Address</div>
+                  <div className="text-[#21263C] whitespace-pre-line">
+                    {selectedCustomer.billingAddress || selectedCustomer.address || '—'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-[#64697D] mb-0.5">Shipping Address</div>
+                  <div className="text-[#21263C] whitespace-pre-line">
+                    {selectedCustomer.shippingAddress || 'No Shipping Address'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -1493,9 +1672,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                       }
                     }
                   }}
-                  className={`w-full h-8 px-2.5 pr-8 bg-white border ${
-                    errors.salesAccountId ? 'border-[#DC2626] ring-1 ring-[#DC2626]' : 'border-[#CBD5E1]'
-                  } rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB] appearance-none cursor-pointer`}
+                  className={`w-full h-8 px-2.5 pr-8 bg-white border ${errors.salesAccountId ? 'border-[#DC2626] ring-1 ring-[#DC2626]' : 'border-[#CBD5E1]'
+                    } rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB] appearance-none cursor-pointer`}
                 >
                   <option value="">Select Revenue Account</option>
                   {revenueAccounts.map((acc: any) => (
@@ -1707,8 +1885,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
           label: isEditMode
             ? 'Save and Issue'
             : docType === 'CREDIT_NOTE'
-            ? 'Save as Open'
-            : 'Save and Send ▾',
+              ? 'Save as Open'
+              : 'Save and Send ▾',
           onClick: () => {
             setSubmitStatus('SENT');
             handleSubmit(onSubmit)();
@@ -1814,89 +1992,153 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       {isSettingsOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-[#E5E7EB] rounded-[4px] w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-            <div className="px-5 py-3 border-b border-[#E5E7EB] bg-[#F8F9FB] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Settings className="w-4 h-4 text-[#408DFB]" />
-                <h3 className="text-sm font-semibold text-[#2B2F36]">Document Preferences</h3>
-              </div>
+            <div className="px-5 py-3.5 border-b border-[#E9EAF5] bg-white flex items-center justify-between">
+              <h3 className="text-[16px] font-medium text-[#222536]">Configure Invoice Number Preferences</h3>
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(false)}
-                className="text-[#6B7280] hover:text-[#2B2F36] p-1 rounded-[4px]"
+                className="text-[#D1141C] hover:bg-[#FBE7E8] p-1 rounded-[4px] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs text-[#2B2F36]">
-              <div>
-                <label className="block font-semibold mb-1">Document Type</label>
-                <select
-                  value={docType}
-                  onChange={(e) => setDocType(e.target.value as SalesDocumentType)}
-                  className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
-                >
-                  <option value="INVOICE">Tax Invoice (GST)</option>
-                  <option value="BILL_OF_SUPPLY">Bill of Supply (Non-GST)</option>
-                  <option value="QUOTATION">Quotation</option>
-                  <option value="SALES_ORDER">Sales Order</option>
-                  <option value="CREDIT_NOTE">Credit Note</option>
-                  <option value="DELIVERY_CHALLAN">Delivery Challan</option>
-                  <option value="PROFORMA">Proforma Invoice</option>
-                </select>
-              </div>
+            <div className="p-5 space-y-4 text-[13px] text-[#21263C]">
+              <p className="text-[12px] text-[#64697D]">
+                Your invoice numbers are set on auto-generate mode to save your time. Are you sure about changing this setting?
+              </p>
 
               <div>
-                <label className="block font-semibold mb-1">Tax Mode</label>
-                <select
-                  {...register('invoiceType')}
-                  className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
-                >
-                  <option value="B2B">B2B (Tax Invoice)</option>
-                  <option value="B2C">B2C (Retail Invoice)</option>
-                  <option value="NO_TAX">No Tax (Bill of Supply)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1">Currency</label>
-                <select
-                  {...register('currency')}
-                  className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
-                >
-                  {CURRENCIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
+                <label className="block text-[12px] font-medium text-[#64697D] mb-1">Document Classification</label>
+                <div className="flex gap-2">
+                  {(['OFFICIAL', 'INTERNAL'] as const).map((cls) => (
+                    <button
+                      key={cls}
+                      type="button"
+                      onClick={() => {
+                        setDocClassification(cls);
+                        const isB2B = !!(selectedCustomer?.gstNumber || selectedCustomer?.gstin || selectedCustomer?.customerType === 'B2B');
+                        setNumPrefix(cls === 'OFFICIAL' ? (isB2B ? 'B2BF/' : 'B2CF/') : (isB2B ? 'INT-B2B/' : 'INT-B2C/'));
+                      }}
+                      className={`flex-1 h-8 rounded-[5px] text-[12px] font-medium border cursor-pointer ${docClassification === cls
+                          ? 'bg-[#ECF5FE] border-[#408DFB] text-[#1567E8]'
+                          : 'bg-white border-[#DDDDDD] text-[#64697D]'
+                        }`}
+                    >
+                      {cls === 'OFFICIAL' ? 'Official (GST / Tax)' : 'Internal (Non-Statutory)'}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
 
-              <div>
-                <label className="block font-semibold mb-1">Place of Supply</label>
-                <select
-                  {...register('placeOfSupply')}
-                  className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="numMode"
+                  checked={numMode === 'AUTO'}
+                  onChange={() => setNumMode('AUTO')}
+                  className="mt-1 accent-[#408DFB]"
+                />
+                <div className="flex-1 space-y-3">
+                  <span className="font-medium text-[#222536]">Continue auto-generating invoice numbers</span>
+                  {numMode === 'AUTO' && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[12px] text-[#64697D] mb-1">Prefix</label>
+                        <input
+                          type="text"
+                          value={numPrefix}
+                          onChange={(e) => setNumPrefix(e.target.value)}
+                          className="w-full h-[34px] px-2.5 bg-white border border-[#DDDDDD] rounded-[6px] text-[13px] text-[#21263C] focus:border-[#408DFB]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[12px] text-[#64697D] mb-1">Next Number</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={numNext}
+                          onChange={(e) => setNumNext(e.target.value)}
+                          className="w-full h-[34px] px-2.5 bg-white border border-[#DDDDDD] rounded-[6px] text-[13px] text-[#21263C] focus:border-[#408DFB]"
+                        />
+                      </div>
+                      <div className="col-span-2 text-[12px] text-[#64697D]">
+                        Preview:{' '}
+                        <span className="font-mono font-medium text-[#222536]">
+                          {numPrefix}{String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </label>
+
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  type="radio"
+                  name="numMode"
+                  checked={numMode === 'MANUAL'}
+                  onChange={() => setNumMode('MANUAL')}
+                  className="accent-[#408DFB]"
+                />
+                <span className="font-medium text-[#222536]">Enter invoice numbers manually</span>
+              </label>
+
+              <div className="pt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (numMode === 'AUTO') {
+                      const formatted = `${numPrefix}${String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}`;
+                      setValue('invoiceNo', formatted);
+                    }
+                    setIsSettingsOpen(false);
+                  }}
+                  className="h-[33px] px-4 bg-[#408DFB] hover:bg-[#3078E0] text-white rounded-[5px] text-[13px] font-medium cursor-pointer"
                 >
-                  <option value="">Select State...</option>
-                  {INDIAN_STATES.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(false)}
+                  className="h-[33px] px-4 bg-[#F5F5F5] hover:bg-[#EAEAEA] border border-[#DDDDDD] text-[#21263C] rounded-[5px] text-[13px] font-medium cursor-pointer"
+                >
+                  Cancel
+                </button>
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-[#E5E7EB] bg-[#F8F9FB] flex justify-end">
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(false)}
-                className="px-4 py-1.5 bg-[#408DFB] hover:bg-[#3078E0] text-white rounded-[4px] text-xs font-medium cursor-pointer"
+            <div>
+              <label className="block font-semibold mb-1">Currency</label>
+              <select
+                {...register('currency')}
+                className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
               >
-                Apply & Close
-              </button>
+                {CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
             </div>
+
+            <div>
+              <label className="block font-semibold mb-1">Place of Supply</label>
+              <select
+                {...register('placeOfSupply')}
+                className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
+              >
+                <option value="">Select State...</option>
+                {INDIAN_STATES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="px-5 py-3 border-t border-[#E5E7EB] bg-[#F8F9FB] flex justify-end">
           </div>
         </div>
       )}
@@ -1969,7 +2211,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                         <input
                           type="checkbox"
                           checked={isChecked}
-                          onChange={() => {}}
+                          onChange={() => { }}
                           className="w-4 h-4 text-[#408DFB] rounded border-[#CBD5E1] cursor-pointer"
                         />
                         <div>
