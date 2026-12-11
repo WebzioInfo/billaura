@@ -67,24 +67,27 @@ export const ExecutiveDashboard: React.FC = () => {
   const [showPayableBuckets, setShowPayableBuckets] = useState<boolean>(false);
 
   // Queries
+  const companyId = user?.companyId;
   const { data, isLoading } = useQuery<any>({
-    queryKey: ['dashboard-summary'],
+    queryKey: ['dashboard-summary', companyId],
     queryFn: async () => {
       const res = await apiClient.get<any>('/dashboard/summary', {
         params: { period: 'this_year' },
       }).catch(() => null);
       return res?.data || res || null;
     },
+    enabled: !!companyId,
     staleTime: 60_000,
   });
 
   const { data: bankAccounts = [] } = useQuery<any[]>({
-    queryKey: ['bank-accounts'],
+    queryKey: ['bank-accounts', companyId],
     queryFn: async () => {
       const res = await apiClient.get<any>('/finance/bank/accounts').catch(() => ({ data: [] }));
       const items = res?.data || res || [];
       return Array.isArray(items) ? items : [];
     },
+    enabled: !!companyId,
     staleTime: 60_000,
   });
 
@@ -335,27 +338,30 @@ export const ExecutiveDashboard: React.FC = () => {
             {/* 1. Total Receivables Card */}
             <div className="bg-white border border-[#E5E7EB] rounded p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+                <span className="text-[15px] font-semibold text-[#111827]">
                   Total Receivables
                 </span>
                 <button
                   type="button"
                   onClick={() => navigate('/invoices/new')}
-                  className="text-xs text-[#408DFB] hover:underline font-semibold flex items-center gap-0.5 cursor-pointer"
+                  className="text-[13px] text-[#2B2F36] hover:text-[#408DFB] font-medium flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" /> New
+                  <span className="w-4 h-4 rounded-full bg-[#408DFB] text-white flex items-center justify-center">
+                    <Plus className="w-3 h-3 stroke-[2.5]" />
+                  </span>
+                  New
                 </button>
               </div>
 
               <div>
-                <span className="text-[11px] text-gray-500 block">Total Unpaid Invoices</span>
-                <span className="text-2xl font-bold text-gray-900 font-mono">
+                <span className="text-[12px] text-[#6B7280] block mb-0.5">Total Unpaid Invoices</span>
+                <span className="text-[22px] font-semibold text-[#111827] tabular-nums">
                   {formatINR(receivables.total)}
                 </span>
               </div>
 
               {/* Split Bar: Current (blue) / Overdue (orange) */}
-              <div className="w-full h-2 rounded-full overflow-hidden flex bg-gray-100">
+              <div className="w-full h-2.5 rounded-[2px] overflow-hidden flex bg-[#F3F4F6]">
                 <div
                   style={{ width: `${receivables.currentPct}%` }}
                   className="bg-[#408DFB] h-full"

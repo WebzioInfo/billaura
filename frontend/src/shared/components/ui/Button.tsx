@@ -26,31 +26,31 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const isBusy = isLoading || loading;
-    const baseStyles = 'inline-flex items-center justify-center font-medium rounded-[8px] select-none transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap';
+    const baseStyles = 'inline-flex items-center justify-center font-medium rounded-[4px] select-none transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#408DFB]/40 focus-visible:ring-offset-1 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap';
     
     const variants = {
-      // Solid #111827, white text, hover #1F2937
-      primary: 'bg-[#111827] text-white hover:bg-[#1F2937] active:bg-[#030712] dark:bg-[#F3F4F6] dark:text-[#111827] dark:hover:bg-[#E5E7EB]',
-      // White background, 1px border #D1D5DB, ink text, hover #F3F4F6
-      secondary: 'bg-white dark:bg-[#1E1C26] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#EDEDED] hover:bg-[#F3F4F6] dark:hover:bg-[#26262A] active:bg-[#E5E7EB]',
+      // Zoho Books Primary Blue (#408DFB)
+      primary: 'bg-[#408DFB] text-white hover:bg-[#3078E0] active:bg-[#2563EB] dark:bg-[#408DFB] dark:text-white dark:hover:bg-[#3078E0]',
+      // White background, 1px border #D1D5DB, ink text, hover #F8F9FB
+      secondary: 'bg-white dark:bg-[#1E1C26] border border-[#D1D5DB] dark:border-[#374151] text-[#2B2F36] dark:text-[#EDEDED] hover:bg-[#F8F9FB] dark:hover:bg-[#26262A] active:bg-[#F3F4F6]',
       // Alias outline to secondary
-      outline: 'bg-white dark:bg-[#1E1C26] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#EDEDED] hover:bg-[#F3F4F6] dark:hover:bg-[#26262A] active:bg-[#E5E7EB]',
+      outline: 'bg-white dark:bg-[#1E1C26] border border-[#D1D5DB] dark:border-[#374151] text-[#2B2F36] dark:text-[#EDEDED] hover:bg-[#F8F9FB] dark:hover:bg-[#26262A] active:bg-[#F3F4F6]',
       // Transparent, ink/grey text, hover #F3F4F6
-      ghost: 'bg-transparent text-[#4B5563] dark:text-[#A1A1AA] hover:bg-[#F3F4F6] hover:text-[#111827] dark:hover:bg-[#26262A] dark:hover:text-[#EDEDED] active:bg-[#E5E7EB]',
-      // Solid #DC2626, white text
-      danger: 'bg-[#DC2626] text-white hover:bg-[#B91C1C] active:bg-[#991B1B]',
+      ghost: 'bg-transparent text-[#4B5563] dark:text-[#A1A1AA] hover:bg-[#F3F4F6] hover:text-[#2B2F36] dark:hover:bg-[#26262A] dark:hover:text-[#EDEDED] active:bg-[#E5E7EB]',
+      // Solid #E54B4B, white text
+      danger: 'bg-[#E54B4B] text-white hover:bg-[#DC2626] active:bg-[#B91C1C]',
       // Red text with hover #FEF2F2
-      'danger-ghost': 'bg-transparent text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-rose-950/30 active:bg-rose-100',
-      // Ink text with underline on hover
-      link: 'bg-transparent text-[#111827] dark:text-[#F3F4F6] hover:underline p-0 h-auto font-medium',
-      // Accent fallback for branding
-      accent: 'bg-[#34303F] text-white hover:bg-[#262330] active:bg-[#1C1A24]',
+      'danger-ghost': 'bg-transparent text-[#E54B4B] dark:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-rose-950/30 active:bg-rose-100',
+      // Zoho Link Blue
+      link: 'bg-transparent text-[#408DFB] dark:text-[#60A5FA] hover:underline p-0 h-auto font-medium',
+      // Accent fallback
+      accent: 'bg-[#1E2540] text-white hover:bg-[#2A3356] active:bg-[#161B30]',
     };
 
     const sizes = {
-      sm: 'h-8 px-2.5 text-[13px] gap-2',
-      md: 'h-9 px-3 text-[14px] gap-2',
-      lg: 'h-10 px-4 text-[14px] gap-2',
+      sm: 'h-[30px] px-2.5 text-[12px] gap-1.5',
+      md: 'h-[34px] px-3.5 text-[13px] gap-2',
+      lg: 'h-[38px] px-4 text-[13px] gap-2',
     };
 
     return (

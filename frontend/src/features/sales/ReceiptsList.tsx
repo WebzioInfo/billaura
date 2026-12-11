@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import {
   Plus,
   Search,
@@ -48,15 +49,16 @@ export const ReceiptsList: React.FC = () => {
   const [receiptToDelete, setReceiptToDelete] = useState<any | null>(null);
 
   // Fetch unified receipts
+  const debouncedSearch = useDebounce(search, 400);
   const { data: receiptsResponse, isLoading, refetch } = useQuery({
-    queryKey: ['receipts-unified', activeView, page, limit, search],
+    queryKey: ['receipts-unified', activeView, page, limit, debouncedSearch],
     queryFn: async () => {
       const params: Record<string, any> = {
         page,
         limit,
         type: 'SALES',
       };
-      if (search.trim()) params.search = search.trim();
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (activeView !== 'ALL') params.status = activeView;
 
       const res = await apiClient.get<any>('/receipts/unified', { params });

@@ -219,3 +219,13 @@
 - **Database:** Created 6 partial indexes concurrently (`accounts_active_company_category_idx`, `invoices_active_company_date_idx`, `journal_entries_active_company_date_idx`, `expenses_active_company_date_idx`, `business_partners_active_company_type_name_idx`, `bank_transactions_active_company_date_idx`).
 - **Frontend:** Added `useDebounce(search, 400)` to `frontend/src/features/sales/InvoicesList.tsx`.
 - **Verification:** `npx tsc --noEmit` passed in `backend`.
+
+
+---
+
+## 2026-12-11 — Production API Domain & PDF Serverless Packaging Fix
+- **Frontend API Domain:** Updated `frontend/.env.production` to `https://billauraapi.webziotech.in` / `https://billauraapi.webziotech.in/api` and normalized trailing slashes in `frontend/src/config/env.ts`.
+- **Backend PDF Packaging:** Added `require.resolve('@react-pdf/renderer/package.json')` in `backend/src/documents/pdf-engine/react-pdf-engine.service.ts` so `@vercel/nft` bundles `@react-pdf/renderer@4.9.0` into the Vercel serverless function.
+- **Verification:** `npm run build:backend` and `npm run build:frontend` both passed (exit code 0).
+
+- **Production Deployment:** Deployed `billaura-backend` to Vercel production (`dpl_HhsKpUJWAHunsQUxmnES5LdnEgCs`, aliased to `https://billauraapi.webziotech.in`, `readyState: READY`). Created `BILL_AURA_PDF_ENGINE_RELIABILITY_REPORT.md`.

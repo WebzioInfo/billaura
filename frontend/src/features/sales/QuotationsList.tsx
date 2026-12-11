@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import {
   Plus,
   Search,
@@ -96,14 +97,15 @@ export const QuotationsList: React.FC = () => {
   const [tempSelectedColumns, setTempSelectedColumns] = useState<string[]>(selectedColumnKeys);
 
   // Fetch Quotes from Backend
+  const debouncedSearch = useDebounce(search, 400);
   const { data: quotesResponse, isLoading, refetch } = useQuery({
-    queryKey: ['quotations', activeView, page, limit, search],
+    queryKey: ['quotations', activeView, page, limit, debouncedSearch],
     queryFn: async () => {
       const params: Record<string, any> = {
         page,
         limit,
       };
-      if (search.trim()) params.search = search.trim();
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (activeView !== 'ALL') params.status = activeView;
 
       const res = await apiClient.get('/sales/quotations', { params });

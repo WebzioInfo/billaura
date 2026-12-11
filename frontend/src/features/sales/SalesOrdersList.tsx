@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import {
   Plus,
   Search,
@@ -48,14 +49,15 @@ export const SalesOrdersList: React.FC = () => {
   const [orderToDelete, setOrderToDelete] = useState<any | null>(null);
 
   // Fetch Sales Orders
+  const debouncedSearch = useDebounce(search, 400);
   const { data: soResponse, isLoading, refetch } = useQuery({
-    queryKey: ['sales-orders', activeView, page, limit, search],
+    queryKey: ['sales-orders', activeView, page, limit, debouncedSearch],
     queryFn: async () => {
       const params: Record<string, any> = {
         page,
         limit,
       };
-      if (search.trim()) params.search = search.trim();
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (activeView !== 'ALL') params.status = activeView;
 
       const res = await apiClient.get('/sales-orders', { params });

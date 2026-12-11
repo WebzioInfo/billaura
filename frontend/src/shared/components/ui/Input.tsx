@@ -28,12 +28,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             className={cn(
-              'w-full h-9 bg-surface border rounded-md text-xs text-foreground placeholder:text-slate-400',
-              'transition-all duration-150 shadow-2xs',
-              'focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent',
+              'w-full h-[34px] bg-surface border rounded-[4px] text-[13px] text-[#2B2F36] dark:text-foreground placeholder:text-[#9CA3AF]',
+              'transition-colors duration-150',
+              'focus:outline-none focus:ring-2 focus:ring-[#408DFB]/15 focus:border-[#408DFB]',
               leftIcon ? 'pl-9' : 'px-3',
               rightIcon ? 'pr-9' : 'px-3',
-              error ? 'border-rose-500 focus:ring-rose-500/20 focus:border-rose-500' : 'border-border',
+              error ? 'border-[#E54B4B] focus:ring-[#E54B4B]/20 focus:border-[#E54B4B]' : 'border-[#D1D5DB] dark:border-border hover:border-[#9CA3AF]',
               className
             )}
             {...props}

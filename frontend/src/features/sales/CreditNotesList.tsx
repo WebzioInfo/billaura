@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 import {
   Plus,
   Search,
@@ -47,15 +48,16 @@ export const CreditNotesList: React.FC = () => {
   const [noteToDelete, setNoteToDelete] = useState<any | null>(null);
 
   // Fetch Credit Notes
+  const debouncedSearch = useDebounce(search, 400);
   const { data: cnResponse, isLoading, refetch } = useQuery({
-    queryKey: ['credit-notes', activeView, page, limit, search],
+    queryKey: ['credit-notes', activeView, page, limit, debouncedSearch],
     queryFn: async () => {
       const params: Record<string, any> = {
         page,
         limit,
         documentType: 'CREDIT_NOTE',
       };
-      if (search.trim()) params.search = search.trim();
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (activeView !== 'ALL') params.status = activeView;
 
       const res = await apiClient.get('/sales/invoices', { params });
