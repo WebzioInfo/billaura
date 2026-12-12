@@ -66,6 +66,7 @@ export const BillForm: React.FC = () => {
   const isEditMode = !!editId;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [autoRoundOff, setAutoRoundOff] = useState(true);
   const [submitStatus, setSubmitStatus] = useState<'DRAFT' | 'OPEN'>('OPEN');
   const [attachedFiles, setAttachedFiles] = useState<AttachmentFile[]>([]);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -498,8 +499,8 @@ export const BillForm: React.FC = () => {
     }
 
     exactGrandTotal = Math.max(0, exactGrandTotal);
-    const roundedGrandTotal = Math.round(exactGrandTotal);
-    const roundOff = Number((roundedGrandTotal - exactGrandTotal).toFixed(2));
+    const roundedGrandTotal = autoRoundOff ? Math.round(exactGrandTotal) : Number(exactGrandTotal.toFixed(2));
+    const roundOff = autoRoundOff ? Number((roundedGrandTotal - exactGrandTotal).toFixed(2)) : 0;
 
     return {
       subtotal,
@@ -511,7 +512,7 @@ export const BillForm: React.FC = () => {
       grandTotal: roundedGrandTotal,
       totalQty,
     };
-  }, [items, adjustmentValue, discountVal, discountTypeVal, tdsTcsTypeVal, tdsTcsRateVal]);
+  }, [items, adjustmentValue, autoRoundOff, discountVal, discountTypeVal, tdsTcsTypeVal, tdsTcsRateVal]);
 
   // Synchronize items with ZohoItemTable
   const zohoItems: ZohoItemRow[] = useMemo(() => {
@@ -974,6 +975,8 @@ export const BillForm: React.FC = () => {
       adjustment={adjustmentValue}
       onAdjustmentChange={(v) => setValue('adjustment', v)}
       roundOff={totals.roundOff}
+      autoRoundOff={autoRoundOff}
+      onAutoRoundOffChange={setAutoRoundOff}
       total={totals.grandTotal}
     />
   );

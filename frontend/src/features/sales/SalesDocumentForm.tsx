@@ -127,6 +127,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const [numPrefix, setNumPrefix] = useState('B2BF/');
   const [numNext, setNumNext] = useState('1');
   const [numPadding, setNumPadding] = useState(5);
+  const [autoRoundOff, setAutoRoundOff] = useState(true);
   const [attachedFiles, setAttachedFiles] = useState<AttachmentFile[]>([]);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [bulkSearch, setBulkSearch] = useState('');
@@ -578,8 +579,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       exactGrandTotal += Number(tdsTcsAmount || 0);
     }
 
-    const roundedGrandTotal = Math.round(exactGrandTotal);
-    const roundOff = roundedGrandTotal - exactGrandTotal;
+    const roundedGrandTotal = autoRoundOff ? Math.round(exactGrandTotal) : Number(exactGrandTotal.toFixed(2));
+    const roundOff = autoRoundOff ? Number((roundedGrandTotal - exactGrandTotal).toFixed(2)) : 0;
 
     return {
       rawSubTotal,
@@ -601,6 +602,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     companyProfile,
     docType,
     adjustmentValue,
+    autoRoundOff,
     tdsTcsType,
     tdsTcsAmount,
   ]);
@@ -1810,6 +1812,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       adjustment={adjustmentValue}
       onAdjustmentChange={(val) => setValue('adjustment', val)}
       roundOff={totals.roundOff}
+      autoRoundOff={autoRoundOff}
+      onAutoRoundOffChange={setAutoRoundOff}
       total={totals.grandTotal}
       currencySymbol={currencySymbol}
     />
