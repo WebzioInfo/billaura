@@ -522,6 +522,7 @@ model CustomerDepartment {
 }
 
 model BusinessPartner {
+  confidentialityLevel  ConfidentialityLevel   @default(NONE)
   openingBalanceType    String                 @default("NONE")
   openingBalanceAmount  Decimal                @default(0) @db.Decimal(15, 2)
   openingBalanceDate    DateTime?
@@ -669,6 +670,7 @@ enum TaxPreference {
 model Product {
   id                  String               @id @default(cuid())
   companyId           String
+  confidentialityLevel ConfidentialityLevel @default(NONE)
   categoryId          String?
   brandId             String?
   unit                String               @default("PCS")
@@ -874,6 +876,8 @@ model InvoiceNumberingSeries {
 model Invoice {
   id                 String                  @id @default(cuid())
   companyId          String
+  confidentialityLevel ConfidentialityLevel  @default(NONE)
+  taxClassification  TaxClassification       @default(GST_TAXABLE)
   businessPartnerId  String
   invoiceNo          String
   invoiceType        InvoiceType             @default(TAX_INVOICE)
@@ -1105,6 +1109,8 @@ model DeliveryNoteItem {
 model Purchase {
   id                String              @id @default(cuid())
   companyId         String
+  confidentialityLevel ConfidentialityLevel @default(NONE)
+  taxClassification TaxClassification   @default(GST_TAXABLE)
   businessPartnerId String
   purchaseNo        String
   invoiceType       InvoiceType         @default(PURCHASE_INVOICE)
@@ -1383,6 +1389,8 @@ model ExpenseCategory {
 model Expense {
   id                  String              @id @default(cuid())
   companyId           String
+  confidentialityLevel ConfidentialityLevel @default(NONE)
+  taxClassification   TaxClassification   @default(GST_TAXABLE)
   branchId            String?
   categoryId          String?
   subCategory         String?
@@ -1708,6 +1716,7 @@ model CostCenter {
 model JournalEntry {
   id          String        @id @default(cuid())
   companyId   String
+  confidentialityLevel ConfidentialityLevel @default(NONE)
   date        DateTime
   reference   String?
   description String?
@@ -3695,4 +3704,110 @@ model EmployeeSalaryComponent {
 
   @@index([revisionId])
   @@map("employee_salary_components")
+}
+
+
+// ============================================================================
+// CONFIDENTIAL BUSINESS DATA & ADVANCED ACCESS CONTROL (PHASE A)
+// ============================================================================
+
+enum ConfidentialityLevel {
+  NONE
+  RESTRICTED
+  CONFIDENTIAL
+}
+
+enum TaxClassification {
+  GST_TAXABLE
+  GST_EXEMPT
+  NIL_RATED
+  ZERO_RATED
+  NON_GST
+  OTHER
+}
+
+model SecurityPolicy {
+  id                  String   @id @default(cuid())
+  companyId           String   @unique
+  requiredActions     Json     @default("[]")
+  maxFailedAttempts   Int      @default(5)
+  lockoutMinutes      Int      @default(15)
+  stepUpTtlSeconds    Int      @default(300)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([companyId])
+  @@map("security_policies")
+}
+
+model UserVerificationSecret {
+  id           String    @id @default(cuid())
+  companyId    String
+  userId       String
+  secretHash   String
+  algorithm    String    @default("bcrypt")
+  failedCount  Int       @default(0)
+  lockedUntil  DateTime?
+  rotatedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([companyId, userId])
+  @@index([companyId])
+  @@map("user_verification_secrets")
+}
+
+model VerificationAttempt {
+  id          String   @id @default(cuid())
+  companyId   String
+  userId      String?
+  actionScope String
+  success     Boolean
+  ipAddress   String?
+  userAgent   String?
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([companyId, userId, createdAt])
+  @@map("verification_attempts")
+}
+
+model SecurityAuditLog {
+  id                 String   @id @default(cuid())
+  companyId          String
+  seq                Int
+  userId             String?
+  action             String
+  entityType         String
+  entityId           String?
+  previousValues     Json?
+  newValues          Json?
+  verificationStatus String   @default("NONE")
+  reason             String?
+  ipAddress          String?
+  userAgent          String?
+  prevHash           String?
+  rowHash            String
+  createdAt          DateTime @default(now())
+
+  @@unique([companyId, seq])
+  @@index([companyId, createdAt])
+  @@index([companyId, entityType, entityId])
+  @@map("security_audit_logs")
+}
+
+model ConfidentialAccessGrant {
+  id          String               @id @default(cuid())
+  companyId   String
+  roleId      String?
+  userId      String?
+  maxLevel    ConfidentialityLevel @default(NONE)
+  fieldGroups Json                 @default("[]")
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([companyId, roleId])
+  @@index([companyId, userId])
+  @@map("confidential_access_grants")
 }
