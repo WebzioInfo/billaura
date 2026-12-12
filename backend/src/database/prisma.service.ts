@@ -1,22 +1,50 @@
-import { Injectable, OnModuleDestroy } from "@nestjs/common";
+import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
 import { CompanyContext } from "../common/context/company-context";
 import { auditExtension } from "./audit.extension";
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
+  private readonly logger = new Logger(PrismaService.name);
+  private readonly pool: Pool;
   private extendedClient: any;
 
   constructor(config: ConfigService) {
     const databaseUrl = config.getOrThrow<string>("DATABASE_URL");
+    const maxPool = Number(config.get<string>("DB_POOL_MAX") || 3);
+    const pool = new Pool({
+      connectionString: databaseUrl,
+      max: Number.isFinite(maxPool) && maxPool > 0 ? maxPool : 3,
+      min: 0,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+    });
+    const adapter = new PrismaPg(pool);
     super({
-      datasources: { db: { url: databaseUrl } },
+      adapter,
       log:
         config.get<string>("NODE_ENV") === "development"
           ? ["query", "error", "warn"]
           : ["error", "warn"],
     });
+    this.pool = pool;
+
+    try {
+      const parsed = new URL(databaseUrl);
+      const port = parsed.port || "5432";
+      this.logger.log(`Database target configured: host=${parsed.hostname} port=${port}`);
+      if (parsed.hostname.includes("db.prisma.io")) {
+        this.logger.warn("DATABASE_URL points to legacy db.prisma.io host.");
+      }
+      if (port === "6543" && !parsed.searchParams.has("pgbouncer")) {
+        this.logger.warn("Transaction pooler (:6543) URL is missing ?pgbouncer=true.");
+      }
+    } catch {
+      this.logger.warn("Could not parse DATABASE_URL host/port for startup log.");
+    }
 
     const globalModels = [
       'User',
@@ -124,5 +152,6 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
 
   async onModuleDestroy() {
     await this.$disconnect();
+    await this.pool.end();
   }
 }
