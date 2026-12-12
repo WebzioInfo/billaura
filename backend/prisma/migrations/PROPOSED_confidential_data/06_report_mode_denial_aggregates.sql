@@ -15,3 +15,9 @@ CREATE TABLE IF NOT EXISTS "security_report_denials" (
 
 CREATE UNIQUE INDEX IF NOT EXISTS "security_report_denials_company_route_role_key"
   ON "security_report_denials"("companyId", "route", "roleName");
+
+-- VERIFICATION SQL:
+-- SELECT COUNT(*) FROM "security_report_denials";
+--
+-- ROLLBACK SQL:
+-- DROP TABLE IF EXISTS "security_report_denials";

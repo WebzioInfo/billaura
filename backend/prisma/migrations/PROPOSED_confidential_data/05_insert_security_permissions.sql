@@ -1,10 +1,10 @@
 -- ============================================================================
--- NOT APPLIED — PROPOSED PERMISSION SEEDING (STEP 2A / F4)
+-- NOT APPLIED — PROPOSED PERMISSION SEEDING (STEP 2A / OPEN ITEM 1)
 -- Verified against schema.prisma model RolePermission:
 --   columns: id, roleId, resource, action, createdAt, updatedAt, deletedAt
 --   unique:  @@unique([roleId, resource, action])
 -- Note: gen_random_uuid() is built-in in PostgreSQL 13+ (no pgcrypto needed).
--- Idempotent: INSERT ... SELECT ... WHERE NOT EXISTS (running twice inserts 0 rows).
+-- Idempotent: ON CONFLICT ("roleId", "resource", "action") DO NOTHING.
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS "_security_permission_seed_log" (
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS "_security_permission_seed_log" (
   "seededAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Verification BEFORE (active + soft-deleted check):
+-- Verification BEFORE (active + skipped soft-deleted rows):
 -- SELECT resource, action, COUNT(*) FROM "role_permissions" WHERE "deletedAt" IS NULL GROUP BY 1, 2 ORDER BY 1, 2;
 -- SELECT id, "roleId", resource, action, "deletedAt" FROM "role_permissions" WHERE "deletedAt" IS NOT NULL AND (resource, action) IN (('security','admin'),('reports','compliance'),('documents','cancel'));
 
@@ -32,6 +32,7 @@ WITH inserted AS (
       SELECT 1 FROM "role_permissions" rp
       WHERE rp."roleId" = r."id" AND rp."resource" = p.resource AND rp."action" = p.action AND rp."deletedAt" IS NULL
     )
+  ON CONFLICT ("roleId", "resource", "action") DO NOTHING
   RETURNING "id"
 )
 INSERT INTO "_security_permission_seed_log" ("permissionId") SELECT "id" FROM inserted ON CONFLICT DO NOTHING;
@@ -48,6 +49,7 @@ WITH inserted AS (
       SELECT 1 FROM "role_permissions" rp
       WHERE rp."roleId" = r."id" AND rp."resource" = p.resource AND rp."action" = p.action AND rp."deletedAt" IS NULL
     )
+  ON CONFLICT ("roleId", "resource", "action") DO NOTHING
   RETURNING "id"
 )
 INSERT INTO "_security_permission_seed_log" ("permissionId") SELECT "id" FROM inserted ON CONFLICT DO NOTHING;
@@ -62,6 +64,7 @@ WITH inserted AS (
       SELECT 1 FROM "role_permissions" rp
       WHERE rp."roleId" = rp_read."roleId" AND rp."resource" = 'reports' AND rp."action" = 'compliance' AND rp."deletedAt" IS NULL
     )
+  ON CONFLICT ("roleId", "resource", "action") DO NOTHING
   RETURNING "id"
 )
 INSERT INTO "_security_permission_seed_log" ("permissionId") SELECT "id" FROM inserted ON CONFLICT DO NOTHING;

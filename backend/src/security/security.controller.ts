@@ -81,4 +81,9 @@ export class SecurityController {
   async getUnclassified(@Req() req: any) {
     return this.securityService.getUnclassifiedDocuments(req.user?.companyId);
   }
+
+  @Get('report-denials')
+  async getReportDenials(@Req() req: any) {
+    return this.securityService.getReportDenials(req.user?.companyId);
+  }
 }

@@ -394,6 +394,7 @@ export const ROUTE_POLICY: Record<string, RoutePolicyEntry> = {
   "GET /security/audit-logs": { tier: "sensitive", permission: "security:admin", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
   "GET /security/audit-logs/verify": { tier: "sensitive", permission: "security:admin", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
   "GET /security/unclassified": { tier: "sensitive", permission: "security:admin", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
+  "GET /security/report-denials": { tier: "sensitive", permission: "security:admin", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
   "POST /document-templates": { tier: "module", permission: "settings:write", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "GET /document-templates": { tier: "module", permission: "settings:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "GET /document-templates/default/:type": { tier: "module", permission: "settings:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },

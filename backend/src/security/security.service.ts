@@ -314,4 +314,12 @@ export class SecurityService {
     ]);
     return { invoices, purchases, expenses };
   }
+
+  async getReportDenials(companyId: string) {
+    return (this.prisma as any).securityReportDenial.findMany({
+      where: { companyId },
+      orderBy: { lastSeen: 'desc' },
+      take: 200,
+    });
+  }
 }
