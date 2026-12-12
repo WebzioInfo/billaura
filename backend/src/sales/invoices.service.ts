@@ -1362,7 +1362,11 @@ export class InvoicesService {
       const tdsTcsMultiplier = dto.tdsTcsType === 'TDS' ? -1 : dto.tdsTcsType === 'TCS' ? 1 : 0;
       const exactGrandTotal = Math.max(0, Number((subTotal + taxTotal + adjustment + (tdsTcsAmount * tdsTcsMultiplier)).toFixed(2)));
       let grandTotal = exactGrandTotal;
-      if (dto.grandTotal !== undefined && !isNaN(Number(dto.grandTotal))) {
+      if (dto.autoRoundOff === false) {
+        grandTotal = exactGrandTotal;
+      } else if (dto.autoRoundOff === true) {
+        grandTotal = Math.round(exactGrandTotal);
+      } else if (dto.grandTotal !== undefined && !isNaN(Number(dto.grandTotal))) {
         const diff = Math.abs(Number(dto.grandTotal) - exactGrandTotal);
         if (diff <= 1.0) {
           grandTotal = Number(Number(dto.grandTotal).toFixed(2));

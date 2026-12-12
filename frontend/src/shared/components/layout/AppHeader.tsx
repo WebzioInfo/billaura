@@ -448,7 +448,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
           {appsGridOpen && (
             <div className="absolute right-0 mt-1.5 w-64 bg-white text-[#2B2F36] rounded-[4px] shadow-xl border border-[#E5E7EB] p-3 z-50 text-xs">
               <div className="text-[11px] font-semibold text-[#6B7280] uppercase tracking-wider pb-1.5 border-b border-[#E5E7EB]">
-                BillAura Modules
+                BillzioModules
               </div>
               <div className="grid grid-cols-3 gap-2 pt-2 text-center">
                 <button

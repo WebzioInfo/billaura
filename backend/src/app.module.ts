@@ -2,6 +2,7 @@ import { Module, NestModule, MiddlewareConsumer } from "@nestjs/common";
 import { CacheModule } from '@nestjs/cache-manager';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from "./auth/auth.module";
+import { SecurityModule } from "./security/security.module";
 import { CommonModule } from "./common/common.module";
 import { AppConfigModule } from "./config/app-config.module";
 import { DatabaseModule } from "./database/database.module";
@@ -54,6 +55,7 @@ import { InvoiceConfigModule } from './settings/invoice-config/invoice-config.mo
     DatabaseModule,
     SharedModule,
     AuthModule,
+    SecurityModule,
     HealthModule,
     BranchesModule,
     RolesModule,

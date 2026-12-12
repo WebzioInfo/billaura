@@ -138,6 +138,10 @@ export class CreateInvoiceDto {
   @IsOptional()
   roundOff?: number;
 
+  @IsOptional()
+  @IsBoolean()
+  autoRoundOff?: boolean;
+
   @IsString()
   @IsOptional()
   referralSourceType?: string;

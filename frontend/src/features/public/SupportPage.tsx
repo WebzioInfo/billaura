@@ -22,14 +22,14 @@ export const SupportPage = () => {
       desc: 'Encountered an exception or balance mismatch? Submit a ticket straight to Webzio engineering.',
       action: 'Open Ticket',
       external: true,
-      path: 'mailto:support@webzio.info?subject=BillAura Bug Report'
+      path: 'mailto:support@webzio.info?subject=BillzioBug Report'
     },
     {
       title: 'Feature Request',
       desc: 'Need a custom report or integration for your division? Share your specifications with us.',
       action: 'Request Feature',
       external: true,
-      path: 'mailto:support@webzio.info?subject=BillAura Feature Request'
+      path: 'mailto:support@webzio.info?subject=BillzioFeature Request'
     },
     {
       title: 'Release Notes & History',
@@ -41,7 +41,7 @@ export const SupportPage = () => {
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#070b13] text-[#111111] dark:text-slate-100 py-24 px-6 sm:px-8 relative overflow-hidden transition-colors duration-300">
-      
+
       {/* Subtle Background Pattern */}
       <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1.5px,transparent_1.5px)] dark:bg-[radial-gradient(#1f2937_1px,transparent_1px)] [background-size:24px_24px] opacity-40 dark:opacity-20 -z-10" />
 
@@ -62,7 +62,7 @@ export const SupportPage = () => {
         {/* Support channels list */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {channels.map((ch, idx) => (
-            <div 
+            <div
               key={idx}
               className="p-6 rounded-2xl border border-slate-150 dark:border-slate-900 bg-[#ffffff] dark:bg-[#070b13] hover:border-slate-350 dark:hover:border-slate-800 hover:shadow-sm transition-all duration-200 flex flex-col justify-between group"
             >
@@ -80,7 +80,7 @@ export const SupportPage = () => {
 
               <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-900/60">
                 {ch.external ? (
-                  <a 
+                  <a
                     href={ch.path}
                     className="inline-flex items-center gap-1 text-xs text-slate-900 dark:text-[#d4af37] font-semibold hover:underline"
                   >
@@ -88,7 +88,7 @@ export const SupportPage = () => {
                     <span className="text-[10px] font-mono ml-0.5">&rarr;</span>
                   </a>
                 ) : ch.path ? (
-                  <button 
+                  <button
                     onClick={() => navigate(ch.path)}
                     className="inline-flex items-center gap-1 text-xs text-slate-900 dark:text-[#d4af37] font-semibold hover:underline cursor-pointer"
                   >

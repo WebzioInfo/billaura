@@ -26,7 +26,10 @@ import {
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 
-@UseGuards(JwtAuthGuard, TenantGuard)
+import { RequireConfidentialAccess } from "../security/confidential-access.decorator";
+import { PermissionsGuard } from "../auth/permissions.guard";
+@UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
+@RequireConfidentialAccess("NONE")
 @Controller(["sales/quotations", "quotations"])
 export class QuotationsController {
   constructor(

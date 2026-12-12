@@ -12,7 +12,10 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 import { PaginationQueryDto } from "../common/dto/pagination-query.dto";
 
-@UseGuards(JwtAuthGuard, TenantGuard)
+import { RequireConfidentialAccess } from "../security/confidential-access.decorator";
+import { PermissionsGuard } from "../auth/permissions.guard";
+@UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
+@RequireConfidentialAccess("NONE")
 @Controller("sales-returns")
 export class SalesReturnsController {
   constructor(private readonly salesReturnsService: SalesReturnsService) {}
