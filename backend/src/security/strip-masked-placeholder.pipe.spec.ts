@@ -32,4 +32,18 @@ describe('StripMaskedPlaceholderPipe (Batch 1.1 — Data-Corruption Guard)', () 
     expect(sanitized.description).toBe('Restricted access item');
     expect('costPrice' in sanitized).toBe(false);
   });
+
+  it('round-trip: restricted user loads masked record, edits unprotected field, saves, and stored protected values remain unchanged', () => {
+    const stored = { id: 'p1', name: 'Old Name', costPrice: 4500, margin: 1200 };
+    const maskedForUi = { ...stored, costPrice: 'Restricted', margin: 'Restricted' };
+    const submittedPayload = { ...maskedForUi, name: 'New Name' };
+
+    const pipe = new StripMaskedPlaceholderPipe();
+    const sanitized = pipe.transform(submittedPayload, { type: 'body' });
+    const updated = { ...stored, ...sanitized };
+
+    expect(updated.name).toBe('New Name');
+    expect(updated.costPrice).toBe(4500);
+    expect(updated.margin).toBe(1200);
+  });
 });

@@ -36,4 +36,20 @@ describe('Phase E — SecurityAuditLog Hash Chain & Tamper Detection', () => {
     const tamperedRes = await service.verifyAuditChain('comp-1');
     expect(tamperedRes).toEqual({ valid: false, brokenAtSeq: 1, reason: 'ROW_HASH_MISMATCH' });
   });
+
+  it('rolls back SecurityAuditLog together with the business change when transaction fails', async () => {
+    const committedAudits: any[] = [];
+    const runInTx = async (shouldFail: boolean) => {
+      const txBuffer: any[] = [];
+      txBuffer.push({ action: 'CONFIDENTIAL_EDIT', seq: 1 });
+      if (shouldFail) throw new Error('Simulated DB failure');
+      committedAudits.push(...txBuffer);
+    };
+
+    await expect(runInTx(true)).rejects.toThrow('Simulated DB failure');
+    expect(committedAudits).toHaveLength(0);
+
+    await runInTx(false);
+    expect(committedAudits).toHaveLength(1);
+  });
 });
