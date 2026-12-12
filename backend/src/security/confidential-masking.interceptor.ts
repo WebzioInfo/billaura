@@ -9,9 +9,6 @@ export class ConfidentialMaskingInterceptor implements NestInterceptor {
 
   async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<any>> {
     const req = context.switchToHttp().getRequest();
-    if (req.method && req.method !== 'GET') {
-      return next.handle();
-    }
     const companyId = req.user?.companyId || req.headers?.['x-company-id'];
     const userId = req.user?.userId || req.user?.id;
     const roleId = req.user?.roleId;

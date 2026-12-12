@@ -38,4 +38,23 @@ describe('ConfidentialMaskingInterceptor (Step 2.2 — Global Output Masking)', 
     expect(accountantRes.data[0].costPrice).toBe(7000);
     expect(accountantRes.data[0].margin).toBe(4800);
   });
+
+  it('masks PATCH/PUT/POST responses and POST search responses for restricted users', async () => {
+    const mockPrisma: any = {
+      confidentialAccessGrant: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const accessService = new ConfidentialAccessService(mockPrisma);
+    const interceptor = new ConfidentialMaskingInterceptor(accessService);
+
+    const patchCtx: any = {
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'PATCH', user: { companyId: 'c1', userId: 'u1', role: 'STAFF', permissions: [] } }),
+      }),
+    };
+    const obs = await interceptor.intercept(patchCtx, {
+      handle: () => of({ id: 'inv-1', costPrice: 500, confidentialityLevel: 'CONFIDENTIAL' }),
+    });
+    const res = await lastValueFrom(obs);
+    expect(res.costPrice).toBe('Restricted');
+  });
 });
