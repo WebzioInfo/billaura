@@ -27,12 +27,13 @@ const ALLOWLIST = new Set([
 ]);
 
 const files = walk('backend/src');
-const entries = [];
+const entryMap = new Map();
 
 for (const f of files) {
   const txt = fs.readFileSync(f, 'utf8');
-  const ctrlMatch = txt.match(/@Controller\(['"]([^'"]*)['"]\)/);
-  const ctrl = ctrlMatch ? ctrlMatch[1] : '';
+  const ctrlSingle = txt.match(/@Controller\(['"]([^'"]*)['"]\)/);
+  const ctrlArr = txt.match(/@Controller\(\[\s*['"]([^'"]*)['"]/);
+  const ctrl = ctrlSingle ? ctrlSingle[1] : (ctrlArr ? ctrlArr[1] : '');
   const mod = path.relative('backend/src', f).split(path.sep)[0];
   const isProt = PROTECTED.has(mod);
 
@@ -41,14 +42,17 @@ for (const f of files) {
     if (m) {
       const method = m[1].toUpperCase();
       const route = `${method} /${[ctrl, m[2] || ''].filter(Boolean).join('/')}`.replace(/\/+/g, '/');
-      if (ALLOWLIST.has(route)) continue;
+      if (ALLOWLIST.has(route) || entryMap.has(route)) continue;
       const stepUp = mod === 'security' && method !== 'GET' ? 'policy' : isProt && method !== 'GET' ? 'policy' : 'never';
-      entries.push(
+      entryMap.set(
+        route,
         `  ${JSON.stringify(route)}: { permission: null, confidentialLevel: 'NONE', stepUp: ${JSON.stringify(stepUp)}, protectedEntity: ${isProt}, scoping: 'company' },`,
       );
     }
   }
 }
+
+const entries = Array.from(entryMap.values());
 
 const out = `export type StepUpPolicy = 'never' | 'policy' | 'always';
 
