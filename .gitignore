@@ -20,3 +20,8 @@ dist
 # Database dumps & local maintenance scripts
 backups/
 backend/scripts/
+
+# Database dumps and backup artifacts
+*.dump
+billzio_backup_*
+row_counts_before.txt
