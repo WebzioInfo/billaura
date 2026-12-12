@@ -49,6 +49,15 @@ async function bootstrap() {
   app.use(compression());
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.use(
+    '/api/auth/login',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 30,
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+  app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000, // 15 minutes
       max: 1000, // limit each IP to 1000 requests per windowMs
