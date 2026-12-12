@@ -234,7 +234,7 @@ export const ExecutiveDashboard: React.FC = () => {
       income: Number(item.income ?? item.sales ?? 0),
       expense: Number(item.expense ?? item.expenses ?? 0),
     }));
-    
+
   }, [data]);
   const totalIncome = useMemo(() => {
     return incomeExpenseData.reduce((acc: number, c: any) => acc + c.income, 0);
@@ -329,7 +329,7 @@ export const ExecutiveDashboard: React.FC = () => {
       <div className="flex-1 w-full p-6 space-y-6">
         {activeTab === 'getting-started' ? (
           <div className="bg-white border border-[#E5E7EB] rounded p-6 space-y-4">
-            <h2 className="text-sm font-bold text-gray-900">Getting Started with BillAura ERP</h2>
+            <h2 className="text-sm font-bold text-gray-900">Getting Started with BillzioERP</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               <div
                 onClick={() => navigate('/customers/new')}

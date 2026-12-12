@@ -134,7 +134,7 @@ const getDateRangeBounds = (range: string, customStart?: string, customEnd?: str
 
 export const GeneralLedger: React.FC = () => {
   const navigate = useNavigate();
-  const companyName = useSessionStore((state) => state.user?.companyName) || 'BillAura Technologies';
+  const companyName = useSessionStore((state) => state.user?.companyName) || 'BillzioTechnologies';
 
   // Filter Form State
   const [selectedRange, setSelectedRange] = useState<string>('This Month');
@@ -542,22 +542,20 @@ export const GeneralLedger: React.FC = () => {
             <button
               type="button"
               onClick={() => setReportingBasis('Accrual')}
-              className={`px-3 h-full text-[12px] font-medium transition-colors cursor-pointer ${
-                reportingBasis === 'Accrual'
+              className={`px-3 h-full text-[12px] font-medium transition-colors cursor-pointer ${reportingBasis === 'Accrual'
                   ? 'bg-[#408dfb] text-white'
                   : 'bg-white text-gray-600 hover:bg-gray-50'
-              }`}
+                }`}
             >
               Accrual
             </button>
             <button
               type="button"
               onClick={() => setReportingBasis('Cash')}
-              className={`px-3 h-full text-[12px] font-medium transition-colors cursor-pointer ${
-                reportingBasis === 'Cash'
+              className={`px-3 h-full text-[12px] font-medium transition-colors cursor-pointer ${reportingBasis === 'Cash'
                   ? 'bg-[#408dfb] text-white'
                   : 'bg-white text-gray-600 hover:bg-gray-50'
-              }`}
+                }`}
             >
               Cash
             </button>
@@ -596,15 +594,15 @@ export const GeneralLedger: React.FC = () => {
         {(appliedFilters.range !== 'This Month' ||
           appliedFilters.accountId !== 'ALL' ||
           appliedFilters.basis !== 'Accrual') && (
-          <button
-            type="button"
-            onClick={handleClearFilters}
-            className="text-[12px] text-gray-500 hover:text-[#408dfb] flex items-center gap-1 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset filters</span>
-          </button>
-        )}
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="text-[12px] text-gray-500 hover:text-[#408dfb] flex items-center gap-1 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset filters</span>
+            </button>
+          )}
       </div>
 
       {/* 3. REPORT BODY AREA (Scrollable, white card with border & margin) */}

@@ -15,7 +15,10 @@ import { TenantGuard } from "../common/guards/tenant.guard";
 import { CompanyContext } from "../common/context/company-context";
 import { CustomersService } from "./customers.service";
 
-@UseGuards(JwtAuthGuard, TenantGuard)
+import { RequireConfidentialAccess } from "../security/confidential-access.decorator";
+import { PermissionsGuard } from "../auth/permissions.guard";
+@UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
+@RequireConfidentialAccess("NONE")
 @Controller("customers")
 export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}

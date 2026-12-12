@@ -58,6 +58,39 @@ async function bootstrap() {
     }),
   );
   app.use(
+    '/api/auth/login',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 10,
+      keyGenerator: (req: any) =>
+        String(req.body?.email || req.body?.username || req.ip || 'unknown').toLowerCase(),
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+  app.use(
+    '/api/security/verify',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 15,
+      keyGenerator: (req: any) =>
+        String(req.user?.userId || req.headers?.['x-company-id'] || req.ip || 'unknown').toLowerCase(),
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+  app.use(
+    '/api/security/reset',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 10,
+      keyGenerator: (req: any) =>
+        String(req.user?.userId || req.ip || 'unknown').toLowerCase(),
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+  app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000, // 15 minutes
       max: 1000, // limit each IP to 1000 requests per windowMs

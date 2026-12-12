@@ -339,7 +339,7 @@ export default function ProfitLossDashboard() {
           {/* Paper Header */}
           <div className="text-center space-y-1.5 border-b border-[#E5E7EB] pb-6">
             <h2 className="text-lg font-bold uppercase tracking-wider text-[#1E2540]">
-              BillAura Enterprise SaaS
+              BillzioEnterprise SaaS
             </h2>
             <h3 className="text-base font-semibold text-gray-800">Profit and Loss</h3>
             <p className="text-xs text-gray-500">

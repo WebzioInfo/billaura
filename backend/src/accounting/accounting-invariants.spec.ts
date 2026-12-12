@@ -69,11 +69,19 @@ describe('AccountingEngineService Double-Entry Invariants (Phase 0)', () => {
       },
       financialYear: {
         findFirst: jest.fn().mockResolvedValue({ id: 'fy-1', isClosed: false }),
+        create: jest.fn().mockResolvedValue({ id: 'fy-1', isClosed: false }),
       },
       transactionLock: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      bankAccount: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      cashAccount: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       journalEntry: {
+        count: jest.fn().mockResolvedValue(0),
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockImplementation(async ({ data }) => {
           createdEntry = data;

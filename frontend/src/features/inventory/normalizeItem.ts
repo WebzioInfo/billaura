@@ -1,5 +1,5 @@
 /**
- * Normalized Item Model for BillAura ERP (Zoho-Compliant Architecture)
+ * Normalized Item Model for BillzioERP (Zoho-Compliant Architecture)
  * Guarantees that:
  * - arrays default to []
  * - strings default to ''
@@ -21,14 +21,14 @@ export interface NormalizedItem {
   igstRate: number;
   intraStateTaxRate: string;
   interStateTaxRate: string;
-  
+
   // Sales Info
   hasSales: boolean;
   sellingPrice: number;
   rate: number;
   salesAccount: string;
   description: string;
-  
+
   // Purchase Info
   hasPurchase: boolean;
   costPrice: number;
@@ -37,7 +37,7 @@ export interface NormalizedItem {
   purchaseDescription: string;
   preferredVendor: string;
   preferredVendorId: string | null;
-  
+
   // Inventory Info
   trackInventory: boolean;
   inventoryAccount: string;
@@ -47,7 +47,7 @@ export interface NormalizedItem {
   reorderPoint: number;
   stockOnHand: number;
   currentStock: number;
-  
+
   // Relationships & Categorization
   status: string;
   isActive: boolean;
@@ -56,7 +56,7 @@ export interface NormalizedItem {
   category: { id: string; name: string } | null;
   brandId: string | null;
   brand: { id: string; name: string } | null;
-  
+
   // Collections (always default to [])
   priceLists: any[];
   transactions: any[];
@@ -66,7 +66,7 @@ export interface NormalizedItem {
   customFields: any[];
   stockRows: any[];
   movements: any[];
-  
+
   // Timestamps
   createdAt: string;
   updatedAt: string;
@@ -164,8 +164,8 @@ export function normalizeItem(raw: any): NormalizedItem {
     raw.taxPreference === 'NON_TAXABLE'
       ? 'Non-Taxable'
       : raw.taxPreference === 'TAX_EXEMPT' || raw.taxPreference === 'EXEMPT'
-      ? 'Tax Exempt'
-      : 'Taxable';
+        ? 'Tax Exempt'
+        : 'Taxable';
 
   return {
     id: String(raw.id || ''),
@@ -180,14 +180,14 @@ export function normalizeItem(raw: any): NormalizedItem {
     igstRate,
     intraStateTaxRate: raw.intraStateTaxRate || `GST${gstRate} (${gstRate} %)`,
     interStateTaxRate: raw.interStateTaxRate || `IGST${igstRate} (${igstRate} %)`,
-    
+
     // Sales Info
     hasSales: raw.hasSales !== false,
     sellingPrice,
     rate: sellingPrice,
     salesAccount: String(raw.salesAccount || 'Sales'),
     description: String(raw.description || raw.salesDescription || ''),
-    
+
     // Purchase Info
     hasPurchase: raw.hasPurchase !== false,
     costPrice: purchasePrice,
@@ -196,7 +196,7 @@ export function normalizeItem(raw: any): NormalizedItem {
     purchaseDescription: String(raw.purchaseDescription || ''),
     preferredVendor: String(raw.preferredVendor?.name || raw.preferredVendor || raw.vendor?.name || ''),
     preferredVendorId: raw.preferredVendorId || raw.vendorId || null,
-    
+
     // Inventory Info
     trackInventory: isTracked,
     inventoryAccount: String(raw.inventoryAccount || 'Inventory Asset'),
@@ -206,7 +206,7 @@ export function normalizeItem(raw: any): NormalizedItem {
     reorderPoint: Number(raw.reorderPoint || raw.reorderLevel || raw.minStock || 0),
     stockOnHand,
     currentStock: stockOnHand,
-    
+
     // Categorization
     status: String(raw.status || (raw.isActive === false ? 'INACTIVE' : 'ACTIVE')),
     isActive: raw.isActive !== false && raw.status !== 'INACTIVE',
@@ -215,7 +215,7 @@ export function normalizeItem(raw: any): NormalizedItem {
     category: raw.category ? { id: String(raw.category.id || ''), name: String(raw.category.name || '') } : null,
     brandId: raw.brandId || null,
     brand: raw.brand ? { id: String(raw.brand.id || ''), name: String(raw.brand.name || '') } : null,
-    
+
     // Collections
     priceLists: Array.isArray(raw.priceLists) ? raw.priceLists : [],
     transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
@@ -225,7 +225,7 @@ export function normalizeItem(raw: any): NormalizedItem {
     customFields: Array.isArray(raw.customFields) ? raw.customFields : [],
     stockRows: Array.isArray(raw.stockRows || raw.warehouses) ? (raw.stockRows || raw.warehouses) : [],
     movements: Array.isArray(raw.movements) ? raw.movements : [],
-    
+
     createdAt: String(raw.createdAt || ''),
     updatedAt: String(raw.updatedAt || ''),
     raw,

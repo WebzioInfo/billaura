@@ -380,6 +380,10 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
           }))
         );
       }
+      const savedAutoRoundOff = draftData.autoRoundOff ?? draftData.gstBreakup?.autoRoundOff;
+      if (typeof savedAutoRoundOff === 'boolean') {
+        setAutoRoundOff(savedAutoRoundOff);
+      }
     }
   }, [isEditMode, draftData, setValue]);
 
