@@ -66,4 +66,14 @@ export class SecurityController {
       body.newPasscode,
     );
   }
+
+  @Get('audit-logs')
+  async getAuditLogs(@Req() req: any) {
+    return this.securityService.getAuditLogs(req.user?.companyId);
+  }
+
+  @Get('audit-logs/verify')
+  async verifyAuditChain(@Req() req: any) {
+    return this.securityService.verifyAuditChain(req.user?.companyId);
+  }
 }

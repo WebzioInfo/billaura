@@ -275,4 +275,34 @@ export class SecurityService {
     this.resetCodes.delete(`${companyId}:${userId}`);
     return this.setPasscode(companyId, userId, newPasscode);
   }
+
+  async getAuditLogs(companyId: string, limit = 100) {
+    return (this.prisma as any).securityAuditLog.findMany({
+      where: { companyId },
+      orderBy: { seq: 'desc' },
+      take: Math.min(limit, 500),
+    });
+  }
+
+  async verifyAuditChain(companyId: string) {
+    const rows = await (this.prisma as any).securityAuditLog.findMany({
+      where: { companyId },
+      orderBy: { seq: 'asc' },
+    });
+    let expectedPrev: string | null = null;
+    for (const row of rows) {
+      if (row.prevHash !== expectedPrev) {
+        return { valid: false, brokenAtSeq: row.seq, reason: 'PREV_HASH_MISMATCH' };
+      }
+      const recomputed = crypto
+        .createHash('sha256')
+        .update(`${companyId}:${row.seq}:${row.action}:${row.entityType}:${row.entityId ?? ''}:${row.prevHash ?? ''}`)
+        .digest('hex');
+      if (recomputed !== row.rowHash) {
+        return { valid: false, brokenAtSeq: row.seq, reason: 'ROW_HASH_MISMATCH' };
+      }
+      expectedPrev = row.rowHash;
+    }
+    return { valid: true, checkedRows: rows.length };
+  }
 }
