@@ -1,12 +1,19 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
-import { SecurityModule } from './security.module';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
+import { SecurityController } from './security.controller';
+import { SecurityService } from './security.service';
+import { StepUpGuard } from './step-up.guard';
+import { ConfidentialAccessService } from './confidential-access.service';
+import { ConfidentialAccessGuard } from './confidential-access.guard';
+import { ConfidentialMaskingInterceptor } from './confidential-masking.interceptor';
 import { PrismaService } from '../database/prisma.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
-describe('SecurityModule Supertest E2E (Real Guards + Mocked Prisma)', () => {
+describe('SecurityModule HTTP E2E (Real Nest App + Real Guards + Mocked Prisma)', () => {
   let app: INestApplication;
+  let baseUrl: string;
 
   beforeAll(async () => {
     const mockPrisma: any = {
@@ -18,10 +25,20 @@ describe('SecurityModule Supertest E2E (Real Guards + Mocked Prisma)', () => {
     };
 
     const moduleRef = await Test.createTestingModule({
-      imports: [SecurityModule],
+      controllers: [SecurityController],
+      providers: [
+        SecurityService,
+        StepUpGuard,
+        ConfidentialAccessService,
+        ConfidentialAccessGuard,
+        ConfidentialMaskingInterceptor,
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: JwtService, useValue: new JwtService({ secret: 'test-e2e-secret' }) },
+        { provide: APP_GUARD, useExisting: StepUpGuard },
+        { provide: APP_GUARD, useExisting: ConfidentialAccessGuard },
+        { provide: APP_INTERCEPTOR, useExisting: ConfidentialMaskingInterceptor },
+      ],
     })
-      .overrideProvider(PrismaService)
-      .useValue(mockPrisma)
       .overrideGuard(JwtAuthGuard)
       .useValue({
         canActivate: (ctx: any) => {
@@ -34,29 +51,30 @@ describe('SecurityModule Supertest E2E (Real Guards + Mocked Prisma)', () => {
       .compile();
 
     app = moduleRef.createNestApplication();
-    await app.init();
+    await app.listen(0);
+    baseUrl = await app.getUrl();
   });
 
   afterAll(async () => {
-    await app.close();
+    if (app) await app.close();
   });
 
   it('rejects unauthenticated requests to /security/policy', async () => {
-    await request(app.getHttpServer()).get('/security/policy').expect(403);
+    const res = await fetch(`${baseUrl}/security/policy`);
+    expect(res.status).toBe(403);
   });
 
   it('allows authenticated requests to /security/policy and /security/audit-logs/verify', async () => {
-    await request(app.getHttpServer())
-      .get('/security/policy')
-      .set('Authorization', 'Bearer test')
-      .set('x-company-id', 'comp-1')
-      .expect(200);
+    const policyRes = await fetch(`${baseUrl}/security/policy`, {
+      headers: { Authorization: 'Bearer test', 'x-company-id': 'comp-1' },
+    });
+    expect(policyRes.status).toBe(200);
 
-    const res = await request(app.getHttpServer())
-      .get('/security/audit-logs/verify')
-      .set('Authorization', 'Bearer test')
-      .set('x-company-id', 'comp-1')
-      .expect(200);
-    expect(res.body.valid).toBe(true);
+    const verifyRes = await fetch(`${baseUrl}/security/audit-logs/verify`, {
+      headers: { Authorization: 'Bearer test', 'x-company-id': 'comp-1' },
+    });
+    expect(verifyRes.status).toBe(200);
+    const body = await verifyRes.json();
+    expect(body.valid).toBe(true);
   });
 });
