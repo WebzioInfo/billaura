@@ -28,7 +28,10 @@ import { TenantGuard } from "../common/guards/tenant.guard";
 import { PdfEngineService } from "./pdf-engine.service";
 import { ReceiptsService } from "./receipts.service";
 
-@UseGuards(JwtAuthGuard, TenantGuard)
+import { RequireConfidentialAccess } from "../security/confidential-access.decorator";
+import { PermissionsGuard } from "../auth/permissions.guard";
+@UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
+@RequireConfidentialAccess("NONE")
 @Controller("sales/invoices")
 export class InvoicesController {
   constructor(
