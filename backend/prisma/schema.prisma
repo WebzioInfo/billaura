@@ -1438,6 +1438,7 @@ model Expense {
   @@index([vendorId])
   @@index([companyId, deletedAt])
   @@index([companyId, date])
+  @@index([companyId, deletedAt, date(sort: Desc)])
   @@map("expenses")
 }
 
