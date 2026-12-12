@@ -1,11 +1,62 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import { Injectable, ConflictException, Logger } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CompanyContext } from '../common/context/company-context';
+import { withReadRetry } from '../common/utils/db-retry.util';
 import type { Prisma } from '@prisma/client';
 
 @Injectable()
 export class DashboardService {
+  private readonly logger = new Logger(DashboardService.name);
+  private readonly cache = new Map<string, { data: any; expiresAt: number }>();
+  private readonly CACHE_TTL_MS = 45_000;
+
   constructor(private readonly prisma: PrismaService) {}
+
+  invalidateCompanyCache(companyId: string): void {
+    for (const key of this.cache.keys()) {
+      if (key.startsWith(`${companyId}:`)) {
+        this.cache.delete(key);
+      }
+    }
+  }
+
+  /**
+   * Runs read-only dashboard tasks in small batches (max 4 concurrent) with
+   * bounded transient-error retry and Promise.allSettled so one failed query
+   * never crashes the entire dashboard.
+   */
+  async runSettledBatched<T = any>(
+    tasks: Array<{ key: string; fn: () => Promise<T> }>,
+    batchSize = 4,
+  ): Promise<{ results: Record<string, T | undefined>; errors: Record<string, string> }> {
+    const results: Record<string, T | undefined> = {};
+    const errors: Record<string, string> = {};
+
+    for (let i = 0; i < tasks.length; i += batchSize) {
+      const batch = tasks.slice(i, i + batchSize);
+      const start = Date.now();
+      const settled = await Promise.allSettled(
+        batch.map((t) => withReadRetry(() => t.fn(), 1)),
+      );
+      const durationMs = Date.now() - start;
+      this.logger.debug(
+        `Dashboard batch ${Math.floor(i / batchSize) + 1} (${batch.map((b) => b.key).join(', ')}) completed in ${durationMs}ms`,
+      );
+
+      settled.forEach((res, idx) => {
+        const key = batch[idx].key;
+        if (res.status === 'fulfilled') {
+          results[key] = res.value;
+        } else {
+          const msg = res.reason instanceof Error ? res.reason.message : String(res.reason);
+          errors[key] = msg;
+          this.logger.warn(`Dashboard card "${key}" failed: ${msg}`);
+        }
+      });
+    }
+
+    return { results, errors };
+  }
 
   private number(value: unknown): number {
     return value == null ? 0 : Number(value);
@@ -99,10 +150,16 @@ export class DashboardService {
     }));
   }
 
-  async getSummary(period = 'this_month', customStart?: string, customEnd?: string) {
+  async getSummary(period = 'this_month', customStart?: string, customEnd?: string, permissionsKey = 'default') {
     const companyId = CompanyContext.getCompanyId();
     if (!companyId) {
       throw new ConflictException('Company context is required');
+    }
+
+    const cacheKey = `${companyId}:${period}:${customStart ?? ''}:${customEnd ?? ''}:${permissionsKey}`;
+    const cached = this.cache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
     }
 
     const now = new Date();
@@ -585,7 +642,7 @@ export class DashboardService {
       };
     });
 
-    return {
+    const summaryResult = {
       company: {
         name: company?.companyName || 'Bill Aura Workspace',
         financialYear: `${currentFyStart.getFullYear()}-${currentFyEnd.getFullYear()}`,
@@ -697,5 +754,7 @@ export class DashboardService {
         fastMoving: [],
       },
     };
+    this.cache.set(cacheKey, { data: summaryResult, expiresAt: Date.now() + this.CACHE_TTL_MS });
+    return summaryResult;
   }
 }
