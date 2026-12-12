@@ -8,6 +8,7 @@ import { ConfidentialAccessService } from './confidential-access.service';
 import { ConfidentialAccessGuard } from './confidential-access.guard';
 import { ConfidentialMaskingInterceptor } from './confidential-masking.interceptor';
 import { StripMaskedPlaceholderPipe } from './strip-masked-placeholder.pipe';
+import { RoutePolicyGuard } from './route-policy.guard';
 
 @Global()
 @Module({
@@ -22,9 +23,11 @@ import { StripMaskedPlaceholderPipe } from './strip-masked-placeholder.pipe';
     StepUpGuard,
     ConfidentialAccessService,
     ConfidentialAccessGuard,
+    RoutePolicyGuard,
     ConfidentialMaskingInterceptor,
     { provide: APP_GUARD, useExisting: StepUpGuard },
     { provide: APP_GUARD, useExisting: ConfidentialAccessGuard },
+    { provide: APP_GUARD, useExisting: RoutePolicyGuard },
     { provide: APP_INTERCEPTOR, useExisting: ConfidentialMaskingInterceptor },
     { provide: APP_PIPE, useClass: StripMaskedPlaceholderPipe },
   ],
