@@ -3812,3 +3812,15 @@ model ConfidentialAccessGrant {
   @@index([companyId, userId])
   @@map("confidential_access_grants")
 }
+
+model SecurityReportDenial {
+  id        String   @id @default(cuid())
+  companyId String
+  route     String
+  roleName  String
+  count     Int      @default(1)
+  lastSeen  DateTime @default(now())
+
+  @@unique([companyId, route, roleName])
+  @@map("security_report_denials")
+}

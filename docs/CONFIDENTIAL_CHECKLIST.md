@@ -1,6 +1,6 @@
 # Confidential Data & Access Control — Master Checklist
 
-**Progress: done 4/12**
+**Progress: done 5/12**
 
 - [x] **Step 1**: Create `docs/CONFIDENTIAL_CHECKLIST.md` and `.agents/rules/confidential-data-rules.md`
 - [x] **Step 2.1**: Create `backend/src/security/route-policy.ts` mapping all 417 routes
