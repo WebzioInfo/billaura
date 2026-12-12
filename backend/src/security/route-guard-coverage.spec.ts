@@ -21,15 +21,17 @@ describe('Route Guard Coverage (Step 2.4 — Central Policy Table)', () => {
 
     for (const f of files) {
       const txt = fs.readFileSync(f, 'utf8');
-      const ctrlMatch = txt.match(/@Controller\(['"]([^'"]*)['"]\)/);
-      const ctrl = ctrlMatch ? ctrlMatch[1] : '';
+      const ctrlSingle = txt.match(/@Controller\(['"]([^'"]*)['"]\)/);
+      const ctrlArr = txt.match(/@Controller\(\[\s*['"]([^'"]*)['"]/);
+      const ctrl = ctrlSingle ? ctrlSingle[1] : ctrlArr ? ctrlArr[1] : '';
 
       for (const line of txt.split(/\r?\n/)) {
         const m = line.match(/@(Get|Post|Put|Patch|Delete)\((?:['"]([^'"]*)['"])?\)/);
         if (m) {
           const route = `${m[1].toUpperCase()} /${[ctrl, m[2] || ''].filter(Boolean).join('/')}`.replace(/\/+/g, '/');
           if (ALLOWLIST.has(route)) continue;
-          if (!ROUTE_POLICY[route]) {
+          const entry = ROUTE_POLICY[route];
+          if (!entry || (entry.tier !== 'authenticated' && !entry.permission)) {
             missing.push(route);
           }
         }
