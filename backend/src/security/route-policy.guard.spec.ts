@@ -35,4 +35,13 @@ describe('RoutePolicyGuard (Step 2.2–2.3 — Enforcement Modes)', () => {
     await expect(guard.canActivate(makeCtx('POST', '/auth/login'))).resolves.toBe(true);
     await expect(guard.canActivate(makeCtx('GET', '/sales/invoices'))).resolves.toBe(true);
   });
+
+  it('enforce mode: denies tenant ADMIN (with Admin bypass) on /platform/*, /health/database, and /health/system', async () => {
+    process.env.CONFIDENTIAL_ENFORCEMENT = 'enforce';
+    const guard = new RoutePolicyGuard(new ConfidentialAccessService({} as any));
+    const tenantAdmin = { userId: 'u-admin', companyId: 'c1', role: 'ADMIN', globalRole: 'USER' };
+    await expect(guard.canActivate(makeCtx('GET', '/platform/companies', tenantAdmin))).rejects.toThrow(ForbiddenException);
+    await expect(guard.canActivate(makeCtx('GET', '/health/database', tenantAdmin))).rejects.toThrow(ForbiddenException);
+    await expect(guard.canActivate(makeCtx('GET', '/health/system', tenantAdmin))).rejects.toThrow(ForbiddenException);
+  });
 });

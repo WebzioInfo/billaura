@@ -48,6 +48,14 @@ export class RoutePolicyGuard implements CanActivate {
     const companyId = req.user?.companyId || req.headers?.['x-company-id'];
     const userId = req.user?.userId || req.user?.id;
     const roleId = req.user?.roleId;
+
+    if (policy.tier === 'platform' && req.user?.globalRole !== 'SUPER_ADMIN') {
+      if (mode === 'report') {
+        this.logger.warn(`[REPORT] Would deny platform route ${key} for user ${userId}`);
+        return true;
+      }
+      throw new ForbiddenException('Platform access required');
+    }
     const isAccountant = Boolean(
       req.user?.permissions?.includes('reports:compliance') || req.user?.role === 'ACCOUNTANT',
     );
