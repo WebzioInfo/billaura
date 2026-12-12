@@ -18,13 +18,13 @@ export class SecurityService {
   ) {}
 
   private withPepper(passcode: string): string {
-    const pepper = process.env.STEP_UP_PEPPER || '';
-    return pepper ? `${passcode}:${pepper}` : passcode;
+    const pepper = process.env.STEP_UP_PEPPER || 'billaura-step-up-pepper';
+    return crypto.createHmac('sha256', pepper).update(passcode).digest('hex');
   }
 
   validatePasscodeStrength(passcode: string): void {
-    if (!passcode || passcode.length < 6 || passcode.length > 64) {
-      throw new BadRequestException('Passcode must be between 6 and 64 characters');
+    if (!passcode || passcode.length < 6 || passcode.length > 128) {
+      throw new BadRequestException('Passcode must be between 6 and 128 characters');
     }
     if (!/\d/.test(passcode)) {
       throw new BadRequestException('Passcode must contain at least one digit');
@@ -248,7 +248,7 @@ export class SecurityService {
 
   async initiateReset(companyId: string, targetUserId: string, adminUserId: string) {
     const code = crypto.randomBytes(16).toString('hex');
-    const codeHash = await bcrypt.hash(code, 10);
+    const codeHash = await bcrypt.hash(this.withPepper(code), 10);
     this.resetCodes.set(`${companyId}:${targetUserId}`, {
       codeHash,
       expiresAt: Date.now() + 15 * 60 * 1000,
@@ -260,7 +260,7 @@ export class SecurityService {
       entityId: targetUserId,
       verificationStatus: 'PASSED',
     });
-    return { resetCode: code, expiresInSeconds: 900 };
+    return { initiated: true, expiresInSeconds: 900 };
   }
 
   async completeReset(companyId: string, userId: string, resetCode: string, newPasscode: string) {
@@ -268,7 +268,7 @@ export class SecurityService {
     if (!entry || entry.expiresAt < Date.now()) {
       throw new UnauthorizedException('Reset code invalid or expired');
     }
-    const ok = await bcrypt.compare(resetCode, entry.codeHash);
+    const ok = await bcrypt.compare(this.withPepper(resetCode), entry.codeHash);
     if (!ok) {
       throw new UnauthorizedException('Reset code invalid or expired');
     }

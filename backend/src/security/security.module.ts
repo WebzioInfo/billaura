@@ -3,6 +3,8 @@ import { JwtModule } from '@nestjs/jwt';
 import { SecurityController } from './security.controller';
 import { SecurityService } from './security.service';
 import { StepUpGuard } from './step-up.guard';
+import { ConfidentialAccessService } from './confidential-access.service';
+import { ConfidentialAccessGuard } from './confidential-access.guard';
 
 @Global()
 @Module({
@@ -12,7 +14,7 @@ import { StepUpGuard } from './step-up.guard';
     }),
   ],
   controllers: [SecurityController],
-  providers: [SecurityService, StepUpGuard],
-  exports: [SecurityService, StepUpGuard, JwtModule],
+  providers: [SecurityService, StepUpGuard, ConfidentialAccessService, ConfidentialAccessGuard],
+  exports: [SecurityService, StepUpGuard, ConfidentialAccessService, ConfidentialAccessGuard, JwtModule],
 })
 export class SecurityModule {}

@@ -122,12 +122,21 @@ describe('SecurityService (Phase B — Step-Up Verification)', () => {
     );
   });
 
-  it('supports secure admin-initiated reset flow', async () => {
+  it('supports secure admin-initiated reset flow without returning resetCode in API response', async () => {
     await service.setPasscode('comp-1', 'user-1', 'Secr3t99');
-    const { resetCode } = await service.initiateReset('comp-1', 'user-1', 'admin-1');
-    await service.completeReset('comp-1', 'user-1', resetCode, 'NewPass99');
+    const res = await service.initiateReset('comp-1', 'user-1', 'admin-1');
+    expect(res).toEqual({ initiated: true, expiresInSeconds: 900 });
+    expect((res as any).resetCode).toBeUndefined();
+  });
 
-    const { token } = await service.verifyPasscode('comp-1', 'user-1', 'NewPass99', 'invoice.edit');
-    expect(token).toBeDefined();
+  it('pre-hashes passcode with HMAC-SHA256 so >72-byte passcodes are not truncated by bcrypt', async () => {
+    const longBase = 'A'.repeat(72) + '1';
+    const longOther = 'A'.repeat(72) + '2';
+    await service.setPasscode('comp-1', 'user-1', longBase);
+    await expect(service.verifyPasscode('comp-1', 'user-1', longOther, 'invoice.edit')).rejects.toThrow(
+      'Verification failed',
+    );
+    const ok = await service.verifyPasscode('comp-1', 'user-1', longBase, 'invoice.edit');
+    expect(ok.token).toBeDefined();
   });
 });
