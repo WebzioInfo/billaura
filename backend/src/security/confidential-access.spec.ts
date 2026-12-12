@@ -9,7 +9,7 @@ describe('ConfidentialAccessService (Phase C — Authorization, Masking & Invari
     grants = [
       { companyId: 'comp-1', userId: 'u-restricted', roleId: 'r-staff', maxLevel: 'NONE', fieldGroups: [] },
       { companyId: 'comp-1', userId: 'u-exec', roleId: 'r-exec', maxLevel: 'CONFIDENTIAL', fieldGroups: ['ALL'] },
-      { companyId: 'comp-2', userId: 'u-other', roleId: 'r-exec', maxLevel: 'CONFIDENTIAL', fieldGroups: ['ALL'] },
+      { companyId: 'comp-2', userId: 'u-other', roleId: 'r-other-exec', maxLevel: 'CONFIDENTIAL', fieldGroups: ['ALL'] },
     ];
     const mockPrisma: any = {
       confidentialAccessGrant: {
@@ -29,7 +29,7 @@ describe('ConfidentialAccessService (Phase C — Authorization, Masking & Invari
     await expect(service.assertCanAccess('comp-1', 'u-restricted', 'r-staff', 'CONFIDENTIAL', false)).rejects.toThrow(
       ForbiddenException,
     );
-    await expect(service.assertCanAccess('comp-1', 'u-other', 'r-exec', 'CONFIDENTIAL', false)).rejects.toThrow(
+    await expect(service.assertCanAccess('comp-1', 'u-other', 'r-other-exec', 'CONFIDENTIAL', false)).rejects.toThrow(
       ForbiddenException,
     );
     await expect(service.assertCanAccess('comp-1', 'u-exec', 'r-exec', 'CONFIDENTIAL', false)).resolves.toBeUndefined();
