@@ -48,6 +48,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
         status = HttpStatus.BAD_REQUEST;
         message = 'Foreign key constraint failed. Related record does not exist.';
       } else if (
+        err.name === 'PrismaClientInitializationError' ||
+        ['P1001', 'P1002', 'P1008', 'P1011', 'P1017', 'P2024', 'P2028', 'P2034', 'P2037'].includes(err.code) ||
+        (typeof err.message === 'string' && err.message.includes("Can't reach database server"))
+      ) {
+        status = HttpStatus.SERVICE_UNAVAILABLE;
+        message = 'Service temporarily unavailable. Please try again.';
+      } else if (
         err.name === 'PayloadTooLargeError' ||
         err.type === 'entity.too.large' ||
         err.code === 'LIMIT_FILE_SIZE' ||

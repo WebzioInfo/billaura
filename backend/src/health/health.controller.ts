@@ -7,6 +7,21 @@ import { HealthService } from "./health.service";
 export class HealthController {
   constructor(private healthService: HealthService) {}
 
+  @Get("live")
+  checkLive() {
+    return {
+      success: true,
+      status: "ok",
+      message: "Service is live",
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  @Get("ready")
+  async checkReady() {
+    return this.checkDatabase();
+  }
+
   @Get()
   async check() {
     const data = await this.healthService.checkAll();

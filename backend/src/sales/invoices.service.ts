@@ -1573,7 +1573,7 @@ export class InvoicesService {
     if (txClient) {
       return execute(txClient);
     }
-    return this.prisma.$transaction(execute, { timeout: 20000 });
+    return this.prisma.$transaction(execute, { maxWait: 10000, timeout: 35000 });
   }
 
   async remove(id: string, userId?: string, options?: { allowPurge?: boolean }) {
