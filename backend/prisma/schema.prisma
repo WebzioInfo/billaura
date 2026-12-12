@@ -1688,6 +1688,7 @@ model Account {
   deletedAt                 DateTime?
 
   @@unique([companyId, name])
+  @@index([companyId, deletedAt])
   @@index([companyId, deletedAt, category])
   @@map("accounts")
 }
