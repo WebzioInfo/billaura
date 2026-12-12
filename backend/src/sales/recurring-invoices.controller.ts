@@ -13,14 +13,14 @@ import { RecurringInvoicesService } from './recurring-invoices.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantGuard } from '../common/guards/tenant.guard';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
-import { RequireConfidentialAccess } from '../security/confidential-access.decorator';
-import { PermissionsGuard } from '../auth/permissions.guard';
 
 @Controller('sales/recurring-invoices')
+  import { RequireConfidentialAccess } from "../security/confidential-access.decorator";
+import { PermissionsGuard } from "../auth/permissions.guard";
 @UseGuards(JwtAuthGuard, TenantGuard, PermissionsGuard)
-@RequireConfidentialAccess('NONE')
+@RequireConfidentialAccess("NONE")
 export class RecurringInvoicesController {
-  constructor(private readonly recurringInvoicesService: RecurringInvoicesService) {}
+  constructor(private readonly recurringInvoicesService: RecurringInvoicesService) { }
 
   @Get()
   findAll(@Query() query: PaginationQueryDto) {

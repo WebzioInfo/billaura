@@ -44,16 +44,20 @@ describe('BILL AURA — GOD-LEVEL ERP-WIDE ACCOUNTING INTEGRATION TEST SUITE', (
         return accounts.find((a) => a.id === where.id) || null;
       }),
       findFirst: jest.fn(async ({ where }: any) => {
-        return (
-          accounts.find((a) => {
-            if (a.companyId !== where.companyId) return false;
-            if (where.category && a.category !== where.category) return false;
-            if (where.name?.in && !where.name.in.includes(a.name)) return false;
-            if (typeof where.name === 'string' && a.name !== where.name) return false;
-            if (where.name?.contains && !a.name.toLowerCase().includes(where.name.contains.toLowerCase())) return false;
-            return true;
-          }) || null
-        );
+        const matches = (a: any, w: any): boolean => {
+          if (!w) return true;
+          if (w.companyId && a.companyId !== w.companyId) return false;
+          if (w.category && a.category !== w.category) return false;
+          if (w.code && a.code !== w.code) return false;
+          if (w.name?.in && !w.name.in.includes(a.name)) return false;
+          if (typeof w.name === 'string' && a.name !== w.name) return false;
+          if (w.name?.contains && !a.name.toLowerCase().includes(w.name.contains.toLowerCase())) return false;
+          if (w.OR && Array.isArray(w.OR)) {
+            return w.OR.some((sub: any) => matches(a, sub));
+          }
+          return true;
+        };
+        return accounts.find((a) => matches(a, where)) || null;
       }),
       create: jest.fn(async ({ data }: any) => {
         const newAcc = { id: `acc-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`, balance: 0, ...data };

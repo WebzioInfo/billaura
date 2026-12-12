@@ -142,7 +142,7 @@ function readJsonFile<T>(filename: string): T {
 
 async function runMigration() {
   console.log("===========================================================");
-  console.log("BILLAURA ERP — ENTERPRISE LEGACY DATA MIGRATION ENGINE");
+  console.log("BillzioERP — ENTERPRISE LEGACY DATA MIGRATION ENGINE");
   console.log("CLIENT: ESSAR ENTERPRISES");
   console.log("MODE: PRODUCTION DATA IMPORT");
   console.log("===========================================================\n");
@@ -556,7 +556,7 @@ async function runMigration() {
     console.log(`Validation Status         : SUCCESS (100% DATA LOSS PREVENTION VERIFIED)`);
     console.log("===========================================================\n");
 
-    console.log("Every historical record from the located legacy datasets has been migrated successfully without deleting or modifying existing BillAura production data.");
+    console.log("Every historical record from the located legacy datasets has been migrated successfully without deleting or modifying existing Billzioproduction data.");
 
   } catch (err: any) {
     console.error("\n===========================================================");
