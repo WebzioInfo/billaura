@@ -12,7 +12,7 @@ EXCEPTION
 END $$;
 
 DO $$ BEGIN
-  CREATE TYPE "TaxClassification" AS ENUM ('GST_TAXABLE', 'GST_EXEMPT', 'NIL_RATED', 'ZERO_RATED', 'NON_GST', 'OTHER');
+  CREATE TYPE "TaxClassification" AS ENUM ('UNCLASSIFIED', 'GST_TAXABLE', 'GST_EXEMPT', 'NIL_RATED', 'ZERO_RATED', 'NON_GST', 'OTHER');
 EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;
@@ -25,39 +25,42 @@ ALTER TABLE "products"
 
 ALTER TABLE "invoices"
   ADD COLUMN IF NOT EXISTS "confidentialityLevel" "ConfidentialityLevel" NOT NULL DEFAULT 'NONE',
-  ADD COLUMN IF NOT EXISTS "taxClassification" "TaxClassification" NOT NULL DEFAULT 'GST_TAXABLE';
+  ADD COLUMN IF NOT EXISTS "taxClassification" "TaxClassification" NOT NULL DEFAULT 'UNCLASSIFIED';
 
 ALTER TABLE "purchases"
   ADD COLUMN IF NOT EXISTS "confidentialityLevel" "ConfidentialityLevel" NOT NULL DEFAULT 'NONE',
-  ADD COLUMN IF NOT EXISTS "taxClassification" "TaxClassification" NOT NULL DEFAULT 'GST_TAXABLE';
+  ADD COLUMN IF NOT EXISTS "taxClassification" "TaxClassification" NOT NULL DEFAULT 'UNCLASSIFIED';
 
 ALTER TABLE "expenses"
   ADD COLUMN IF NOT EXISTS "confidentialityLevel" "ConfidentialityLevel" NOT NULL DEFAULT 'NONE',
-  ADD COLUMN IF NOT EXISTS "taxClassification" "TaxClassification" NOT NULL DEFAULT 'GST_TAXABLE';
+  ADD COLUMN IF NOT EXISTS "taxClassification" "TaxClassification" NOT NULL DEFAULT 'UNCLASSIFIED';
 
 ALTER TABLE "journal_entries"
   ADD COLUMN IF NOT EXISTS "confidentialityLevel" "ConfidentialityLevel" NOT NULL DEFAULT 'NONE';
 
 -- ============================================================================
--- IDEMPOTENT BACKFILL (derived ONLY from existing GST data; never from payment method)
--- ============================================================================
-UPDATE "invoices"
-SET "taxClassification" = 'NON_GST'
-WHERE "taxClassification" = 'GST_TAXABLE'
-  AND COALESCE("cgstAmount", 0) = 0
-  AND COALESCE("sgstAmount", 0) = 0
-  AND COALESCE("igstAmount", 0) = 0
-  AND "invoiceType"::text = 'BILL_OF_SUPPLY';
-
--- ============================================================================
 -- VERIFICATION QUERIES (compare against row_counts_before.txt)
 -- ============================================================================
+-- 1. Row counts & money-column checksums:
 -- SELECT COUNT(*) AS invoice_count, COALESCE(SUM("grandTotal"), 0) AS invoice_sum FROM "invoices";
 -- SELECT COUNT(*) AS purchase_count, COALESCE(SUM("grandTotal"), 0) AS purchase_sum FROM "purchases";
 -- SELECT COUNT(*) AS expense_count, COALESCE(SUM("totalAmount"), 0) AS expense_sum FROM "expenses";
+--
+-- 2. NULL checks on new columns (must all be 0):
+-- SELECT COUNT(*) FROM "invoices" WHERE "confidentialityLevel" IS NULL OR "taxClassification" IS NULL;
+-- SELECT COUNT(*) FROM "purchases" WHERE "confidentialityLevel" IS NULL OR "taxClassification" IS NULL;
+-- SELECT COUNT(*) FROM "expenses" WHERE "confidentialityLevel" IS NULL OR "taxClassification" IS NULL;
+--
+-- 3. Counts per classification & confidentiality value:
+-- SELECT "taxClassification", "confidentialityLevel", COUNT(*) FROM "invoices" GROUP BY 1, 2;
+-- SELECT "taxClassification", "confidentialityLevel", COUNT(*) FROM "purchases" GROUP BY 1, 2;
+-- SELECT "taxClassification", "confidentialityLevel", COUNT(*) FROM "expenses" GROUP BY 1, 2;
 
 -- ============================================================================
--- ROLLBACK SQL (run only if reverting Phase A)
+-- ROLLBACK SQL
+-- WARNING: Running rollback AFTER new records have been created with
+--          non-default confidentialityLevel or taxClassification will
+--          permanently lose those column values.
 -- ============================================================================
 -- ALTER TABLE "journal_entries" DROP COLUMN IF EXISTS "confidentialityLevel";
 -- ALTER TABLE "expenses" DROP COLUMN IF EXISTS "taxClassification", DROP COLUMN IF EXISTS "confidentialityLevel";

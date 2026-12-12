@@ -877,7 +877,7 @@ model Invoice {
   id                 String                  @id @default(cuid())
   companyId          String
   confidentialityLevel ConfidentialityLevel  @default(NONE)
-  taxClassification  TaxClassification       @default(GST_TAXABLE)
+  taxClassification  TaxClassification       @default(UNCLASSIFIED)
   businessPartnerId  String
   invoiceNo          String
   invoiceType        InvoiceType             @default(TAX_INVOICE)
@@ -1110,7 +1110,7 @@ model Purchase {
   id                String              @id @default(cuid())
   companyId         String
   confidentialityLevel ConfidentialityLevel @default(NONE)
-  taxClassification TaxClassification   @default(GST_TAXABLE)
+  taxClassification TaxClassification   @default(UNCLASSIFIED)
   businessPartnerId String
   purchaseNo        String
   invoiceType       InvoiceType         @default(PURCHASE_INVOICE)
@@ -1390,7 +1390,7 @@ model Expense {
   id                  String              @id @default(cuid())
   companyId           String
   confidentialityLevel ConfidentialityLevel @default(NONE)
-  taxClassification   TaxClassification   @default(GST_TAXABLE)
+  taxClassification   TaxClassification   @default(UNCLASSIFIED)
   branchId            String?
   categoryId          String?
   subCategory         String?
@@ -3718,6 +3718,7 @@ enum ConfidentialityLevel {
 }
 
 enum TaxClassification {
+  UNCLASSIFIED
   GST_TAXABLE
   GST_EXEMPT
   NIL_RATED

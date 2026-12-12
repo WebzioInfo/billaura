@@ -8,13 +8,17 @@
 2. `02_add_security_tables.sql`
 3. `03_security_audit_log_append_only_trigger.sql` *(optional if Prisma Postgres Free restricts triggers; hash-chain verification still works)*
 
-## Pre-Checks
-- Confirm `billzio_backup_YYYY-MM-DD.dump` and `row_counts_before.txt` exist.
-- Restore backup to a staging/copy database and run steps 1–3 there first.
+## Prisma Migration History Consistency
+- Manual SQL is the primary path for this release. After applying the SQL files, if you use Prisma Migrate history, baseline them with `npx prisma migrate resolve --applied <migration_name>` (or keep manual SQL as the sole path).
+- **Schema Diff Check (must be empty)**:
+  ```powershell
+  npx prisma migrate diff --from-url "<RESTORED_COPY_DIRECT_URL>" --to-schema-datamodel prisma/schema.prisma --exit-code
+  ```
 
 ## Post-Migration Verification
 - Compare `SELECT relname, n_live_tup FROM pg_stat_user_tables ORDER BY relname;` against `row_counts_before.txt`.
-- Verify `SUM("grandTotal")` on `invoices` and `purchases` and `SUM("totalAmount")` on `expenses` are unchanged.
+- Run the NULL checks, per-classification/confidentiality counts, and money-column checksums (`SUM("grandTotal")`, `SUM("totalAmount")`) in `01_add_confidentiality_and_tax_classification.sql`.
 
 ## Rollback
 - Each `.sql` file includes a commented `-- ROLLBACK SQL` section at the bottom.
+- **WARNING**: Rolling back after new data has been written to `confidentialityLevel` or `taxClassification` will lose those values.
