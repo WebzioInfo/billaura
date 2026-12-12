@@ -305,4 +305,13 @@ export class SecurityService {
     }
     return { valid: true, checkedRows: rows.length };
   }
+
+  async getUnclassifiedDocuments(companyId: string) {
+    const [invoices, purchases, expenses] = await Promise.all([
+      (this.prisma as any).invoice.findMany({ where: { companyId, taxClassification: 'UNCLASSIFIED' }, take: 50 }),
+      (this.prisma as any).purchase.findMany({ where: { companyId, taxClassification: 'UNCLASSIFIED' }, take: 50 }),
+      (this.prisma as any).expense.findMany({ where: { companyId, taxClassification: 'UNCLASSIFIED' }, take: 50 }),
+    ]);
+    return { invoices, purchases, expenses };
+  }
 }

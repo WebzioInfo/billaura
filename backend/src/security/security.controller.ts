@@ -76,4 +76,9 @@ export class SecurityController {
   async verifyAuditChain(@Req() req: any) {
     return this.securityService.verifyAuditChain(req.user?.companyId);
   }
+
+  @Get('unclassified')
+  async getUnclassified(@Req() req: any) {
+    return this.securityService.getUnclassifiedDocuments(req.user?.companyId);
+  }
 }
