@@ -155,26 +155,31 @@ export const ZohoTotalsBox: React.FC<ZohoTotalsBoxProps> = ({
         <div className="pt-2 border-t border-[#E5E7EB] space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-4 text-xs">
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="radio"
-                  name="tds_tcs_group"
-                  checked={tdsTcsType === 'TDS'}
-                  onChange={() => handleTypeSelect('TDS')}
-                  className="w-3.5 h-3.5 text-[#408DFB] border-[#CBD5E1] focus:ring-0 cursor-pointer"
-                />
-                <span className={tdsTcsType === 'TDS' ? 'font-medium text-[#2B2F36]' : 'text-[#6B7280]'}>TDS</span>
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="radio"
-                  name="tds_tcs_group"
-                  checked={tdsTcsType === 'TCS'}
-                  onChange={() => handleTypeSelect('TCS')}
-                  className="w-3.5 h-3.5 text-[#408DFB] border-[#CBD5E1] focus:ring-0 cursor-pointer"
-                />
-                <span className={tdsTcsType === 'TCS' ? 'font-medium text-[#2B2F36]' : 'text-[#6B7280]'}>TCS</span>
-              </label>
+              {(['TDS', 'TCS'] as const).map((kind) => {
+                const selected = tdsTcsType === kind;
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => handleTypeSelect(kind)}
+                    className="inline-flex items-center gap-1.5 cursor-pointer select-none"
+                  >
+                    <span
+                      className={cn(
+                        'w-4 h-4 rounded-full border flex items-center justify-center transition-colors bg-white',
+                        selected ? 'border-[#408DFB]' : 'border-[#CBD5E1] hover:border-[#94A3B8]',
+                      )}
+                    >
+                      {selected && <span className="w-2 h-2 rounded-full bg-[#408DFB]" />}
+                    </span>
+                    <span className={selected ? 'font-medium text-[#222536]' : 'text-[#64697D]'}>
+                      {kind}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {tdsTcsType === 'NONE' && (
@@ -238,15 +243,29 @@ export const ZohoTotalsBox: React.FC<ZohoTotalsBoxProps> = ({
           <div className="flex items-center gap-2">
             <span>Round Off</span>
             {onAutoRoundOffChange && (
-              <label className="inline-flex items-center gap-1 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={autoRoundOff}
-                  onChange={(e) => onAutoRoundOffChange(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-[#408DFB] rounded cursor-pointer"
-                />
-                <span className="text-[11px] text-[#64697D]">Auto</span>
-              </label>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoRoundOff}
+                onClick={() => onAutoRoundOffChange(!autoRoundOff)}
+                className="inline-flex items-center gap-1.5 cursor-pointer select-none"
+                title={autoRoundOff ? 'Disable Automatic Round-Off' : 'Enable Automatic Round-Off'}
+              >
+                <span
+                  className={cn(
+                    'relative inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-full transition-colors duration-150',
+                    autoRoundOff ? 'bg-[#408DFB]' : 'bg-[#D1D5DB]',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'inline-block h-[14px] w-[14px] transform rounded-full bg-white shadow-xs transition-transform duration-150',
+                      autoRoundOff ? 'translate-x-[16px]' : 'translate-x-[2px]',
+                    )}
+                  />
+                </span>
+                <span className="text-[11px] font-medium text-[#64697D]">Auto</span>
+              </button>
             )}
           </div>
           <span className="font-medium text-[#2B2F36] tabular-nums">

@@ -831,7 +831,7 @@ export const JournalVoucherForm: React.FC = () => {
     queryKey: ['accounts-lookup-full'],
     queryFn: async () => {
       const res = await api.get('/accounts/lookup', {
-        params: { limit: 200 },
+        params: { limit: 100 },
       });
       return ensureArray<AccountOption>(res);
     },

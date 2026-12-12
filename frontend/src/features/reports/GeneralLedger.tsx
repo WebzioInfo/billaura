@@ -196,7 +196,7 @@ export const GeneralLedger: React.FC = () => {
   const { data: accountsLookup = [] } = useQuery<AccountOption[]>({
     queryKey: ['accounts-lookup-filter'],
     queryFn: async () => {
-      const res = await apiClient.get('/accounts/lookup', { params: { limit: 200 } });
+      const res = await apiClient.get('/accounts/lookup', { params: { limit: 100 } });
       const items = res.data?.data || res.data || [];
       return Array.isArray(items) ? items : [];
     },

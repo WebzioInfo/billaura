@@ -142,7 +142,7 @@ export const CreditNoteForm: React.FC = () => {
   const { data: products = [] } = useQuery({
     queryKey: ['products-all'],
     queryFn: async () => {
-      const res = await apiClient.get('/products', { params: { limit: 200 } });
+      const res = await apiClient.get('/products', { params: { limit: 100 } });
       const list = res.data?.data?.items || res.data?.items || res.data || [];
       return Array.isArray(list) ? list : [];
     },
@@ -152,7 +152,7 @@ export const CreditNoteForm: React.FC = () => {
   const { data: accounts = [] } = useQuery({
     queryKey: ['chart-of-accounts-lookup'],
     queryFn: async () => {
-      const res = await apiClient.get('/accounts', { params: { limit: 200 } });
+      const res = await apiClient.get('/accounts', { params: { limit: 100 } });
       const list = res.data?.data?.items || res.data?.items || res.data || [];
       return Array.isArray(list) ? list : [];
     },

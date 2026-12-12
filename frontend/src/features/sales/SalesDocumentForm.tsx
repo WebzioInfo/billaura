@@ -249,7 +249,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const { data: revenueAccountsData = [] } = useQuery<any[]>({
     queryKey: ['revenue-accounts-lookup'],
     queryFn: async () => {
-      const res = await apiClient.get<any>('/accounts', { params: { limit: 200 } });
+      const res = await apiClient.get<any>('/accounts', { params: { limit: 100 } });
       const list = res?.data?.data || res?.data || res || [];
       return Array.isArray(list)
         ? list.filter((a: any) => (a.category === 'REVENUE' || a.categoryName === 'REVENUE') && !a.isGroup)
