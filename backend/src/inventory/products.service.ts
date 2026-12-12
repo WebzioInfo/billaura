@@ -305,7 +305,7 @@ export class ProductsService {
       });
 
       return fullProduct || product;
-    });
+    }, { maxWait: 10000, timeout: 20000 });
   }
 
   async update(id: string, dto: UpdateProductDto) {

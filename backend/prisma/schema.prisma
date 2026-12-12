@@ -590,6 +590,7 @@ model BusinessPartner {
   @@index([companyId])
   @@index([bpType])
   @@index([companyId, deletedAt])
+  @@index([companyId, bpType, deletedAt])
   @@map("business_partners")
 }
 
@@ -1678,6 +1679,7 @@ model Account {
   deletedAt                 DateTime?
 
   @@unique([companyId, name])
+  @@index([companyId, deletedAt, category])
   @@map("accounts")
 }
 

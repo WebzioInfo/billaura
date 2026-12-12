@@ -31,6 +31,8 @@ export interface ZohoTotalsBoxProps {
   adjustment?: number;
   onAdjustmentChange?: (val: number) => void;
   roundOff?: number;
+  autoRoundOff?: boolean;
+  onAutoRoundOffChange?: (enabled: boolean) => void;
   total: number;
   currencySymbol?: string;
   className?: string;
@@ -50,6 +52,8 @@ export const ZohoTotalsBox: React.FC<ZohoTotalsBoxProps> = ({
   adjustment = 0,
   onAdjustmentChange,
   roundOff = 0,
+  autoRoundOff = true,
+  onAutoRoundOffChange,
   total,
   currencySymbol = '₹',
   className,
@@ -228,11 +232,26 @@ export const ZohoTotalsBox: React.FC<ZohoTotalsBoxProps> = ({
         )}
       </div>
 
-      {/* Round Off (if not zero) */}
-      {roundOff !== 0 && (
+      {/* Round Off */}
+      {(roundOff !== 0 || onAutoRoundOffChange) && (
         <div className="flex items-center justify-between text-[#6B7280]">
-          <span>Round Off</span>
-          <span className="font-medium text-[#2B2F36]">{formatCur(roundOff)}</span>
+          <div className="flex items-center gap-2">
+            <span>Round Off</span>
+            {onAutoRoundOffChange && (
+              <label className="inline-flex items-center gap-1 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={autoRoundOff}
+                  onChange={(e) => onAutoRoundOffChange(e.target.checked)}
+                  className="w-3.5 h-3.5 accent-[#408DFB] rounded cursor-pointer"
+                />
+                <span className="text-[11px] text-[#64697D]">Auto</span>
+              </label>
+            )}
+          </div>
+          <span className="font-medium text-[#2B2F36] tabular-nums">
+            {roundOff > 0 ? `+${formatCur(roundOff)}` : formatCur(roundOff)}
+          </span>
         </div>
       )}
 
