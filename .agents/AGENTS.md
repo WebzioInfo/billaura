@@ -88,4 +88,4 @@ Optimize database queries, indexes, pagination, and React Query usage.
 - Do not introduce shortcuts, mock data, or temporary fixes.
 - Do not use hardcoded tenant values.
 - Do not add unnecessary dependencies or third-party libraries.
-- Refactor using only the existing technology stack: React, TypeScript, TanStack Query, Axios, Tailwind CSS, NestJS, Prisma, MySQL.
+- Refactor using only the existing technology stack: React, TypeScript, TanStack Query, Axios, Tailwind CSS, NestJS, Prisma, PostgreSQL.
