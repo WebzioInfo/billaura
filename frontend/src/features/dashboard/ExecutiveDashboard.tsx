@@ -65,54 +65,68 @@ export const ExecutiveDashboard: React.FC = () => {
 
   // Queries
   const companyId = user?.companyId;
-  const { data, isLoading } = useQuery<any>({
+  const { data, isLoading, isError, refetch: refetchSummary } = useQuery<any>({
     queryKey: ['dashboard-summary', companyId, cashFlowRange],
     queryFn: async () => {
       const res = await apiClient.get<any>('/dashboard/summary', {
         params: {
           period: mapRangeToPeriod(cashFlowRange),
         },
-      }).catch(() => null);
+      });
       return res?.data || res || null;
     },
     enabled: !!companyId,
     staleTime: 60_000,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
+    refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
   });
 
-  // Independent Income & Expense query (only updates Income & Expense card)
-  const { data: incomeExpenseQueryData, isFetching: isFetchingIncomeExpense } = useQuery<any>({
-    queryKey: ['dashboard-income-expense', companyId, incomeExpenseRange, incomeExpenseBasis],
+  // Independent Income & Expense query (only fires when filter differs from primary summary)
+  const needsSeparateIncomeExpense =
+    incomeExpenseRange !== cashFlowRange || incomeExpenseBasis.toLowerCase() !== 'accrual';
+  const { data: incomeExpenseOverride, isFetching: isFetchingIncomeExpense } = useQuery<any>({
+    queryKey: ['dashboard-summary', companyId, incomeExpenseRange, incomeExpenseBasis.toLowerCase()],
     queryFn: async () => {
       const res = await apiClient.get<any>('/dashboard/summary', {
         params: {
           period: mapRangeToPeriod(incomeExpenseRange),
           basis: incomeExpenseBasis.toLowerCase(),
         },
-      }).catch(() => null);
+      });
       return res?.data || res || null;
     },
-    enabled: !!companyId,
+    enabled: !!companyId && needsSeparateIncomeExpense,
     staleTime: 60_000,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
+    refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
   });
+  const incomeExpenseQueryData = needsSeparateIncomeExpense ? incomeExpenseOverride : data;
 
-  // Independent Top Expenses query (only updates Top Expenses card)
-  const { data: topExpenseData, isFetching: isFetchingTopExpenses } = useQuery<any>({
-    queryKey: ['dashboard-top-expenses', companyId, topExpenseRange],
+  // Independent Top Expenses query (only fires when filter differs from primary summary)
+  const needsSeparateTopExpenses = topExpenseRange !== cashFlowRange;
+  const { data: topExpenseOverride, isFetching: isFetchingTopExpenses } = useQuery<any>({
+    queryKey: ['dashboard-summary', companyId, topExpenseRange, 'top-expenses'],
     queryFn: async () => {
       const res = await apiClient.get<any>('/dashboard/summary', {
         params: {
           period: mapRangeToPeriod(topExpenseRange),
           topExpensePeriod: mapRangeToPeriod(topExpenseRange),
         },
-      }).catch(() => null);
+      });
       return res?.data || res || null;
     },
-    enabled: !!companyId,
+    enabled: !!companyId && needsSeparateTopExpenses,
     staleTime: 60_000,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
+    refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
   });
+  const topExpenseData = needsSeparateTopExpenses ? topExpenseOverride : data;
 
   const { data: bankAccounts = [] } = useQuery<any[]>({
     queryKey: ['bank-accounts', companyId],

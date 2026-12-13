@@ -61,12 +61,21 @@ export class ApiClient {
 
     // Request interceptor to inject Authorization and Company headers
     this.instance.interceptors.request.use(
-      (config) => {
+      async (config) => {
         (config as any)._startTime = Date.now();
 
-        const token = TokenService.getAccessToken();
-        if (token && config.headers) {
-          config.headers.Authorization = `Bearer ${token}`;
+        if (this.isRefreshing && !config.url?.includes('/auth/refresh')) {
+          const newToken = await new Promise<string | null>((resolve, reject) => {
+            this.failedQueue.push({ resolve, reject });
+          });
+          if (newToken && config.headers) {
+            config.headers.Authorization = `Bearer ${newToken}`;
+          }
+        } else {
+          const token = TokenService.getAccessToken();
+          if (token && config.headers) {
+            config.headers.Authorization = `Bearer ${token}`;
+          }
         }
         
         const csrfToken = TokenService.getCsrfToken();
