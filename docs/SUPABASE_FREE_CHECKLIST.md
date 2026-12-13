@@ -1,6 +1,6 @@
 # Billzio (BillAura) — Supabase Free Plan Optimisation Checklist
 
-**Progress: 1/24**
+**Progress: 2/24**
 
 ## PRE-REQUISITE: DOCS & PLAN VERIFICATION
 - [x] **0.1**: Verify current Supabase Free Plan, Prisma 6, Vercel, and TanStack Query limits/settings against official docs; save `docs/SUPABASE_FREE_PLAN.md`
@@ -10,7 +10,7 @@
 - [ ] **1.2**: Measure list/report/export/lookup endpoints (rows, bytes, queries, duration, peak connections) and save `docs/AUDIT_DATA_VOLUME.md`
 
 ## STEP 2: STOP UNBOUNDED FETCHING (backend)
-- [ ] **2.1**: Shared pagination mechanism (default 25, max 100, reject >100 with 400; offset for small tables, keyset/cursor with id tiebreaker for large append-heavy tables; count only `where`)
+- [x] **2.1**: Shared pagination mechanism (default 25, max 100, reject >100 with 400; offset for small tables, keyset/cursor with id tiebreaker for large append-heavy tables; count only `where`)
 - [ ] **2.2**: Replace unbounded lists with paginated/filtered/sorted queries; dropdowns -> async search (max 20-50)
 - [ ] **2.3**: `select` only needed columns in lists; no heavy blobs/deep includes; add test/linter for heavy fields
 - [ ] **2.4**: Reports & exports: require date range, DB-side aggregation, stream/chunk/background-job large exports; prove statutory report values unchanged
