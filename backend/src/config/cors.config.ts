@@ -14,9 +14,10 @@ export const corsOptions = (allowedOrigins: string[]): CorsOptions => {
 
       const normalizedRequest = requestOrigin.trim().replace(/\/+$/, '').toLowerCase();
 
-      // If wildcard is specified or no origins configured, allow
-      if (normalizedOrigins.includes('*') || normalizedOrigins.length === 0) {
-        return callback(null, true);
+      // Fail closed when an allowlist is missing. Credentialed wildcard CORS
+      // would allow an untrusted website to issue authenticated requests.
+      if (normalizedOrigins.length === 0) {
+        return callback(null, false);
       }
 
       const isAllowed = normalizedOrigins.some((allowed) => {
@@ -25,7 +26,8 @@ export const corsOptions = (allowedOrigins: string[]): CorsOptions => {
           const rootDomain = allowed.slice(2);
           try {
             const parsed = new URL(requestOrigin);
-            return parsed.hostname.endsWith(rootDomain);
+            const host = parsed.hostname.toLowerCase();
+            return host === rootDomain || host.endsWith('.' + rootDomain);
           } catch {
             return false;
           }

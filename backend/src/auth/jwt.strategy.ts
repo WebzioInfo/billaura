@@ -23,6 +23,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       roleId: payload.roleId,
       globalRole: payload.globalRole,
       role: payload.role,
+      permissions: Array.isArray(payload.permissions) ? payload.permissions : [],
     };
   }
 }

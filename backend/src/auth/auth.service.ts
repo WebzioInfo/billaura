@@ -22,6 +22,27 @@ export class AuthService {
     private readonly mailService: MailService,
   ) {}
 
+  /**
+   * Resolve permissions only when issuing a token, never on ordinary API
+   * requests. This keeps route authorization fast while preserving custom-role
+   * permissions in the signed access token.
+   */
+  private async resolvePermissions(
+    companyId: string | null,
+    roleId: string | null,
+    globalRole: string,
+    companyRole: string | null,
+  ): Promise<string[]> {
+    if (globalRole === 'SUPER_ADMIN' || companyRole === 'ADMIN') return ['*'];
+    if (!companyId || !roleId) return [];
+
+    const role = await this.prisma.role.findFirst({
+      where: { id: roleId, companyId, deletedAt: null },
+      include: { permissions: true },
+    });
+    return role?.permissions.map((permission) => `${permission.resource}:${permission.action}`) ?? [];
+  }
+
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) return null;
@@ -109,6 +130,7 @@ export class AuthService {
     const companyRole = user.globalRole === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : (firstCompanyUser?.role || null);
     const customRoleId = user.globalRole === 'SUPER_ADMIN' ? null : (firstCompanyUser?.customRoleId || null);
     const onboardingStep = user.globalRole === 'SUPER_ADMIN' ? 'COMPLETED' : (firstCompanyUser?.company?.onboardingStep || 'BUSINESS_DETAILS');
+    const permissions = await this.resolvePermissions(companyId, customRoleId, user.globalRole, companyRole);
 
     const refreshToken = await this.sessionService.createSession(user.id, userAgent, ipAddress, companyId || undefined, loginDto.rememberMe);
 
@@ -121,6 +143,7 @@ export class AuthService {
       roleId: customRoleId,
       globalRole: user.globalRole,
       onboardingStep: onboardingStep,
+      permissions,
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -144,7 +167,7 @@ export class AuthService {
         onboardingStep: payload.onboardingStep,
       },
       tenant: companyId ? { id: companyId } : null,
-      permissions: []
+      permissions,
     };
   }
 
@@ -247,6 +270,7 @@ export class AuthService {
     const companyRole = user.globalRole === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : (firstCompanyUser?.role || null);
     const customRoleId = user.globalRole === 'SUPER_ADMIN' ? null : (firstCompanyUser?.customRoleId || null);
     const onboardingStep = user.globalRole === 'SUPER_ADMIN' ? 'COMPLETED' : (firstCompanyUser?.company?.onboardingStep || 'BUSINESS_DETAILS');
+    const permissions = await this.resolvePermissions(companyId, customRoleId, user.globalRole, companyRole);
 
     // Create session & refresh token with companyId
     const refreshToken = await this.sessionService.createSession(user.id, undefined, undefined, companyId || undefined);
@@ -261,6 +285,7 @@ export class AuthService {
       roleId: customRoleId,
       globalRole: user.globalRole,
       onboardingStep,
+      permissions,
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -284,7 +309,7 @@ export class AuthService {
         onboardingStep,
       },
       tenant: companyId ? { id: companyId } : null,
-      permissions: []
+      permissions,
     };
   }
 
@@ -304,6 +329,7 @@ export class AuthService {
     const companyRole = user.globalRole === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : (activeCompanyUser?.role || null);
     const customRoleId = user.globalRole === 'SUPER_ADMIN' ? null : (activeCompanyUser?.customRoleId || null);
     const onboardingStep = user.globalRole === 'SUPER_ADMIN' ? 'COMPLETED' : (activeCompanyUser?.company?.onboardingStep || 'BUSINESS_DETAILS');
+    const permissions = await this.resolvePermissions(activeCompanyId, customRoleId, user.globalRole, companyRole);
 
     const payload = { 
       email: user.email, 
@@ -314,6 +340,7 @@ export class AuthService {
       roleId: customRoleId,
       globalRole: user.globalRole,
       onboardingStep,
+      permissions,
     };
 
     const accessToken = this.jwtService.sign(payload);
@@ -337,7 +364,7 @@ export class AuthService {
         onboardingStep,
       },
       tenant: activeCompanyId ? { id: activeCompanyId } : null,
-      permissions: []
+      permissions,
     };
   }
 

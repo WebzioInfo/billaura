@@ -19,7 +19,23 @@ export class HealthController {
 
   @Get("ready")
   async checkReady() {
-    return this.checkDatabase();
+    const [database, schema] = await Promise.all([
+      this.healthService.checkDatabase(),
+      this.healthService.checkConfidentialSchemaReadiness(),
+    ]);
+    const isReady = database.status === 'up' && schema.status === 'up';
+    const response = {
+      success: isReady,
+      status: isReady ? 'ok' : 'error',
+      message: isReady ? 'Service is ready' : schema.status === 'down' ? schema.message : database.message,
+      data: { database, schema },
+      timestamp: new Date().toISOString(),
+    };
+
+    if (!isReady) {
+      throw new ServiceUnavailableException(response);
+    }
+    return response;
   }
 
   @Get()

@@ -59,7 +59,6 @@ describe('AccountingEngineService Double-Entry Invariants (Phase 0)', () => {
   it('posts balanced journal entry and preserves trial balance debit === credit', async () => {
     let createdEntry: any = null;
     const mockPrisma: any = {
-      journalEntry: { findFirst: jest.fn().mockResolvedValue(null) },
       account: {
         findMany: jest.fn().mockResolvedValue([
           { id: 'ar-1', name: 'Accounts Receivable', isGroup: false, nature: 'DEBIT' },
