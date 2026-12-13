@@ -1,6 +1,6 @@
 # Billzio (BillAura) — Full Audit Checklist
 
-**Progress: 4/23**
+**Progress: 5/23**
 
 ## PHASE 0: BASELINE (measure only)
 - [x] **0.1**: Measure git state, backend type-check, lint, full Jest totals, frontend type-check, lint, build sizes (largest chunks), backend build; request counts/timings & query counts per request on disposable DB; save as `docs/AUDIT_BASELINE.md`
@@ -13,7 +13,7 @@
 ## PHASE 2: FIX EVERYTHING THAT FAILS
 - [ ] **2.1**: Fix backend/frontend type-check, lint (separate behaviour-neutral commit), unit tests, and production builds
 - [ ] **2.2**: Close all open items in `docs/CONFIDENTIAL_CHECKLIST.md` & audit-fix list (route policy permissions, hard-delete -> cancel/reverse, `validateTaxClassification`, audit rows in same tx, masking on all outputs, tenant-scoped storage, HttpOnly refresh cookie + tests, CORS root-domain, PWA shortcuts, goods-receipt, platform pages, schema readiness, Supabase SSL, pgbouncer-safe)
-- [ ] **2.3**: Platform routes always require `SUPER_ADMIN`; `CONFIDENTIAL_ENFORCEMENT` default off + prod startup warning + report-then-enforce rollout
+- [x] **2.3**: Platform routes always require `SUPER_ADMIN`; `CONFIDENTIAL_ENFORCEMENT` default off + prod startup warning + report-then-enforce rollout
 
 ## PHASE 3: API AUDIT PER ROLE (supertest/e2e against real app + disposable DB)
 - [ ] **3.1**: Generate route inventory + expected role x route matrix
