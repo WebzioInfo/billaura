@@ -1,12 +1,12 @@
 # Billzio (BillAura) — Supabase Free Plan Optimisation Checklist
 
-**Progress: 2/24**
+**Progress: 3/24**
 
 ## PRE-REQUISITE: DOCS & PLAN VERIFICATION
 - [x] **0.1**: Verify current Supabase Free Plan, Prisma 6, Vercel, and TanStack Query limits/settings against official docs; save `docs/SUPABASE_FREE_PLAN.md`
 
 ## STEP 1: REPRODUCE AND MEASURE
-- [ ] **1.1**: Add large synthetic dataset option to `scripts/test-env/seed-synthetic.ts` (50k invoices, 200k lines, 100k ledger rows, 20k products, 20k customers across 2 companies)
+- [ ] **1.1**: Add large synthetic dataset option to `scripts/test-env/seed-synthetic.ts` (50k invoices, 200k lines, 100k ledger rows, 20k products, 20k customers across 2 companies) *(590a49b: `seed-large-synthetic.ts` created; NOT RUN — Docker/local Postgres not installed & `TEST_DATABASE_URL` not set)*
 - [ ] **1.2**: Measure list/report/export/lookup endpoints (rows, bytes, queries, duration, peak connections) and save `docs/AUDIT_DATA_VOLUME.md`
 
 ## STEP 2: STOP UNBOUNDED FETCHING (backend)
@@ -18,7 +18,7 @@
 - [ ] **2.6**: Response size & query-count budget tests + compression + ETag/Cache-Control for safe GETs
 
 ## STEP 3: CONNECTION AND TIMEOUT SAFETY (Supabase free plan, serverless)
-- [ ] **3.1**: Inspect `PrismaService`; configure small per-instance pool (1-3, env-configurable), timeouts, single `PrismaClient`, transaction pooler (`pgbouncer=true`) + `DIRECT_URL`
+- [x] **3.1**: Inspect `PrismaService`; configure small per-instance pool (1-3, env-configurable), timeouts, single `PrismaClient`, transaction pooler (`pgbouncer=true`) + `DIRECT_URL` *(f48c5ab + 0b2de5d: `prisma.service.spec.ts` 4/4 passing)*
 - [ ] **3.2**: Short transactions (<5s), `SET LOCAL statement_timeout`, server-side per-request timeout (503/504), no session-level locks/SET
 - [ ] **3.3**: Concurrency limiter/semaphore per request & company; bounded read-only retries with exponential backoff + jitter on P1001/P1002/P2024
 - [ ] **3.4**: Remove/neutralise DB polling (`backup_jobs` interval, `SELECT 1` keep-alives); cheap cacheable health checks
