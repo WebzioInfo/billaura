@@ -42,7 +42,7 @@ function parsePaymentMetadata(payment: any) {
         meta = JSON.parse(payment.notes);
         cleanNotes = meta.notes || '';
       }
-    } catch (_) {
+    } catch {
       // plain text note
     }
   }
@@ -245,7 +245,7 @@ export class PurchasePaymentsService {
 
     // 1. Resolve Bank and Ledger Account
     const isCashPayment = dto.method === 'CASH';
-    let ledgerId = dto.bankAccountId?.trim() || undefined;
+    const ledgerId = dto.bankAccountId?.trim() || undefined;
 
     let bank: any = null;
     let ledger: any = null;

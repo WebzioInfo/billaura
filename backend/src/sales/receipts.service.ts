@@ -723,7 +723,7 @@ export class ReceiptsService {
     });
   }
 
-  async remove(id: string, userId: string) {
+  async remove(id: string, _userId: string) {
     const companyId = CompanyContext.getCompanyId();
     if (!companyId) {
       throw new ConflictException('Company context is required');

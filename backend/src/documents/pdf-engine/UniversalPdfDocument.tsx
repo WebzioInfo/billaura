@@ -2,22 +2,22 @@ import React from 'react';
 import { PdfDocumentData } from './pdf-document.types';
 
 export interface ReactPdfModule {
-  Document: any;
-  Page: any;
-  Text: any;
-  View: any;
-  StyleSheet: any;
-  Image: any;
-  [key: string]: any;
+  Document: React.ComponentType<Record<string, unknown>>;
+  Page: React.ComponentType<Record<string, unknown>>;
+  Text: React.ComponentType<Record<string, unknown>>;
+  View: React.ComponentType<Record<string, unknown>>;
+  StyleSheet: { create: (styles: Record<string, Record<string, unknown>>) => Record<string, Record<string, unknown>> };
+  Image: React.ComponentType<Record<string, unknown>>;
+  [key: string]: unknown;
 }
 
-const fmt = (num: any): string => {
+const fmt = (num: unknown): string => {
   const n = Number(num);
   return isNaN(n) ? '0.00' : n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
-let cachedStyles: any = null;
-const getStyles = (StyleSheet: any) => {
+let cachedStyles: Record<string, Record<string, unknown>> | null = null;
+const getStyles = (StyleSheet: ReactPdfModule['StyleSheet']) => {
   if (cachedStyles) return cachedStyles;
   cachedStyles = StyleSheet.create({
     page: {
@@ -413,11 +413,10 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
   const taxBreakup = data?.taxBreakup || [];
   const currency = totals.currency || '₹';
 
-  const isReceipt = document.docType === 'PAYMENT_RECEIPT' || document.docType === 'FEE_RECEIPT';
   const isBillOfSupply = document.docType === 'BILL_OF_SUPPLY';
   const isInterstate = Number(totals.igstAmount || 0) > 0;
 
-  const template = (data as any).template;
+  const template = (data as PdfDocumentData & { template?: { logoSettings?: { position?: string; width?: number; showLogo?: boolean } } }).template;
   const logoSettings = template?.logoSettings || {};
   const logoPos = logoSettings.position || 'left';
   const logoWidth = logoSettings.width ? Math.min(240, Math.max(40, Number(logoSettings.width))) : 140;
@@ -717,7 +716,7 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
                 <Text style={[ssStyles.thCell, { width: '15%', borderRightWidth: 0 }]}>Amount</Text>
               </View>
 
-              {items.map((it: any, idx: number) => {
+              {items.map((it, idx: number) => {
                 const qty = Number(it.qty || 1);
                 const rate = Number(it.rate || 0);
                 const taxable = qty * rate;

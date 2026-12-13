@@ -10,7 +10,6 @@ import { AccountingEngineService } from '../accounting/accounting-engine.service
 import { CommissionsService } from '../commissions/commissions.service';
 import { SequenceService } from '../shared/sequence/sequence.service';
 import { PdfEngineService } from './pdf-engine.service';
-import { analyzeDatabaseTarget } from '../common/utils/database-safety.util';
 
 @Injectable()
 export class InvoicesService {
@@ -225,7 +224,7 @@ export class InvoicesService {
     });
 
     const now = new Date();
-    let totalInvoices = invoices.length;
+    const totalInvoices = invoices.length;
     let totalAmount = 0;
     let paidAmount = 0;
     let unpaidAmount = 0;
@@ -951,7 +950,7 @@ export class InvoicesService {
 
     // 4. Pre-validate stock availability for outgoing sales
     if (!isCreditNote && !allowNegativeStock) {
-      for (const [productId, { totalQty, product }] of aggregatedQtyPerProduct.entries()) {
+      for (const [_productId, { totalQty, product }] of aggregatedQtyPerProduct.entries()) {
         const stock = await tx.stock.findFirst({
           where: { companyId, productId: product.id, warehouseId },
         });
@@ -2127,7 +2126,7 @@ export class InvoicesService {
 
       // Category & Tax Treatment
       let categorySnapshot = invoice.categorySnapshot;
-      let taxSnapshot = invoice.taxSnapshot;
+      const taxSnapshot = invoice.taxSnapshot;
       let overrideTaxPref = dto.taxPreference;
 
       if (dto.invoiceCategoryId) {
@@ -2260,7 +2259,7 @@ export class InvoicesService {
       }
 
       let targetStatus = dto.status || invoice.status;
-      let amountPaid = Number(dto.amountPaid !== undefined ? dto.amountPaid : invoice.amountPaid);
+      const amountPaid = Number(dto.amountPaid !== undefined ? dto.amountPaid : invoice.amountPaid);
       if (targetStatus === 'SENT' || targetStatus === 'PAID' || targetStatus === 'PARTIAL') {
         if (amountPaid >= grandTotal && grandTotal > 0) {
           targetStatus = 'PAID';

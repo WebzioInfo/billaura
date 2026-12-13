@@ -3,8 +3,8 @@ import { VendorsService } from './vendors.service';
 import { PrismaService } from '../database/prisma.service';
 import { SequenceService } from '../shared/sequence/sequence.service';
 import { AccountingEngineService } from '../accounting/accounting-engine.service';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { CreateVendorDto, UpdateVendorDto } from './dto/vendor.dto';
+import { BadRequestException } from '@nestjs/common';
+import { CreateVendorDto } from './dto/vendor.dto';
 
 describe('VendorsService - Zoho Vendor Management Integrity', () => {
   let service: VendorsService;

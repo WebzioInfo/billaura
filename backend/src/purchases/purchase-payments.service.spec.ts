@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { PurchasePaymentsService } from './purchase-payments.service';
 import { PrismaService } from '../database/prisma.service';
 import { AccountingEngineService } from '../accounting/accounting-engine.service';

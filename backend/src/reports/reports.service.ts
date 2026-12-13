@@ -1,6 +1,5 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
-import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class ReportsService {
@@ -1142,7 +1141,7 @@ export class ReportsService {
       // Extract real document number if reference is a generated batch/daybook tag
       let voucherNo = ref || ('JV-' + entry.id.substring(0, 7).toUpperCase());
       if (refUpper.startsWith('DAYBOOK-') || !ref) {
-        const docMatch = desc.match(/\b(INV|REC|PAY|BIL|PUR|EXP|CN|DN|JV|B2B)[A-Za-z0-9\-\/]+\b/i);
+        const docMatch = desc.match(/\b(INV|REC|PAY|BIL|PUR|EXP|CN|DN|JV|B2B)[A-Za-z0-9-/]+\b/i);
         if (docMatch) {
           voucherNo = docMatch[0];
         }

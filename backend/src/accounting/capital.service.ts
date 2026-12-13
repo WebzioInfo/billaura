@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CompanyContext } from '../common/context/company-context';
 import { CreateCapitalTransactionDto } from './capital.controller';
@@ -118,7 +118,7 @@ export class CapitalService {
 
     return this.prisma.$transaction(async (tx) => {
       // 1. Resolve Bank/Cash Account
-      let bank = await tx.bankAccount.findFirst({
+      const bank = await tx.bankAccount.findFirst({
         where: { id: dto.bankAccountId, companyId, deletedAt: null },
       });
       let cash: any = null;

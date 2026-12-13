@@ -9,7 +9,7 @@ describe('Phase A — Tenant Isolation for New Security Models (I7)', () => {
     'confidentialAccessGrant',
   ] as const;
 
-  it.each(newModels)('scopes %s queries to the active CompanyContext companyId', async (model) => {
+  it.each(newModels)('scopes %s queries to the active CompanyContext companyId', async (_model) => {
     const rows = [
       { id: '1', companyId: 'comp-a' },
       { id: '2', companyId: 'comp-b' },

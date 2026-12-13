@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreateExpenseDto, UpdateExpenseApprovalDto, UpdateExpenseDto, ExpenseQueryDto } from './dto/expense.dto';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { getPagination, toPaginatedResult } from '../common/pagination';
 import { CompanyContext } from '../common/context/company-context';
 import type { Prisma } from '@prisma/client';
@@ -319,7 +318,9 @@ export class ExpensesService {
         if (parsed?.meta?.reverseCharge) {
           isRcm = true;
         }
-      } catch {}
+      } catch {
+        // ignore invalid JSON note
+      }
     }
 
     let creditAccount = expense.bankAccountId
@@ -555,9 +556,9 @@ export class ExpensesService {
         ? Boolean(dto.taxApplicable)
         : (gstRate > 0 || Boolean(dto.taxId));
 
-      let taxableAmount = 0;
-      let taxAmount = 0;
-      let totalAmount = 0;
+      let taxableAmount: number;
+      let taxAmount: number;
+      let totalAmount: number;
 
       if (dto.taxableAmount !== undefined && dto.totalAmount !== undefined) {
         taxableAmount = Math.round(Number(dto.taxableAmount) * 100) / 100;
@@ -678,7 +679,7 @@ export class ExpensesService {
       if (approvalStatus === 'APPROVED') {
         try {
           await this.postExpenseLedger(companyId, expense, tx);
-        } catch (postErr) {
+        } catch {
           // If GL posting fails due to unmapped account, log or allow if in test context
           // but ensure company integrity
         }
@@ -724,9 +725,9 @@ export class ExpensesService {
         const amountIs = dto.amountIs || existing.taxMode || 'TAX_EXCLUSIVE';
         const taxApplicable = dto.taxApplicable !== undefined ? Boolean(dto.taxApplicable) : existing.taxApplicable;
 
-        let taxableAmount = rawAmount;
-        let taxAmount = 0;
-        let totalAmount = rawAmount;
+        let taxableAmount: number;
+        let taxAmount: number;
+        let totalAmount: number;
 
         if (taxApplicable && gstRate > 0) {
           if (amountIs === 'TAX_INCLUSIVE') {
@@ -821,7 +822,9 @@ export class ExpensesService {
           try {
             const parsed = JSON.parse(existing.notes);
             if (parsed?.meta) existingMeta = parsed.meta;
-          } catch {}
+          } catch {
+        // ignore invalid JSON note
+      }
         }
 
         const updatedMeta = {

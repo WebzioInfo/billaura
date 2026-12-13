@@ -4,7 +4,7 @@ import { PrismaService } from '../database/prisma.service';
 import { SequenceService } from '../shared/sequence/sequence.service';
 import { CompanyContext } from '../common/context/company-context';
 import { AccountCategory } from '@prisma/client';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 describe('ProductsService & Accounting Integration', () => {
   let service: ProductsService;
@@ -59,7 +59,7 @@ describe('ProductsService & Accounting Integration', () => {
     deletedAt: null,
   };
 
-  const mockDeletedAccount = {
+  const _mockDeletedAccount = {
     id: 'acc-deleted',
     companyId: mockCompanyId,
     name: 'Archived Revenue',
@@ -291,7 +291,7 @@ describe('ProductsService & Accounting Integration', () => {
       prisma.product.create.mockResolvedValue(createdRecord);
       prisma.product.findUnique.mockResolvedValue(createdRecord);
 
-      const res = await service.create({
+      await service.create({
         name: 'Consulting Service',
         isService: true,
         minStock: 50, // Should be overridden to 0 for service

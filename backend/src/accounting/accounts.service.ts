@@ -5,7 +5,7 @@ import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { getPagination, toPaginatedResult } from '../common/pagination';
 import { CompanyContext } from '../common/context/company-context';
 import { AccountCategory, AccountSubCategory, AccountNature, AccountBalanceType } from '@prisma/client';
-import { getAccountTypeMetadata, mapLegacyAccountToDetailedType, ACCOUNT_TYPES_METADATA } from './constants/account-types.constant';
+import { getAccountTypeMetadata, mapLegacyAccountToDetailedType } from './constants/account-types.constant';
 import type { Prisma } from '@prisma/client';
 
 @Injectable()
@@ -845,7 +845,7 @@ export class AccountsService {
       }
     }
 
-    let meta = dto.accountType ? getAccountTypeMetadata(dto.accountType) : null;
+    const meta = dto.accountType ? getAccountTypeMetadata(dto.accountType) : null;
     let targetCategory = dto.category;
     if (meta) {
       targetCategory = meta.mainGroup as AccountCategory;

@@ -21,7 +21,6 @@ import {
   UpdateExpenseCategoryDto,
   ExpenseQueryDto,
 } from "./dto/expense.dto";
-import { PaginationQueryDto } from "../common/dto/pagination-query.dto";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { TenantGuard } from "../common/guards/tenant.guard";
 

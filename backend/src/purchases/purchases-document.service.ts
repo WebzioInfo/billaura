@@ -10,7 +10,6 @@ import { CloudinaryStorageService } from '../storage/cloudinary-storage.service'
 import { CompanyContext } from '../common/context/company-context';
 import { TesseractBillExtractor } from './ocr/providers/tesseract-bill-extractor';
 import { BillMatcherService } from './ocr/bill-matcher.service';
-import { BillExtractionResult } from './ocr/interfaces/bill-extractor.interface';
 
 @Injectable()
 export class PurchasesDocumentService {

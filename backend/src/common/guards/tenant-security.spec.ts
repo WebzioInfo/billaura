@@ -26,7 +26,7 @@ describe('Multi-Tenant Security & Context Isolation Suite', () => {
     middleware = new TenantContextMiddleware(mockConfigService);
   });
 
-  const createMockContext = (user: any, companyId: string | null): ExecutionContext => {
+  const createMockContext = (user: any, _companyId: string | null): ExecutionContext => {
     return {
       switchToHttp: () => ({
         getRequest: () => ({

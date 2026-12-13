@@ -2,7 +2,6 @@ import {
   BillExtractionResult,
   BillExtractionWarning,
   ExtractedLineItem,
-  ExtractionField,
   RowClassification,
 } from '../interfaces/bill-extractor.interface';
 
@@ -90,10 +89,10 @@ export class GstInvoiceParser {
     const invoiceDate = this.extractDate(rawText, ['invoice date', 'bill date', 'date of issue', 'dated', 'inv date', 'date:']);
     const dueDate = this.extractDate(rawText, ['due date', 'payment due', 'valid till', 'due by']);
     const poNumber = this.extractPattern(rawText, [
-      /(?:po\s*(?:no|number|#)|purchase\s*order)[:\s]*([A-Za-z0-9\/-]+)/i,
-      /(?:order\s*(?:no|number|#))[:\s]*([A-Za-z0-9\/-]+)/i,
+      /(?:po\s*(?:no|number|#)|purchase\s*order)[:\s]*([A-Za-z0-9/-]+)/i,
+      /(?:order\s*(?:no|number|#))[:\s]*([A-Za-z0-9/-]+)/i,
     ]);
-    const isRcm = /reverse\s*charge\s*[:\-]?\s*(yes|y\b)/i.test(rawText);
+    const isRcm = /reverse\s*charge\s*[:-]?\s*(yes|y\b)/i.test(rawText);
 
     // 4. Extract Vendor Address, Phone, Email
     const vendorEmail = this.extractPattern(rawText, [/([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/i]);
@@ -323,7 +322,7 @@ export class GstInvoiceParser {
     };
   }
 
-  private static extractVendorName(lines: string[], gstin?: string): string {
+  private static extractVendorName(lines: string[], _gstin?: string): string {
     // Look at first 10 non-empty lines
     for (let i = 0; i < Math.min(lines.length, 12); i++) {
       const line = lines[i];
@@ -355,14 +354,14 @@ export class GstInvoiceParser {
 
   private static extractInvoiceNumber(rawText: string, lines: string[]): string {
     const match = rawText.match(
-      /(?:invoice\s*(?:no|number|#)|bill\s*(?:no|number|#)|inv\s*(?:no|number|#)|tax\s*invoice\s*(?:no|number|#))[:\s]*([A-Za-z0-9\/-]+)/i
+      /(?:invoice\s*(?:no|number|#)|bill\s*(?:no|number|#)|inv\s*(?:no|number|#)|tax\s*invoice\s*(?:no|number|#))[:\s]*([A-Za-z0-9/-]+)/i
     );
     if (match && match[1] && match[1].length > 1) {
       return match[1].trim();
     }
     // Search line by line
     for (const line of lines) {
-      const m = line.match(/(?:inv|bill|invoice)[^0-9a-z]*([a-z0-9\/-]{3,20})/i);
+      const m = line.match(/(?:inv|bill|invoice)[^0-9a-z]*([a-z0-9/-]{3,20})/i);
       if (m && m[1]) return m[1].trim();
     }
     return '';
@@ -381,7 +380,7 @@ export class GstInvoiceParser {
       }
     }
     // General date regex fallback
-    const fallbackMatch = rawText.match(/\b([0-3]?[0-9][-\/.][0-1]?[0-9][-\/.](?:20)?[0-9]{2})\b/);
+    const fallbackMatch = rawText.match(/\b([0-3]?[0-9][-. /][0-1]?[0-9][-. /](?:20)?[0-9]{2})\b/);
     if (fallbackMatch && fallbackMatch[1]) {
       return this.normalizeDateString(fallbackMatch[1]) || '';
     }
@@ -391,10 +390,10 @@ export class GstInvoiceParser {
   private static normalizeDateString(dateStr: string): string | null {
     try {
       // Split by -, /, or .
-      const parts = dateStr.split(/[-\/.]/);
+      const parts = dateStr.split(/[-/.]/);
       if (parts.length === 3) {
         let day = parseInt(parts[0], 10);
-        let month = parseInt(parts[1], 10);
+        const month = parseInt(parts[1], 10);
         let year = parseInt(parts[2], 10);
 
         if (year < 100) year += 2000;
@@ -415,7 +414,9 @@ export class GstInvoiceParser {
       if (!isNaN(d.getTime())) {
         return d.toISOString().split('T')[0];
       }
-    } catch (e) {}
+    } catch {
+      // ignore invalid date
+    }
     return null;
   }
 
@@ -602,7 +603,7 @@ export class GstInvoiceParser {
     if (tokens.length < 2) return null;
 
     // Strip date expressions before extracting HSN codes
-    const lineWithoutDates = fullLine.replace(/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.](?:19|20)?\d{2}\b/g, '');
+    const lineWithoutDates = fullLine.replace(/\b\d{1,2}[/.-]\d{1,2}[/.-](?:19|20)?\d{2}\b/g, '');
     let hsnCode = 'N/A';
     const hsnMatch = lineWithoutDates.match(/\b([1-9][0-9]{3,7})\b/);
     if (hsnMatch) {
@@ -641,13 +642,13 @@ export class GstInvoiceParser {
 
     // Cleaned candidate name (e.g. "Room Charges - 04/04/2018" -> "Room Charges")
     const cleanedCandidateName = exactDescription
-      .replace(/[-\s]+\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/, '')
+      .replace(/[-\s]+\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/, '')
       .replace(/\s*-\s*$/, '')
       .trim();
 
-    let qty = 1;
-    let rate = 0;
-    let lineTotal = 0;
+    let qty: number;
+    let rate: number;
+    let lineTotal: number;
 
     if (numbers.length >= 3) {
       lineTotal = numbers[numbers.length - 1];
