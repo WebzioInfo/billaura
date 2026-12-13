@@ -10,6 +10,7 @@ import { AccountingEngineService } from '../accounting/accounting-engine.service
 import { CommissionsService } from '../commissions/commissions.service';
 import { SequenceService } from '../shared/sequence/sequence.service';
 import { PdfEngineService } from './pdf-engine.service';
+import { validateTaxClassification } from '../security/tax-classification.util';
 
 @Injectable()
 export class InvoicesService {
@@ -1129,6 +1130,13 @@ export class InvoicesService {
     }
     if ((customer as any).status === 'INACTIVE') {
       throw new BadRequestException(`Customer "${customer.name}" is inactive`);
+    }
+
+    if (dto.taxClassification) {
+      const hasTaxItem = (dto.items || []).some((it) => Number(it.taxPercent ?? 0) > 0);
+      const maxRate = Math.max(0, ...(dto.items || []).map((it) => Number(it.taxPercent ?? 0)));
+      const approxTax = hasTaxItem ? 1 : 0;
+      validateTaxClassification(dto.taxClassification, maxRate, approxTax, true);
     }
 
     // Validate date format
