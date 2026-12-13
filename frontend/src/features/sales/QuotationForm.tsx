@@ -122,7 +122,7 @@ export const QuotationForm: React.FC = () => {
   const { data: products = [], isLoading: isLoadingProducts } = useQuery({
     queryKey: ['products-full-list'],
     queryFn: async () => {
-      const res: any = await apiClient.get('/products', { params: { limit: 1000 } });
+      const res: any = await apiClient.get('/products', { params: { limit: 100 } });
       return ensureArray<ProductItem>(res);
     },
   });

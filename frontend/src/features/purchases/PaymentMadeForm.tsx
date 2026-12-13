@@ -140,7 +140,7 @@ export const PaymentMadeForm: React.FC = () => {
       }
       // Robust fallback: fetch purchases and filter client-side by vendor
       try {
-        const fallbackRes = await apiClient.get('/purchases', { params: { limit: 500 } });
+        const fallbackRes = await apiClient.get('/purchases', { params: { limit: 100 } });
         const allList = ensureArray(fallbackRes);
         return allList.filter(
           (b: any) =>

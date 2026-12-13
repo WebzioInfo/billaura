@@ -494,7 +494,7 @@ export const ExpenseForm: React.FC = () => {
   const { data: accountsData } = useQuery({
     queryKey: ['accounts'],
     queryFn: async () => {
-      const res = await apiClient.get('/accounts', { params: { limit: 1000 } });
+      const res = await apiClient.get('/accounts', { params: { limit: 100 } });
       return res.data?.data || res.data || [];
     },
     staleTime: 0,
