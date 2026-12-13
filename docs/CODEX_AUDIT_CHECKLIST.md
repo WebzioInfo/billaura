@@ -9,4 +9,6 @@
 - [ ] 7. Document risky findings and implement only safe, tested fixes.
 - [ ] 8. Repeat checks and prepare draft PR against `perf/supabase-free`.
 
+Progress: `git log --oneline main..audit/codex-review` and `git diff --stat main..audit/codex-review` both returned no output. `git check-ignore backend/.env .env.local` confirmed both paths are ignored; `git ls-files` found `frontend/.env.production` tracked. Baseline installs were started using `npm ci --ignore-scripts --no-audit --no-fund` in each package; their results and the rest of step 2 remain pending. No PR or push is authorized; deliver local commits only.
+
 DB writes performed: NONE
