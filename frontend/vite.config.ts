@@ -110,7 +110,7 @@ export default defineConfig({
             name: "Dashboard",
             short_name: "Dashboard",
             description: "View dashboard",
-            url: "/",
+            url: "/dashboard",
             icons: [{ src: "icons/icon-192x192.png", sizes: "192x192" }]
           }
         ]

@@ -6,7 +6,7 @@ import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
 import compression from "compression";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { ResponseEnvelopeInterceptor } from "./common/interceptors/response-envelope.interceptor";
@@ -63,7 +63,7 @@ async function bootstrap() {
       windowMs: 15 * 60 * 1000,
       max: 10,
       keyGenerator: (req: any) =>
-        String(req.body?.email || req.body?.username || req.ip || 'unknown').toLowerCase(),
+        String(req.body?.email || req.body?.username || ipKeyGenerator(req.ip || 'unknown')).toLowerCase(),
       standardHeaders: true,
       legacyHeaders: false,
     }),
@@ -74,7 +74,7 @@ async function bootstrap() {
       windowMs: 15 * 60 * 1000,
       max: 15,
       keyGenerator: (req: any) =>
-        String(req.user?.userId || req.headers?.['x-company-id'] || req.ip || 'unknown').toLowerCase(),
+        String(req.user?.userId || req.headers?.['x-company-id'] || ipKeyGenerator(req.ip || 'unknown')).toLowerCase(),
       standardHeaders: true,
       legacyHeaders: false,
     }),
@@ -85,7 +85,7 @@ async function bootstrap() {
       windowMs: 15 * 60 * 1000,
       max: 10,
       keyGenerator: (req: any) =>
-        String(req.user?.userId || req.ip || 'unknown').toLowerCase(),
+        String(req.user?.userId || ipKeyGenerator(req.ip || 'unknown')).toLowerCase(),
       standardHeaders: true,
       legacyHeaders: false,
     }),
@@ -135,9 +135,22 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup("docs", app, document);
 
-  const port = config.get<number>("PORT", 4000);
+  const rawPort = Number(config.get<string>("PORT") || 4000);
+  const port = rawPort === 5432 || !Number.isFinite(rawPort) ? 4000 : rawPort;
+  if (rawPort === 5432) {
+    logger.warn("PORT=5432 conflicts with PostgreSQL; falling back to HTTP port 4000", "Bootstrap");
+  }
   await app.listen(port, "0.0.0.0");
   logger.log(`Backend foundation listening on port ${port} (IPv4)`, "Bootstrap");
+  if (
+    process.env.NODE_ENV === "production" &&
+    (process.env.CONFIDENTIAL_ENFORCEMENT || "off").toLowerCase() === "off"
+  ) {
+    logger.warn(
+      "SECURITY WARNING: CONFIDENTIAL_ENFORCEMENT is 'off' in production; route-policy RBAC enforcement is disabled.",
+      "Bootstrap",
+    );
+  }
 }
 
 void bootstrap();

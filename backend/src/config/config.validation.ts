@@ -12,6 +12,27 @@ export const appConfigValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
     .valid("development", "test", "production")
     .default("development"),
+  STEP_UP_PEPPER: Joi.string().when("NODE_ENV", {
+    is: "production",
+    then: Joi.string().min(32).required().messages({
+      "any.required": "STEP_UP_PEPPER is required when NODE_ENV=production.",
+      "string.empty": "STEP_UP_PEPPER is required when NODE_ENV=production.",
+    }),
+    otherwise: Joi.string().optional().allow(""),
+  }),
+  STEP_UP_JWT_SECRET: Joi.string().when("NODE_ENV", {
+    is: "production",
+    then: Joi.string().min(32).required().messages({
+      "any.required": "STEP_UP_JWT_SECRET is required when NODE_ENV=production.",
+      "string.empty": "STEP_UP_JWT_SECRET is required when NODE_ENV=production.",
+    }),
+    otherwise: Joi.string().optional().allow(""),
+  }),
+  CONFIDENTIAL_ENFORCEMENT: Joi.string().valid("off", "report", "enforce").when("NODE_ENV", {
+    is: "production",
+    then: Joi.string().valid("enforce").default("enforce"),
+    otherwise: Joi.string().valid("off", "report", "enforce").default("off"),
+  }),
   PORT: Joi.number().port().default(4000),
   SMTP_HOST: Joi.string().optional().allow(""),
   SMTP_PORT: Joi.number().optional().allow(""),

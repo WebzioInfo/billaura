@@ -15,9 +15,8 @@ export class TokenService {
   }
 
   static getRefreshToken(): string | null {
-    const token = localStorage.getItem(REFRESH_TOKEN_KEY);
-    if (token === 'undefined' || token === 'null') return null;
-    return token;
+    // Refresh tokens are stored in HttpOnly cookies only, never in JS-accessible storage.
+    return null;
   }
 
   static getCsrfToken(): string | null {
@@ -28,13 +27,9 @@ export class TokenService {
     localStorage.setItem(ACCESS_TOKEN_KEY, token);
   }
 
-  static setTokens(accessToken: string, refreshToken?: string | null): void {
+  static setTokens(accessToken: string, _refreshToken?: string | null): void {
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-    if (refreshToken && refreshToken !== 'undefined' && refreshToken !== 'null') {
-      localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-    } else {
-      localStorage.removeItem(REFRESH_TOKEN_KEY);
-    }
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
   }
 
   static clearTokens(): void {

@@ -8,6 +8,11 @@ export const ALLOWLIST = new Set<string>([
   'POST /auth/login', // Public login endpoint
   'POST /auth/refresh', // Public refresh token endpoint
   'POST /auth/register', // Public tenant registration endpoint
+  'POST /auth/verify-email',
+  'POST /auth/forgot-password',
+  'POST /auth/verify-reset-otp',
+  'POST /auth/reset-password',
+  'POST /auth/resend-otp',
   'GET /health', // Public liveness/readiness probe
   'GET /health/live', // Public liveness probe
   'GET /health/ready', // Public readiness probe
@@ -20,15 +25,14 @@ export class RoutePolicyGuard implements CanActivate {
   constructor(private readonly accessService: ConfidentialAccessService) {}
 
   getMode(): EnforcementMode {
-    const raw = (process.env.CONFIDENTIAL_ENFORCEMENT || 'off').toLowerCase();
+    const fallback = process.env.NODE_ENV === 'production' ? 'enforce' : 'off';
+    const raw = (process.env.CONFIDENTIAL_ENFORCEMENT || fallback).toLowerCase();
     if (raw === 'report' || raw === 'enforce') return raw;
     return 'off';
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const mode = this.getMode();
-    if (mode === 'off') return true;
-
     const req = context.switchToHttp().getRequest();
     const method = (req.method || 'GET').toUpperCase();
     const routePath = (req.route?.path || req.path || '').replace(/^\/api/, '');
@@ -37,6 +41,14 @@ export class RoutePolicyGuard implements CanActivate {
     if (ALLOWLIST.has(key)) return true;
 
     const policy = ROUTE_POLICY[key];
+
+    // Platform routes ALWAYS require SUPER_ADMIN regardless of CONFIDENTIAL_ENFORCEMENT
+    if (policy?.tier === 'platform' && req.user?.globalRole !== 'SUPER_ADMIN') {
+      throw new ForbiddenException('Platform access required');
+    }
+
+    if (mode === 'off') return true;
+
     if (!policy) {
       if (mode === 'report') {
         this.logger.warn(`[REPORT] Unmapped route accessed: ${key}`);
@@ -59,6 +71,17 @@ export class RoutePolicyGuard implements CanActivate {
     const isAccountant = Boolean(
       req.user?.permissions?.includes('reports:compliance') || req.user?.role === 'ACCOUNTANT',
     );
+
+    if (policy.permission && req.user?.globalRole !== 'SUPER_ADMIN') {
+      const userPerms: string[] = Array.isArray(req.user?.permissions) ? req.user.permissions : [];
+      if (!userPerms.includes('*') && !userPerms.includes(policy.permission)) {
+        if (mode === 'report') {
+          this.logger.warn(`[REPORT] Would deny ${key} for user ${userId}: missing permission ${policy.permission}`);
+          return true;
+        }
+        throw new ForbiddenException(`Missing required permission: ${policy.permission}`);
+      }
+    }
 
     if (policy.confidentialLevel !== 'NONE') {
       try {

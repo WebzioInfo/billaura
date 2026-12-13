@@ -15,12 +15,25 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(config: ConfigService) {
     const databaseUrl = config.getOrThrow<string>("DATABASE_URL");
     const maxPool = Number(config.get<string>("DB_POOL_MAX") || 3);
+    const isLocal = databaseUrl.includes("localhost") || databaseUrl.includes("127.0.0.1");
+    let poolConnectionString = databaseUrl;
+    if (!isLocal) {
+      try {
+        const u = new URL(databaseUrl);
+        u.searchParams.delete("sslmode");
+        u.searchParams.delete("uselibpqcompat");
+        poolConnectionString = u.toString();
+      } catch {
+        // fallback to original string if URL parsing fails
+      }
+    }
     const pool = new Pool({
-      connectionString: databaseUrl,
+      connectionString: poolConnectionString,
       max: Number.isFinite(maxPool) && maxPool > 0 ? maxPool : 3,
       min: 0,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
+      ssl: isLocal ? undefined : { rejectUnauthorized: false },
     });
     const adapter = new PrismaPg(pool);
     super({
