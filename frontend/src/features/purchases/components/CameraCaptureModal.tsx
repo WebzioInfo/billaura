@@ -59,7 +59,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
       setDevices(videoDevices);
 
       // 2. Constraints: prefer environment (rear) camera on mobile, or selected device
-      let videoConstraints: MediaTrackConstraints = {
+      const videoConstraints: MediaTrackConstraints = {
         width: { ideal: 1920 },
         height: { ideal: 1080 },
       };

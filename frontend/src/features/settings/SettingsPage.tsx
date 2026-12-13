@@ -49,7 +49,7 @@ export const SettingsPage = () => {
   // The valid list of system settings tabs
   const validTabs = ['company', 'security', 'notifications', 'users', 'roles', 'preferences', 'integrations', 'billing', 'backup', 'branches', 'numbering', 'commissions', 'audit-logs', 'subscription', 'invoice-branding', 'bank-accounts'];
 
-  let defaultTab = 'company';
+  const defaultTab = 'company';
   const path = location.pathname;
 
   const rawTab = searchParams.get('tab');

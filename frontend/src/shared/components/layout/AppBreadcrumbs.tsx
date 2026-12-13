@@ -103,7 +103,7 @@ export const AppBreadcrumbs: React.FC = () => {
   const match = ROUTE_LABELS[currentPath];
   const segments = currentPath.split('/').filter(Boolean);
 
-  let groupName = match?.group || (segments.length > 0 ? segments[0].charAt(0).toUpperCase() + segments[0].slice(1) : 'Home');
+  const groupName = match?.group || (segments.length > 0 ? segments[0].charAt(0).toUpperCase() + segments[0].slice(1) : 'Home');
   let pageName = match?.label;
 
   if (!pageName && segments.length > 0) {
