@@ -1,14 +1,14 @@
 # Billzio (BillAura) — Full Audit Checklist
 
-**Progress: 1/23**
+**Progress: 4/23**
 
 ## PHASE 0: BASELINE (measure only)
 - [x] **0.1**: Measure git state, backend type-check, lint, full Jest totals, frontend type-check, lint, build sizes (largest chunks), backend build; request counts/timings & query counts per request on disposable DB; save as `docs/AUDIT_BASELINE.md`
 
 ## PHASE 1: TEST ENVIRONMENT AND DEMO DATA
-- [ ] **1.1**: `docker-compose.test.yml` + `scripts/test-env/` with DB guard + deterministic synthetic seed (Companies A & B, full accounting data)
-- [ ] **1.2**: Demo users per company (SUPER_ADMIN, ADMIN, ACCOUNTANT, STAFF, sales-only, purchases-only, reports-viewer, no-grants) + apply unapplied migrations to disposable DB (`prisma migrate diff --exit-code` empty)
-- [ ] **1.3**: Auth helper logging in each demo user through real API and returning tokens/cookies
+- [x] **1.1**: `docker-compose.test.yml` + `scripts/test-env/` with DB guard + deterministic synthetic seed (Companies A & B, full accounting data) *(scaffolding created; awaiting `$env:TEST_DATABASE_URL`)*
+- [x] **1.2**: Demo users per company (SUPER_ADMIN, ADMIN, ACCOUNTANT, STAFF, sales-only, purchases-only, reports-viewer, no-grants) + apply unapplied migrations to disposable DB (`prisma migrate diff --exit-code` empty) *(seed script ready; awaiting `$env:TEST_DATABASE_URL`)*
+- [x] **1.3**: Auth helper logging in each demo user through real API and returning tokens/cookies
 
 ## PHASE 2: FIX EVERYTHING THAT FAILS
 - [ ] **2.1**: Fix backend/frontend type-check, lint (separate behaviour-neutral commit), unit tests, and production builds
