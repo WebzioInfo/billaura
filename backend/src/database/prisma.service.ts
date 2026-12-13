@@ -15,6 +15,10 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(config: ConfigService) {
     const databaseUrl = config.getOrThrow<string>("DATABASE_URL");
     const maxPool = Number(config.get<string>("DB_POOL_MAX") || 3);
+    const idleTimeoutMillis = Number(config.get<string>("DB_IDLE_TIMEOUT_MS") || 30_000);
+    const connectionTimeoutMillis = Number(config.get<string>("DB_CONNECT_TIMEOUT_MS") || 10_000);
+    const isProduction = config.get<string>("NODE_ENV") === "production";
+    const sslCa = config.get<string>("DB_SSL_CA");
     const isLocal = databaseUrl.includes("localhost") || databaseUrl.includes("127.0.0.1");
     let poolConnectionString = databaseUrl;
     if (!isLocal) {
@@ -31,9 +35,13 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
       connectionString: poolConnectionString,
       max: Number.isFinite(maxPool) && maxPool > 0 ? maxPool : 3,
       min: 0,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 10_000,
-      ssl: isLocal ? undefined : { rejectUnauthorized: false },
+      idleTimeoutMillis: Number.isFinite(idleTimeoutMillis) && idleTimeoutMillis > 0 ? idleTimeoutMillis : 30_000,
+      connectionTimeoutMillis: Number.isFinite(connectionTimeoutMillis) && connectionTimeoutMillis > 0 ? connectionTimeoutMillis : 10_000,
+      ssl: isLocal
+        ? undefined
+        : isProduction
+          ? { rejectUnauthorized: true, ...(sslCa ? { ca: sslCa } : {}) }
+          : { rejectUnauthorized: false },
     });
     const adapter = new PrismaPg(pool);
     super({
