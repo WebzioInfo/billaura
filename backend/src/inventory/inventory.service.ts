@@ -50,7 +50,7 @@ export class InventoryService {
       });
 
       const qtyBefore = existingStock ? Number(existingStock.quantity) : 0;
-      let qtyChange = 0;
+      let qtyChange: number;
 
       // Handle explicit adjustment types
       if (dto.adjustmentType === StockAdjustmentType.ADD) {

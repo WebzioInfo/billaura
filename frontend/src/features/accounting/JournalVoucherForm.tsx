@@ -511,7 +511,7 @@ const FloatingAccountSelector: React.FC<FloatingAccountSelectorProps> = ({
       const spaceAbove = rect.top;
       const isUp = spaceBelow < popoverHeight && spaceAbove > spaceBelow;
 
-      let top = isUp ? rect.top - popoverHeight - 4 : rect.bottom + 4;
+      const top = isUp ? rect.top - popoverHeight - 4 : rect.bottom + 4;
       let left = rect.left;
 
       if (left + width > viewportWidth - 12) {

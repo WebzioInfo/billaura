@@ -65,6 +65,7 @@ export class BackupService {
 
   @Cron(CronExpression.EVERY_5_MINUTES)
   async processPendingBackups() {
+    if (process.env.ENABLE_BACKUP_SCHEDULER !== 'true') return;
     if (this.isProcessing) return;
     this.isProcessing = true;
 

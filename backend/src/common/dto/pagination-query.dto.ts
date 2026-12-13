@@ -12,8 +12,12 @@ export class PaginationQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(1000)
+  @Max(100)
   limit = 25;
+
+  @IsOptional()
+  @IsString()
+  cursor?: string;
 
   @IsOptional()
   @IsString()

@@ -69,14 +69,11 @@ export class TaxesService {
 
     return purchases.map((pur) => {
       const hasTax = Number(pur.totalTaxAmount || 0) > 0;
-      let taxableValue = 0;
-      if (hasTax) {
-        taxableValue = Number(pur.subTotal);
-      } else {
-        taxableValue = (pur.items || [])
+      const taxableValue = hasTax
+        ? Number(pur.subTotal)
+        : (pur.items || [])
           .filter((it: any) => Number(it.taxAmount || 0) > 0 || (it.product?.isTaxable && Number(it.taxPercent || 0) > 0))
           .reduce((sum: number, it: any) => sum + Number(it.qty || 1) * Number(it.rate || 0), 0);
-      }
 
       return {
         purchaseNo: pur.purchaseNo,

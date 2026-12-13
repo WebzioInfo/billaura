@@ -96,6 +96,10 @@ export class CreateInvoiceDto {
 
   @IsString()
   @IsOptional()
+  taxClassification?: 'UNCLASSIFIED' | 'GST_TAXABLE' | 'GST_EXEMPT' | 'NIL_RATED' | 'ZERO_RATED' | 'NON_GST' | 'OTHER';
+
+  @IsString()
+  @IsOptional()
   billingAddress?: string;
 
   @IsString()

@@ -382,7 +382,7 @@ export const SalesDashboard = () => {
   };
 
   // Compute form totals watch
-  // eslint-disable-next-line react-hooks/incompatible-library
+   
   const watchedItems = invoiceForm.watch('items') || [];
   const formSubTotal = watchedItems.reduce((sum, item) => sum + (Number(item.qty || 0) * Number(item.rate || 0)), 0);
   const formTaxTotal = formSubTotal * 0.18; // Default 18% GST display

@@ -88,7 +88,7 @@ describe('PurchaseOrdersService - Zoho Purchase Order Functionality', () => {
       mockPrisma.purchaseOrder.findFirst.mockResolvedValueOnce(null);
       mockPrisma.purchaseOrder.create.mockImplementationOnce((args: any) => Promise.resolve({ id: 'po-new-1', ...args.data }));
 
-      const res = await service.create({
+      await service.create({
         businessPartnerId: 'vendor-1',
         orderNo: 'PO-00006',
         date: '2026-10-16',

@@ -365,8 +365,8 @@ export class BankService {
 
     return this.prisma.$transaction(async (tx) => {
       // 1. Resolve source account
-      let fromAccountName = '';
-      let fromGlAccountId = '';
+      let fromAccountName: string;
+      let fromGlAccountId: string;
       if (dto.fromType === 'BANK') {
         const fromBank = await tx.bankAccount.findFirst({
           where: { id: dto.fromAccountId, companyId, deletedAt: null },
@@ -384,8 +384,8 @@ export class BankService {
       }
 
       // 2. Resolve destination account
-      let toAccountName = '';
-      let toGlAccountId = '';
+      let toAccountName: string;
+      let toGlAccountId: string;
       if (dto.toType === 'BANK') {
         const toBank = await tx.bankAccount.findFirst({
           where: { id: dto.toAccountId, companyId, deletedAt: null },

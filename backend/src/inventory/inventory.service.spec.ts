@@ -3,14 +3,13 @@ import { InventoryService } from './inventory.service';
 import { PrismaService } from '../database/prisma.service';
 import { CompanyContext } from '../common/context/company-context';
 import { StockAdjustmentType } from './dto/stock-adjust.dto';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 
 describe('InventoryService', () => {
   let service: InventoryService;
   let prisma: any;
 
   const mockCompanyId = 'comp-tenant-001';
-  const otherCompanyId = 'comp-tenant-002';
 
   const mockWarehouse = {
     id: 'wh-001',

@@ -4,7 +4,7 @@ import { PrismaService } from '../database/prisma.service';
 import { AccountingEngineService } from '../accounting/accounting-engine.service';
 import { SequenceService } from '../shared/sequence/sequence.service';
 import { CompanyContext } from '../common/context/company-context';
-import { ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 
 describe('PurchasesService - Bills Module Functionality', () => {
   let service: PurchasesService;

@@ -132,7 +132,7 @@ export const ChartOfAccounts: React.FC = () => {
   const { data: flatAccounts = [] } = useQuery<AccountNode[]>({
     queryKey: ['accounts-lookup-full'],
     queryFn: async () => {
-      const res = await api.get<any>('/accounts/lookup', { params: { limit: 250 } });
+      const res = await api.get<any>('/accounts/lookup', { params: { limit: 100 } });
       return res.data || res || [];
     },
   });

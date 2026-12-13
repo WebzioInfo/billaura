@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreatePurchaseDto, PurchaseQueryDto } from './dto/purchase.dto';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { getPagination, toPaginatedResult } from '../common/pagination';
 import { CompanyContext } from '../common/context/company-context';
 import type { Prisma } from '@prisma/client';
@@ -211,7 +210,9 @@ export class PurchasesService {
         if (it.description && it.description.startsWith('{')) {
           extra = JSON.parse(it.description);
         }
-      } catch (_) {}
+      } catch {
+        // ignore invalid JSON description
+      }
 
       return {
         ...it,

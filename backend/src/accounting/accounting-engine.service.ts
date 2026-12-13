@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 
@@ -432,7 +432,7 @@ export class AccountingEngineService {
       });
 
       if (!financialYear) {
-        financialYear = await tx.financialYear.create({
+        await tx.financialYear.create({
           data: {
             companyId: params.companyId,
             name: fyName,

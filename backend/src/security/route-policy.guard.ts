@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ROUTE_POLICY } from './route-policy';
 import { ConfidentialAccessService } from './confidential-access.service';
 
@@ -19,14 +19,21 @@ export const ALLOWLIST = new Set<string>([
 ]);
 
 @Injectable()
-export class RoutePolicyGuard implements CanActivate {
+export class RoutePolicyGuard implements CanActivate, OnModuleInit {
   private readonly logger = new Logger(RoutePolicyGuard.name);
 
   constructor(private readonly accessService: ConfidentialAccessService) {}
 
+  onModuleInit(): void {
+    if (process.env.NODE_ENV === 'production' && this.getMode() === 'off') {
+      this.logger.warn(
+        'CONFIDENTIAL_ENFORCEMENT is "off" in production. Roll out via "report" then "enforce".',
+      );
+    }
+  }
+
   getMode(): EnforcementMode {
-    const fallback = process.env.NODE_ENV === 'production' ? 'enforce' : 'off';
-    const raw = (process.env.CONFIDENTIAL_ENFORCEMENT || fallback).toLowerCase();
+    const raw = (process.env.CONFIDENTIAL_ENFORCEMENT || 'off').toLowerCase();
     if (raw === 'report' || raw === 'enforce') return raw;
     return 'off';
   }
