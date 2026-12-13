@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconX as X, IconCircle as Link2, IconCopy as Copy, IconCheck as Check, IconCalendar as Calendar, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
+import { IconCopy as Copy, IconCheck as Check } from '@tabler/icons-react';
 import { ZohoModal } from '@/shared/components/zoho/ZohoModal';
 import notification from '@/core/services/NotificationService';
 

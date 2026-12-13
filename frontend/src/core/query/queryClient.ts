@@ -1,3 +1,4 @@
+import { useSessionStore } from "../../features/auth/stores/sessionStore";
 import { QueryClient, onlineManager } from "@tanstack/react-query";
 import { useNetworkStore } from "../../store/networkStore";
 
@@ -14,6 +15,14 @@ export const queryClient = new QueryClient({
       networkMode: 'offlineFirst',
     },
   },
+});
+
+// Query keys are shared by screens across accounts. Drop cached records on logout or switch.
+useSessionStore.subscribe(({ user }, { user: previous }) => {
+  if (user?.id !== previous?.id || user?.companyId !== previous?.companyId ||
+      user?.tenantId !== previous?.tenantId) {
+    queryClient.clear();
+  }
 });
 
 // Configure onlineManager to respect both navigator.onLine and our custom isServerUnreachable state

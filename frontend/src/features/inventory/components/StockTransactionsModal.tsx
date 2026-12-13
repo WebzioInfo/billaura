@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconX as X, IconHistory as History, IconTrendingUp as TrendingUp, IconTrendingDown as TrendingDown, IconRefresh as RefreshCw, IconCalendar as Calendar, IconFileText as FileText, IconLoader2 as Loader2, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
+import { IconX as X, IconHistory as History, IconTrendingUp as TrendingUp, IconTrendingDown as TrendingDown, IconLoader2 as Loader2, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient as api } from '@/core/api/apiClient';
 

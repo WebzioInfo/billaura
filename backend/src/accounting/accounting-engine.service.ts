@@ -478,6 +478,14 @@ export class AccountingEngineService {
       },
     });
 
+    // Resolve ledger links once per journal, including journals with repeated accounts.
+    const links = {
+      where: { companyId: params.companyId, accountId: { in: accountIds }, deletedAt: null },
+      select: { id: true, accountId: true },
+    };
+    const banks = new Map((await tx.bankAccount.findMany(links)).map(b => [b.accountId, b.id]));
+    const cash = new Map((await tx.cashAccount.findMany(links)).map(c => [c.accountId, c.id]));
+
     // 5. Update Account Balances and Synchronize Banking / Cash
     for (const line of params.lines) {
       const debitNum = Number(line.debit || 0);
@@ -494,13 +502,11 @@ export class AccountingEngineService {
       });
 
       // Synchronize linked BankAccount
-      const linkedBank = await tx.bankAccount.findFirst({
-        where: { accountId: line.accountId, companyId: params.companyId, deletedAt: null },
-      });
-      if (linkedBank) {
-        const newBankBal = Number(linkedBank.currentBalance) + netChange;
-        await tx.bankAccount.update({
-          where: { id: linkedBank.id },
+      const bankId = banks.get(line.accountId);
+      if (bankId) {
+        const updatedBank = await tx.bankAccount.update({
+          where: { id: bankId },
+          select: { currentBalance: true },
           data: {
             currentBalance: { increment: netChange },
           },
@@ -513,11 +519,11 @@ export class AccountingEngineService {
           await tx.bankTransaction.create({
             data: {
               companyId: params.companyId,
-              bankAccountId: linkedBank.id,
+              bankAccountId: bankId,
               date: params.date,
               type: isDeposit ? 'DEPOSIT' : 'WITHDRAWAL',
               amount: txnAmount,
-              balanceAfter: newBankBal,
+              balanceAfter: updatedBank.currentBalance,
               reference: finalReference,
               description: params.description || (isDeposit ? 'Bank Deposit' : 'Bank Withdrawal'),
               isReconciled: false,
@@ -527,13 +533,11 @@ export class AccountingEngineService {
       }
 
       // Synchronize linked CashAccount
-      const linkedCash = await tx.cashAccount.findFirst({
-        where: { accountId: line.accountId, companyId: params.companyId, deletedAt: null },
-      });
-      if (linkedCash) {
-        const newCashBal = Number(linkedCash.currentBalance) + netChange;
-        await tx.cashAccount.update({
-          where: { id: linkedCash.id },
+      const cashId = cash.get(line.accountId);
+      if (cashId) {
+        const updatedCash = await tx.cashAccount.update({
+          where: { id: cashId },
+          select: { currentBalance: true },
           data: {
             currentBalance: { increment: netChange },
           },
@@ -545,11 +549,11 @@ export class AccountingEngineService {
           await tx.cashTransaction.create({
             data: {
               companyId: params.companyId,
-              cashAccountId: linkedCash.id,
+              cashAccountId: cashId,
               date: params.date,
               type: isDeposit ? 'RECEIPT' : 'PAYMENT',
               amount: txnAmount,
-              balanceAfter: newCashBal,
+              balanceAfter: updatedCash.currentBalance,
               reference: finalReference,
               description: params.description || (isDeposit ? 'Cash Receipt' : 'Cash Payment'),
             },

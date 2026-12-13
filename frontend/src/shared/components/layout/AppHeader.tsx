@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { IconSearch as Search, IconPlus as Plus, IconHistory as History, IconBuilding as Building2, IconBell as Bell, IconSettings as Settings, IconGridDots as Grid, IconChevronDown as ChevronDown, IconUser as User, IconLogout as LogOut, IconHelpCircle as HelpCircle, IconClock as Clock, IconArrowRight as ArrowRight, IconExternalLink as ExternalLink } from '@tabler/icons-react';
+import { IconSearch as Search, IconPlus as Plus, IconHistory as History, IconBuilding as Building2, IconSettings as Settings, IconGridDots as Grid, IconChevronDown as ChevronDown, IconUser as User, IconLogout as LogOut, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { useWorkspaceStore } from '@/shared/stores/workspaceStore';
@@ -67,7 +67,7 @@ export interface AppHeaderProps {
   onMobileMenuToggle?: () => void;
 }
 
-export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
+export const AppHeader: React.FC<AppHeaderProps> = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const user = useSessionStore((state) => state.user);
@@ -90,15 +90,15 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
   const historyRef = useRef<HTMLDivElement>(null);
   const appsGridRef = useRef<HTMLDivElement>(null);
 
-  // Recent history state
-  const [recentItems, setRecentItems] = useState<RecentItem[]>(() => {
+  // Keep navigation history separate for each account on shared devices.
+  const historyKey = ['billaura_recent_history', user?.companyId, user?.id].join(':');
+  const [recentItems, setRecentItems] = useState<RecentItem[]>([]);
+  const readHistory = () => {
     try {
-      const saved = localStorage.getItem('billaura_recent_history');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+      const items = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      return Array.isArray(items) ? items : [];
+    } catch { return []; }
+  };
 
   // Track page visits for history
   useEffect(() => {
@@ -123,15 +123,12 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
-    setRecentItems((prev) => {
-      const filtered = prev.filter((item) => item.path !== newItem.path);
-      const updated = [newItem, ...filtered].slice(0, 10);
-      try {
-        localStorage.setItem('billaura_recent_history', JSON.stringify(updated));
-      } catch { }
-      return updated;
-    });
-  }, [location.pathname, location.search]);
+    try {
+      const saved = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      const others = Array.isArray(saved) ? saved.filter(item => item.path !== newItem.path) : [];
+      localStorage.setItem(historyKey, JSON.stringify([newItem, ...others].slice(0, 10)));
+    } catch { console.warn('Unable to save local preferences.'); }
+  }, [location.pathname, location.search, historyKey]);
 
   // "/" Keyboard Shortcut to focus search
   useEffect(() => {
@@ -176,7 +173,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
   const handleLogout = async () => {
     try {
       await authService.logout();
-    } catch { }
+    } catch { console.warn('Remote logout failed. Clearing local session.'); }
     clearSession();
     navigate('/login');
   };
@@ -238,7 +235,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onMobileMenuToggle }) => {
         <div className="relative" ref={historyRef}>
           <button
             type="button"
-            onClick={() => setHistoryOpen(!historyOpen)}
+            onClick={() => { setRecentItems(readHistory()); setHistoryOpen(!historyOpen); }}
             className={cn(
               'p-1.5 rounded-[4px] text-[#A0AEC0] hover:text-white hover:bg-white/10 transition-colors cursor-pointer',
               historyOpen && 'text-white bg-white/15'

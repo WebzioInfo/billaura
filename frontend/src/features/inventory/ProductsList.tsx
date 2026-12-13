@@ -1,17 +1,12 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { IconTrash as Trash2, IconEdit as Edit, IconPlus as Plus, IconDotsVertical as MoreVertical, IconDots as MoreHorizontal, IconAdjustmentsHorizontal as SlidersHorizontal, IconChevronRight as ChevronRight, IconChevronDown as ChevronDown, IconRefresh as RefreshCw, IconFileDownload as FileDown, IconCopy as Copy, IconX as X, IconCheck as Check, IconSearch as Search, IconArrowsSort as ArrowUpDown } from '@tabler/icons-react';
+import { IconTrash as Trash2, IconEdit as Edit, IconPlus as Plus, IconDots as MoreHorizontal, IconAdjustmentsHorizontal as SlidersHorizontal, IconChevronRight as ChevronRight, IconChevronDown as ChevronDown, IconRefresh as RefreshCw, IconFileDownload as FileDown, IconX as X, IconCheck as Check, IconArrowsSort as ArrowUpDown } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { dialog } from '@/core/services/DialogService';
-import {
-  ZohoPageHeader,
-  ZohoListTable,
-  ZohoColumn,
-  ZohoStatusText,
-} from '@/shared/components/zoho';
+import { ZohoPageHeader, ZohoListTable, ZohoColumn } from '@/shared/components/zoho';
 import { Checkbox } from '@/shared/components/ui/Checkbox';
 import { SectionErrorBoundary } from '@/shared/components/SectionErrorBoundary';
 import { ExportService } from '@/core/services/ExportService';
@@ -64,7 +59,7 @@ export const ProductsList: React.FC = () => {
   const selectedProductId = routeParams.id || null;
 
   // Query Products
-  const { data: rawProducts = [], isLoading: loading, isError: queryError, refetch } = useQuery<any[]>({
+  const { data: rawProducts = [], isLoading: loading, refetch } = useQuery<any[]>({
     queryKey: ['products'],
     queryFn: async () => {
       const res = await apiClient.get('/products');
@@ -95,6 +90,34 @@ export const ProductsList: React.FC = () => {
     },
     enabled: Boolean(selectedProductId),
   });
+
+  const normalizedProducts = useMemo(() => {
+    return (rawProducts || []).map((raw) => normalizeItem(raw));
+  }, [rawProducts]);
+
+  // Filter products by view & search
+  const filteredProducts = useMemo(() => {
+    return normalizedProducts.filter((p) => {
+      const matchesSearch =
+        !searchTerm ||
+        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.hsnCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.purchaseDescription.toLowerCase().includes(searchTerm.toLowerCase());
+
+      let matchesView = true;
+      if (activeView === 'ACTIVE') {
+        matchesView = p.isActive;
+      } else if (activeView === 'INACTIVE') {
+        matchesView = !p.isActive;
+      } else if (activeView === 'LOW_STOCK') {
+        matchesView = p.trackInventory && p.stockOnHand <= p.reorderPoint;
+      }
+
+      return matchesSearch && matchesView;
+    });
+  }, [normalizedProducts, searchTerm, activeView]);
 
   // Delete Mutation
   const deleteMutation = useMutation({
@@ -162,34 +185,6 @@ export const ProductsList: React.FC = () => {
   };
 
   // Normalize all raw products
-  const normalizedProducts = useMemo(() => {
-    return (rawProducts || []).map((raw) => normalizeItem(raw));
-  }, [rawProducts]);
-
-  // Filter products by view & search
-  const filteredProducts = useMemo(() => {
-    return normalizedProducts.filter((p) => {
-      const matchesSearch =
-        !searchTerm ||
-        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.hsnCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.purchaseDescription.toLowerCase().includes(searchTerm.toLowerCase());
-
-      let matchesView = true;
-      if (activeView === 'ACTIVE') {
-        matchesView = p.isActive;
-      } else if (activeView === 'INACTIVE') {
-        matchesView = !p.isActive;
-      } else if (activeView === 'LOW_STOCK') {
-        matchesView = p.trackInventory && p.stockOnHand <= p.reorderPoint;
-      }
-
-      return matchesSearch && matchesView;
-    });
-  }, [normalizedProducts, searchTerm, activeView]);
-
   // Sorted Products
   const sortedProducts = useMemo(() => {
     return [...filteredProducts].sort((a, b) => {

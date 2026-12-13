@@ -5,7 +5,6 @@ import { IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit } from '@tabler
 import { OtherIncomeFormModal } from './OtherIncomeFormModal';
 import { apiClient as api } from '../../../core/api/apiClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
 import { dialog } from '@/core/services/DialogService';
 
 interface OtherIncomesListProps {

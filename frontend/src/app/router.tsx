@@ -18,7 +18,6 @@ const JournalVouchersList = lazy(() => import('../features/accounting/JournalVou
 const JournalVoucherForm = lazy(() => import('../features/accounting/JournalVoucherForm').then(m => ({ default: m.JournalVoucherForm })));
 const JournalEntryDetails = lazy(() => import('../features/accounting/JournalEntryDetails').then(m => ({ default: m.JournalEntryDetails })));
 const CapitalDashboard = lazy(() => import('../features/accounting/CapitalDashboard').then(m => ({ default: m.CapitalDashboard })));
-const ProfitLossDashboard = lazy(() => import('../features/reports/ProfitLossDashboard'));
 const LandingPage = lazy(() => import('../features/public/LandingPage').then(m => ({ default: m.LandingPage })));
 const AboutPage = lazy(() => import('../features/public/AboutPage').then(m => ({ default: m.AboutPage })));
 const SupportPage = lazy(() => import('../features/public/SupportPage').then(m => ({ default: m.SupportPage })));
@@ -82,11 +81,9 @@ const ReportViewer = lazy(() => import('../features/reports/ReportViewer').then(
 const DocumentsList = lazy(() => import('../features/documents/DocumentsList').then(m => ({ default: m.DocumentsList })));
 const EmployeeProfilePage = lazy(() => import('../features/hr/pages/EmployeeProfilePage').then(m => ({ default: m.EmployeeProfilePage })));
 const AttendanceList = lazy(() => import('../features/hr/AttendanceList').then(m => ({ default: m.AttendanceList })));
-const SubscriptionManager = lazy(() => import('../features/settings/SubscriptionManager').then(m => ({ default: m.SubscriptionManager })));
 const TemplatesList = lazy(() => import('../features/settings/TemplatesList').then(m => ({ default: m.TemplatesList })));
 const NotificationsCenter = lazy(() => import('../features/common/NotificationsCenter').then(m => ({ default: m.NotificationsCenter })));
 const GlobalSearch = lazy(() => import('../features/common/GlobalSearch').then(m => ({ default: m.GlobalSearch })));
-const InvoiceConfiguration = lazy(() => import('../features/settings/InvoiceConfiguration').then(m => ({ default: m.InvoiceConfiguration })));
 
 // --- Onboarding & Auth Pages ---
 const Login = lazy(() => import('../features/auth/pages/Login').then(m => ({ default: m.Login })));
@@ -96,13 +93,8 @@ const ForgotPassword = lazy(() => import('../features/auth/pages/ForgotPassword'
 const ResetPassword = lazy(() => import('../features/auth/pages/ResetPassword').then(m => ({ default: m.ResetPassword })));
 const OnboardingWizard = lazy(() => import('../features/auth/pages/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
 const SettingsPage = lazy(() => import('../features/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
-const BranchesPage = lazy(() => import('../features/settings/pages/BranchesPage').then(m => ({ default: m.BranchesPage })));
-const RolesPage = lazy(() => import('../features/settings/pages/RolesPage').then(m => ({ default: m.RolesPage })));
-const UsersPage = lazy(() => import('../features/settings/pages/UsersPage').then(m => ({ default: m.UsersPage })));
 const UserForm = lazy(() => import('../features/users/UserForm').then(m => ({ default: m.UserForm })));
 const UserProfilePage = lazy(() => import('../features/users/UserProfilePage').then(m => ({ default: m.UserProfilePage })));
-const CompanyProfilePage = lazy(() => import('../features/settings/pages/CompanyProfilePage').then(m => ({ default: m.CompanyProfilePage })));
-const BackupRestoreCenter = lazy(() => import('../features/settings/BackupRestoreCenter').then(m => ({ default: m.BackupRestoreCenter })));
 const ExecutiveDashboard = lazy(() => import('../features/dashboard/ExecutiveDashboard').then(m => ({ default: m.ExecutiveDashboard })));
 const InventoryDashboard = lazy(() => import('../features/inventory/InventoryDashboard').then(m => ({ default: m.InventoryDashboard })));
 const SalesDashboard = lazy(() => import('../features/sales/SalesDashboard').then(m => ({ default: m.SalesDashboard })));
@@ -123,8 +115,6 @@ const PlatformDashboard = lazy(() => import('../features/dashboard/PlatformDashb
 const CompaniesList = lazy(() => import('../features/platform/companies/CompaniesList').then(m => ({ default: m.CompaniesList })));
 const CreateCompany = lazy(() => import('../features/platform/companies/CreateCompany').then(m => ({ default: m.CreateCompany })));
 const CompanyDetails = lazy(() => import('../features/platform/companies/CompanyDetails').then(m => ({ default: m.CompanyDetails })));
-import { PageLoader } from '../shared/components/ui/LoadingSystem';
-import { ComingSoon } from '../shared/components/ui/ComingSoon';
 
 const LoadingFallback = () => (
   <div className="h-screen w-screen flex flex-col items-center justify-center bg-white text-slate-800 space-y-6 select-none relative overflow-hidden">

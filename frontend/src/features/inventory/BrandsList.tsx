@@ -7,7 +7,6 @@ import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { ExportService } from '@/core/services/ExportService';
-import { cn } from '@/lib/utils';
 
 export const BrandsList: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -22,7 +21,7 @@ export const BrandsList: React.FC = () => {
 
   const queryClient = useQueryClient();
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['brands', debouncedSearch, statusFilter],
     queryFn: async () => {
       const params: any = { limit: 100 };

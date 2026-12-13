@@ -185,7 +185,6 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
 
   const subTotal = 109000;
   const discountTotal = 1000;
-  const taxableAmount = 108000;
   const cgstAmount = 9720;
   const sgstAmount = 9720;
   const grandTotal = 127440;

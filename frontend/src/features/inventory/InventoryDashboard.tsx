@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import { IconPackage as Package, IconSearch as Search, IconPlus as Plus, IconEdit as Edit2, IconTrash as Trash2, IconBuildingWarehouse as WarehouseIcon, IconTag as Tag, IconLoader2 as Loader2, IconRefresh as RefreshCw, IconAlertTriangle as AlertTriangle, IconHistory as History, IconFilter as Filter, IconCircle as Layers, IconArrowsSort as ArrowUpDown, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight } from '@tabler/icons-react';
+import { IconPackage as Package, IconSearch as Search, IconPlus as Plus, IconEdit as Edit2, IconTrash as Trash2, IconBuildingWarehouse as WarehouseIcon, IconLoader2 as Loader2, IconRefresh as RefreshCw, IconAlertTriangle as AlertTriangle, IconHistory as History, IconFilter as Filter, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight } from '@tabler/icons-react';
 import { apiClient as api } from '../../core/api/apiClient';
 import ProductFormModal from './ProductFormModal';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
@@ -206,7 +206,7 @@ export const InventoryDashboard = () => {
 
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: [activeTab] });
-  }, [activeTab]);
+  }, [activeTab, queryClient]);
 
   const handleOpenAddModal = () => {
     setEditingId(null);
@@ -239,25 +239,6 @@ export const InventoryDashboard = () => {
     setIsModalOpen(true);
   };
 
-  const handleProductSubmit = async (values: ProductFormValues) => {
-    setIsSubmitting(true);
-    try {
-      if (editingId) {
-        await api.patch(`/products/${editingId}`, values);
-        notification.success('Product updated successfully');
-      } else {
-        await api.post('/products', values);
-        notification.success('Product registered successfully');
-      }
-      setIsModalOpen(false);
-      queryClient.invalidateQueries({ queryKey: [activeTab] });
-      queryClient.invalidateQueries({ queryKey: ['stocks'] });
-    } catch (err: any) {
-      notification.error(err.response?.data?.message || 'Action failed');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const handleWarehouseSubmit = async (values: WarehouseFormValues) => {
     setIsSubmitting(true);
@@ -596,7 +577,6 @@ export const InventoryDashboard = () => {
                       const qty = Number(row.quantity || 0);
                       const isNegative = qty < 0;
                       const isZero = qty === 0;
-                      const isPositive = qty > 0;
                       const avgCost = Number(row.averageCost || 0);
                       const stockVal = Number(row.stockValue || 0);
 
@@ -1132,7 +1112,7 @@ export const InventoryDashboard = () => {
                     notification.success('Item deleted successfully');
                     queryClient.invalidateQueries({ queryKey: [activeTab] });
                     queryClient.invalidateQueries({ queryKey: ['stocks'] });
-                  } catch (err) {
+                  } catch {
                     notification.error('Deletion failed');
                   }
                 }}

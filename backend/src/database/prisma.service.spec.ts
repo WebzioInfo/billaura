@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from './prisma.service';
+import { SUPABASE_CA } from './supabase-ca';
 
 jest.mock('pg', () => ({
   Pool: jest.fn().mockImplementation((options: Record<string, unknown>) => ({
@@ -55,7 +56,7 @@ describe('PrismaService (Step 3.1)', () => {
     });
   });
 
-  it('verifies SSL in production and relaxes SSL in development', () => {
+  it('trusts the Supabase CA and verifies its pooler in production and development', () => {
     const prodSvc = new PrismaService(
       makeConfig({
         DATABASE_URL: 'postgresql://user:secretpass@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true',
@@ -63,7 +64,7 @@ describe('PrismaService (Step 3.1)', () => {
       }),
     );
     const prodPool = (prodSvc as unknown as { pool: { options: Record<string, unknown> } }).pool;
-    expect(prodPool.options.ssl).toEqual({ rejectUnauthorized: true });
+    expect(prodPool.options.ssl).toEqual({ rejectUnauthorized: true, ca: expect.arrayContaining([SUPABASE_CA]) });
 
     const devSvc = new PrismaService(
       makeConfig({
@@ -72,7 +73,18 @@ describe('PrismaService (Step 3.1)', () => {
       }),
     );
     const devPool = (devSvc as unknown as { pool: { options: Record<string, unknown> } }).pool;
-    expect(devPool.options.ssl).toEqual({ rejectUnauthorized: false });
+    expect(devPool.options.ssl).toEqual(prodPool.options.ssl);
+  });
+
+  it('honors a custom CA and prevents URL flags overriding verification', () => {
+    const svc = new PrismaService(makeConfig({
+      DATABASE_URL: 'postgresql://localhost:secret@db.example.org/db?sslmode=disable&ssl=false',
+      DB_SSL_CA: 'line1\\nline2',
+      NODE_ENV: 'production',
+    }));
+    const { options } = (svc as any).pool;
+    expect(options.ssl).toEqual({ rejectUnauthorized: true, ca: 'line1\nline2' });
+    expect(options.connectionString).not.toContain('ssl');
   });
 
   it('reuses a single PrismaService instance', () => {

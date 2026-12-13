@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Modal } from '../../../shared/components/ui/Modal';
-import { IconClock as Clock, IconCalendar as CalendarIcon } from '@tabler/icons-react';
+import { IconCalendar as CalendarIcon } from '@tabler/icons-react';
 import { hrApi } from '../api/hr.api';
 import { useQuery } from '@tanstack/react-query';
 
@@ -14,15 +14,7 @@ interface AttendanceCalendarProps {
   employeeRelievingDate?: string | Date | null;
 }
 
-export const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
-  employeeId,
-  startDate,
-  endDate,
-  attendances = [],
-  employeeName = 'Employee',
-  employeeJoiningDate,
-  employeeRelievingDate,
-}) => {
+export const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({ employeeId, startDate, endDate, attendances = [], employeeName = 'Employee' }) => {
   const [selectedDay, setSelectedDay] = useState<any | null>(null);
 
   const startStr = useMemo(() => {

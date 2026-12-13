@@ -1,7 +1,8 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { IconSearch as Search, IconLoader2 as Loader2, IconCheck as Check, IconChevronDown as ChevronDown, IconX as X, IconPlus as Plus, IconAlertCircle as AlertCircle, IconRefresh as RefreshCw, IconSparkles as Sparkles } from '@tabler/icons-react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { IconSearch as Search, IconLoader2 as Loader2, IconCheck as Check, IconChevronDown as ChevronDown, IconX as X, IconPlus as Plus, IconAlertCircle as AlertCircle, IconRefresh as RefreshCw } from '@tabler/icons-react';
+import { useFixedRows } from '@/shared/hooks/useFixedRows';
 import { ensureArray } from '../../../core/api/apiClient';
 import { QuickCreateModal } from '../quick-create/QuickCreateModal';
 import { QUICK_CREATE_REGISTRY, QuickCreateEntityType } from '../quick-create/quickCreateRegistry';
@@ -11,7 +12,7 @@ const HighlightMatch = ({ text, match }: { text: string; match: string }) => {
   if (!text) return null;
   if (!match.trim()) return <>{text}</>;
 
-  const escapedMatch = match.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+  const escapedMatch = match.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
   const regex = new RegExp(`(${escapedMatch})`, 'gi');
   const parts = text.split(regex);
 
@@ -109,7 +110,6 @@ export const SearchableSelect = ({
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [activeIndex, setActiveIndex] = useState(-1);
   const [isQuickCreateOpen, setIsQuickCreateOpen] = useState(false);
   const [quickCreateInitialValues, setQuickCreateInitialValues] = useState<Record<string, any>>({});
   const [localCreatedOptions, setLocalCreatedOptions] = useState<any[]>([]);
@@ -117,7 +117,6 @@ export const SearchableSelect = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const isActuallyLoading = isLoading || loading;
   const showClear = (allowClear || clearable) && !!value && !disabled;
@@ -274,10 +273,8 @@ export const SearchableSelect = ({
     });
   }, [rawOptions, debouncedSearch, resolveOption]);
 
-  // Reset active index when filtered options change
-  useEffect(() => {
-    setActiveIndex(filteredOptions.length > 0 ? 0 : -1);
-  }, [filteredOptions]);
+  const [activeIndex, setActiveIndex] = useDraftValue<number>(filteredOptions.length ? 0 : -1,
+    JSON.stringify([isOpen, debouncedSearch, filteredOptions.length]));
 
   // Selected item lookup
   const selectedItem = useMemo(() => {
@@ -302,14 +299,14 @@ export const SearchableSelect = ({
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActiveIndex((prev) => (prev < filteredOptions.length - 1 ? prev + 1 : prev));
-      if (rowVirtualizer && activeIndex >= 0) {
-        rowVirtualizer.scrollToIndex(Math.min(filteredOptions.length - 1, activeIndex + 1));
+      if (activeIndex >= 0) {
+        scrollToIndex(Math.min(filteredOptions.length - 1, activeIndex + 1));
       }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIndex((prev) => (prev > 0 ? prev - 1 : prev));
-      if (rowVirtualizer && activeIndex >= 0) {
-        rowVirtualizer.scrollToIndex(Math.max(0, activeIndex - 1));
+      if (activeIndex >= 0) {
+        scrollToIndex(Math.max(0, activeIndex - 1));
       }
     } else if (e.key === 'Enter') {
       e.preventDefault();
@@ -329,12 +326,7 @@ export const SearchableSelect = ({
   };
 
   // Virtualizer for smooth rendering of large datasets
-  const rowVirtualizer = useVirtualizer({
-    count: filteredOptions.length,
-    getScrollElement: () => scrollContainerRef.current,
-    estimateSize: () => 44,
-    overscan: 5,
-  });
+  const { setViewport, rows, totalSize, scrollToIndex } = useFixedRows(filteredOptions.length, 44);
 
   const entityName = label ? label.toLowerCase().replace(/[*:]/g, '').trim() : 'options';
 
@@ -437,7 +429,7 @@ export const SearchableSelect = ({
 
           {/* Options Virtualized List with differentiated states */}
           <div
-            ref={scrollContainerRef}
+            ref={setViewport}
             className="overflow-y-auto p-1 flex-1 relative custom-scrollbar"
             style={{ minHeight: '120px' }}
             role="listbox"
@@ -504,12 +496,12 @@ export const SearchableSelect = ({
             ) : (
               <div
                 style={{
-                  height: `${rowVirtualizer.getTotalSize()}px`,
+                  height: `${totalSize}px`,
                   width: '100%',
                   position: 'relative',
                 }}
               >
-                {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                {rows.map((virtualRow) => {
                   const opt = filteredOptions[virtualRow.index];
                   const { label: optLabel, value: optValue, description } = resolveOption(opt);
                   const isSelected = String(value) === optValue;

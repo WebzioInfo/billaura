@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconX as X, IconMail as Mail, IconPhone as Phone, IconPlus as Plus, IconTrash as Trash2, IconCopy as Copy } from '@tabler/icons-react';
-import apiClient, { ensureArray } from '@/core/api';
+import { IconX as X, IconMail as Mail, IconPlus as Plus, IconTrash as Trash2, IconCopy as Copy } from '@tabler/icons-react';
+import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { extractPanFromGstin } from '@/shared/utils/business-rules';
@@ -34,18 +34,12 @@ export interface BusinessPartnerFormProps {
   onCancel?: () => void;
 }
 
-export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({
-  isModal = false,
-  initialName,
-  onSuccess,
-  onCancel,
-}) => {
+export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModal = false, onSuccess, onCancel }) => {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const isVendor = window.location.pathname.includes('/vendors');
-  const entityType = isVendor ? 'VENDOR' : 'CUSTOMER';
   const entityPath = isVendor ? 'vendors' : 'customers';
   const entityLabel = isVendor ? 'Vendor' : 'Customer';
   const isEditMode = Boolean(id);
@@ -71,7 +65,6 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({
   const [panNumber, setPanNumber] = useState('');
   const [placeOfSupply, setPlaceOfSupply] = useState('Maharashtra');
   const [taxPreference, setTaxPreference] = useState<'TAXABLE' | 'EXEMPT'>('TAXABLE');
-  const [currency] = useState('INR');
   const [openingBalanceType, setOpeningBalanceType] = useState<'NONE' | 'DEBIT_BALANCE' | 'CREDIT_BALANCE'>('NONE');
   const [openingBalanceAmount, setOpeningBalanceAmount] = useState('0');
   const [paymentTerms, setPaymentTerms] = useState('Due on Receipt');
@@ -83,7 +76,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({
   const [billingCity, setBillingCity] = useState('');
   const [billingState, setBillingState] = useState('Maharashtra');
   const [billingPin, setBillingPin] = useState('');
-  const [billingCountry, setBillingCountry] = useState('India');
+  const [billingCountry] = useState('India');
   const [billingPhone, setBillingPhone] = useState('');
 
   const [shippingAttention, setShippingAttention] = useState('');
@@ -108,7 +101,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({
   const [customerDepartmentId, setCustomerDepartmentId] = useState('');
 
   // Fetch partner data if edit mode
-  const { data: partnerData, isLoading } = useQuery({
+  const { data: partnerData } = useQuery({
     queryKey: [entityPath, id],
     queryFn: async () => {
       const res = await apiClient.get(`/${entityPath}/${id}`);
@@ -118,7 +111,10 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({
   });
 
   // Populate data in edit mode
-  useEffect(() => {
+  const recordKey = partnerData?.id ?? null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (partnerData) {
       setCompanyName(partnerData.tradeName || partnerData.companyName || partnerData.name || '');
       setDisplayName(partnerData.name || '');
@@ -151,7 +147,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({
       const isInd = partnerData.customerType === 'INDIVIDUAL' || partnerData.customerType === 'B2C';
       setPartnerType(isInd ? 'INDIVIDUAL' : 'BUSINESS');
     }
-  }, [partnerData]);
+  }
 
   // Auto-generate Display Name from Company or First/Last name if user hasn't explicitly edited
   const handleCompanyNameChange = (val: string) => {

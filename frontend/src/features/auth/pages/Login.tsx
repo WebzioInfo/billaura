@@ -33,8 +33,8 @@ export const Login = () => {
     try {
       const response = await authService.login(data);
       const loginData = response.data || response;
-      TokenService.setTokens(loginData.accessToken, loginData.refreshToken);
-      setSession(loginData.user, loginData.accessToken);
+      TokenService.setTokens(loginData.accessToken, loginData.csrfToken);
+      setSession(loginData.user, loginData.accessToken, loginData.permissions);
       
       if (loginData.user.globalRole === 'SUPER_ADMIN') {
         navigate('/platform/dashboard');

@@ -265,7 +265,7 @@ export const REPORT_CATALOG: ReportDefinition[] = [
     supportsBasis: false,
     supportsCompare: false,
     supportsColumns: true,
-    fetchData: async ({ asOfDate }) => {
+    fetchData: async () => {
       const res = await apiClient.get('/reports/purchases');
       return res.data;
     },

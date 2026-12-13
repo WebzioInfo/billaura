@@ -25,12 +25,7 @@ export const TypeBadge: React.FC<TypeBadgeProps> = ({
 }) => {
   const normType = (type || '').toUpperCase().trim();
 
-  let styleConfig = {
-    bg: 'var(--doctype-tax-bg)',
-    text: 'var(--doctype-tax-text)',
-    border: 'var(--doctype-tax-border)',
-    defaultLabel: 'Tax Invoice',
-  };
+  let styleConfig: { bg: string; text: string; border: string; defaultLabel: string };
 
   switch (normType) {
     case 'BILL_OF_SUPPLY':

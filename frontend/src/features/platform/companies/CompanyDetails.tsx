@@ -7,7 +7,7 @@ import { Badge } from '../../../shared/components/ui/Badge';
 import { IconArrowLeft as ArrowLeft, IconBuilding as Building, IconUsers as Users, IconServer as Server, IconFileText as FileText, IconActivity as Activity, IconShield as Shield } from '@tabler/icons-react';
 
 export const CompanyDetails = () => {
-  const { id } = useParams();
+  useParams();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
 

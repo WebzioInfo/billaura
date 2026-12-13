@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useWatch, useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
@@ -48,7 +48,7 @@ export const UsersList = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
 
-  const { register, handleSubmit, reset, watch, control, formState: { errors } } = useForm<UserFormValues>({
+  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<UserFormValues>({
     resolver: zodResolver(userSchema),
     defaultValues: {
       email: '',
@@ -58,7 +58,7 @@ export const UsersList = () => {
     }
   });
 
-  const selectedRole = watch('role');
+  const selectedRole = useWatch({ control, name: 'role' });
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['users'],

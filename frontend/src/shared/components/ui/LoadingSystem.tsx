@@ -209,15 +209,14 @@ export const DropdownLoader: React.FC<{ text?: string }> = ({ text = 'Loading ch
 // 8. TopProgressBar: Top linear routing & fetch loader
 export const TopProgressBar: React.FC<{ isAnimating: boolean }> = ({ isAnimating }) => {
   const [progress, setProgress] = useState(0);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(isAnimating);
+  if (isAnimating && !visible) setVisible(true);
 
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
     let fadeTimer: NodeJS.Timeout | null = null;
 
     if (isAnimating) {
-      setVisible(true);
-      setProgress((prev) => (prev > 0 ? prev : 25));
 
       interval = setInterval(() => {
         setProgress((prev) => {
@@ -227,7 +226,7 @@ export const TopProgressBar: React.FC<{ isAnimating: boolean }> = ({ isAnimating
       }, 150);
     } else {
       // Complete bar to 100% then hide smoothly
-      setProgress(100);
+
       fadeTimer = setTimeout(() => {
         setVisible(false);
         setProgress(0);
@@ -246,7 +245,7 @@ export const TopProgressBar: React.FC<{ isAnimating: boolean }> = ({ isAnimating
     <div className="fixed top-0 left-0 right-0 z-[9999] h-[2.5px] bg-transparent pointer-events-none select-none">
       <div 
         className="h-full bg-accent transition-all duration-200 ease-out shadow-[0_0_8px_rgba(var(--accent-rgb),0.6)]" 
-        style={{ width: `${progress}%` }}
+        style={{ width: isAnimating ? `${Math.max(25, progress)}%` : '100%' }}
       />
     </div>
   );

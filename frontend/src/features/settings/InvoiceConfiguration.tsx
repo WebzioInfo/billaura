@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
-import notification from '@/core/services/NotificationService';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageContainer } from '@/shared/components/ui/LayoutComponents';
-import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
-import { IconPlus as Plus, IconTag as Tag, IconPercentage as Percent, IconBinary as Binary, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
+import { IconTag as Tag, IconPercentage as Percent, IconBinary as Binary } from '@tabler/icons-react';
 
 export const InvoiceConfiguration: React.FC = () => {
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'categories' | 'tax' | 'series'>('categories');
 
   // Categories query
@@ -19,13 +16,13 @@ export const InvoiceConfiguration: React.FC = () => {
   });
 
   // Tax Treatments query
-  const { data: taxData, isLoading: taxLoading } = useQuery({
+  const { data: taxData } = useQuery({
     queryKey: ['tax-treatments'],
     queryFn: () => apiClient.get('/invoice-config/tax-treatments')
   });
 
   // Series query
-  const { data: seriesData, isLoading: seriesLoading } = useQuery({
+  const { data: seriesData } = useQuery({
     queryKey: ['numbering-series'],
     queryFn: () => apiClient.get('/invoice-config/numbering-series')
   });

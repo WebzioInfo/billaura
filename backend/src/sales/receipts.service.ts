@@ -99,11 +99,19 @@ export class ReceiptsService {
       throw new NotFoundException(`Receipt with ID ${id} not found`);
     }
 
+    const payment = receipt.payments?.[0];
     const createAudit = receipt.audits?.find((a) => a.action === 'CREATE');
     const details = (createAudit?.details as any) || {};
 
     return {
       ...receipt,
+      paymentMethod: payment?.paymentMethod ?? 'CASH',
+      referenceNo: payment?.referenceNo,
+      chequeNo: payment?.chequeNo,
+      transactionId: payment?.transactionId,
+      clearanceDate: payment?.clearanceDate,
+      notes: payment?.notes,
+      cashier: details.cashier,
       isAdvance: details.isAdvance ?? (receipt.allocations?.length === 0),
       placeOfSupply: details.placeOfSupply ?? null,
       descriptionOfSupply: details.descriptionOfSupply ?? null,
@@ -168,27 +176,34 @@ export class ReceiptsService {
       throw new NotFoundException(`Customer with ID ${dto.businessPartnerId} not found`);
     }
 
-    const unpaidInvoices = await this.prisma.invoice.findMany({
-      where: {
-        companyId,
-        businessPartnerId: dto.businessPartnerId,
-        NOT: { status: { in: ['PAID', 'DRAFT', 'CANCELLED'] } },
-      },
-    });
-    const totalOutstanding = unpaidInvoices.reduce(
-      (sum, inv) => sum + (Number(inv.grandTotal) - Number(inv.amountPaid)),
-      0,
-    );
-
     const isAdvance = dto.isAdvance || (dto as any).type === 'ADVANCE';
-    if (!isAdvance && (!dto.allocations || dto.allocations.length === 0) && Number(dto.amount) > totalOutstanding + 0.01) {
-      throw new BadRequestException('Receipt amount exceeds outstanding balance');
+    if (!isAdvance && !dto.allocations?.length) {
+      const unpaidInvoices = await this.prisma.invoice.findMany({
+        where: {
+          companyId, businessPartnerId: dto.businessPartnerId, deletedAt: null,
+          NOT: { status: { in: ['PAID', 'DRAFT', 'CANCELLED'] } },
+        },
+        select: { grandTotal: true, amountPaid: true },
+      });
+      const outstanding = unpaidInvoices.reduce(
+        (sum, inv) => sum + Number(inv.grandTotal) - Number(inv.amountPaid), 0,
+      );
+      if (Number(dto.amount) > outstanding + 0.01) {
+        throw new BadRequestException('Receipt amount exceeds outstanding balance');
+      }
     }
 
     if (dto.allocations && dto.allocations.length > 0) {
+      if (isAdvance) throw new BadRequestException('Apply advances to invoices after posting');
+      if (new Set(dto.allocations.map(a => a.invoiceId)).size !== dto.allocations.length) {
+        throw new BadRequestException('An invoice may only appear once per receipt');
+      }
+      if (dto.allocations.some(a => !Number.isFinite(a.amount) || a.amount <= 0)) {
+        throw new BadRequestException('Invoice allocations must be positive');
+      }
       const totalAllocated = dto.allocations.reduce((sum, a) => sum + Number(a.amount), 0);
       const totalCustomerCredit = Number(dto.amount) + (dto.tdsAmount && Number(dto.tdsAmount) > 0 ? Number(dto.tdsAmount) : 0);
-      if (totalAllocated > totalCustomerCredit + 0.01) {
+      if (Math.round(totalAllocated * 100) > Math.round(totalCustomerCredit * 100)) {
         throw new BadRequestException(
           `Total allocated amount (₹${totalAllocated.toFixed(2)}) cannot exceed total receipt amount with TDS (₹${totalCustomerCredit.toFixed(2)})`
         );
@@ -384,28 +399,25 @@ export class ReceiptsService {
 
       if (dto.allocations && dto.allocations.length > 0) {
         // Manual allocation - batch fetch invoices to avoid N+1
-        const allocInvoiceIds = [...new Set(dto.allocations.map((a) => a.invoiceId))];
-        const allocInvoices =
-          typeof tx.invoice.findMany === 'function'
-            ? (await tx.invoice.findMany({
-                where: { id: { in: allocInvoiceIds }, companyId },
-              })) || []
-            : [];
+        const allocInvoices = await tx.invoice.findMany({
+          where: {
+            id: { in: dto.allocations.map(a => a.invoiceId) }, companyId,
+            businessPartnerId: dto.businessPartnerId, deletedAt: null,
+            status: { notIn: ['PAID', 'DRAFT', 'CANCELLED'] },
+          },
+          select: { id: true, amountPaid: true, grandTotal: true, invoiceNo: true, status: true },
+        });
         const allocInvoiceMap = new Map(allocInvoices.map((inv) => [inv.id, inv]));
 
         const allocationsToCreate: Array<{ receiptId: string; invoiceId: string; amount: number }> = [];
         const invoiceUpdates: Promise<any>[] = [];
 
         for (const alloc of dto.allocations) {
-          const inv =
-            allocInvoiceMap.get(alloc.invoiceId) ??
-            (await tx.invoice.findFirst({
-              where: { id: alloc.invoiceId, companyId },
-            }));
+          const inv = allocInvoiceMap.get(alloc.invoiceId);
           if (!inv) throw new NotFoundException(`Invoice with ID ${alloc.invoiceId} not found`);
 
           const unpaid = Number(inv.grandTotal) - Number(inv.amountPaid);
-          if (alloc.amount > unpaid + 0.01) {
+          if (Math.round(alloc.amount * 100) > Math.round(unpaid * 100)) {
             throw new BadRequestException(`Payment amount ₹${Number(alloc.amount).toFixed(2)} exceeds remaining balance of ₹${unpaid.toFixed(2)} on Invoice ${inv.invoiceNo}.`);
           }
 
@@ -414,7 +426,7 @@ export class ReceiptsService {
 
           invoiceUpdates.push(
             tx.invoice.update({
-              where: { id: inv.id },
+              where: { id: inv.id, amountPaid: inv.amountPaid, status: inv.status, deletedAt: null },
               data: { amountPaid: newPaid, status: status as any },
             }),
           );
@@ -441,7 +453,7 @@ export class ReceiptsService {
         const invoices = await tx.invoice.findMany({
           where: {
             companyId,
-            businessPartnerId: dto.businessPartnerId,
+            businessPartnerId: dto.businessPartnerId, deletedAt: null,
             NOT: { status: { in: ['PAID', 'DRAFT', 'CANCELLED'] } },
           },
           orderBy: { date: 'asc' },
@@ -462,7 +474,7 @@ export class ReceiptsService {
 
             invoiceUpdates.push(
               tx.invoice.update({
-                where: { id: inv.id },
+                where: { id: inv.id, amountPaid: inv.amountPaid, status: inv.status, deletedAt: null },
                 data: { amountPaid: newPaid, status: status as any },
               }),
             );
@@ -493,7 +505,7 @@ export class ReceiptsService {
       const bankCharges = dto.bankCharges && Number(dto.bankCharges) > 0 ? Number(dto.bankCharges) : 0;
       const totalCustomerCredit = Number(dto.amount) + tdsAmount;
       const unappliedAmount = isAdvance
-        ? Number(dto.amount)
+        ? totalCustomerCredit
         : Math.max(0, totalCustomerCredit - allocatedAmount);
 
       // 4. Update Customer Receivable balance
@@ -506,38 +518,8 @@ export class ReceiptsService {
         },
       });
 
-      // 5. Update Cash/Bank Account balances on BankAccount/CashAccount (accountingEngine updates GL Account)
-      for (const split of normalizedSplits) {
-        const splitBankCharges = Number(split.bankCharges || 0);
-        const netSplitAmount = Number(split.amount) - splitBankCharges;
-        if (split.accountId) {
-          const bankAcc = (tx.bankAccount as any)?.findFirst
-            ? await tx.bankAccount.findFirst({
-                where: { OR: [{ id: split.accountId }, { accountId: split.accountId }], companyId },
-              })
-            : null;
-          if (bankAcc) {
-            await tx.bankAccount.update({
-              where: { id: bankAcc.id },
-              data: { currentBalance: { increment: netSplitAmount } },
-            });
-          } else {
-            const cashAcc = (tx.cashAccount as any)?.findFirst
-              ? await tx.cashAccount.findFirst({
-                  where: { OR: [{ id: split.accountId }, { accountId: split.accountId }], companyId },
-                })
-              : null;
-            if (cashAcc) {
-              await tx.cashAccount.update({
-                where: { id: cashAcc.id },
-                data: { currentBalance: { increment: netSplitAmount } },
-              });
-            }
-          }
-        }
-      }
-
-      // 6. Write Customer Statement
+      // postTransaction below synchronizes linked bank and cash balances.
+      // Write Customer Statement
       await tx.customerStatement.create({
         data: {
           companyId,
@@ -656,6 +638,7 @@ export class ReceiptsService {
         companyId,
         date: new Date(dto.date),
         reference: receiptNo,
+        throwOnDuplicateReference: true,
         description: isAdvance
           ? `Customer advance received ${receiptNo}`
           : `Receipt payment received ${receiptNo}`,
@@ -671,6 +654,7 @@ export class ReceiptsService {
           details: JSON.parse(
             JSON.stringify({
               isAdvance,
+              cashier: dto.cashier,
               placeOfSupply: dto.placeOfSupply,
               descriptionOfSupply: dto.descriptionOfSupply,
               taxRate: dto.taxRate,
@@ -702,13 +686,38 @@ export class ReceiptsService {
 
     const receipt = await this.findOne(id);
 
+    if (dto.cashier !== undefined && dto.cashier !== receipt.cashier) {
+      throw new BadRequestException('The original cashier cannot be changed');
+    }
+    const voiding = dto.status === 'VOID' && receipt.status === 'COMPLETED';
+    if (dto.status !== undefined && dto.status !== receipt.status && !voiding) {
+      throw new BadRequestException('This receipt status change requires a new posting');
+    }
+    if (dto.amount !== undefined || dto.accountId !== undefined || dto.bankCharges !== undefined ||
+        dto.paymentMethod !== undefined || dto.date !== undefined || dto.splitPayments !== undefined) {
+      throw new BadRequestException('Void and re-enter the receipt to change posting details');
+    }
+    const hasReference = [dto.referenceNo, dto.chequeNo, dto.transactionId, dto.clearanceDate]
+      .some(value => value !== undefined);
+    if (hasReference && receipt.payments.length !== 1) {
+      throw new BadRequestException('A split receipt has separate payment references');
+    }
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.receipt.update({
-        where: { id },
-        data: {
-          status: dto.status !== undefined ? dto.status : receipt.status,
-        },
+        where: { id, updatedAt: receipt.updatedAt, deletedAt: null },
+        data: { status: dto.status ?? receipt.status, updatedAt: new Date() },
       });
+      if (voiding) await this.undoPosting(receipt, tx);
+      if (hasReference || dto.notes !== undefined) {
+        await tx.receiptPayment.updateMany({
+          where: { receiptId: id },
+          data: {
+            referenceNo: dto.referenceNo, chequeNo: dto.chequeNo, transactionId: dto.transactionId,
+            clearanceDate: dto.clearanceDate === undefined ? undefined : dto.clearanceDate ? new Date(dto.clearanceDate) : null,
+            notes: dto.notes,
+          },
+        });
+      }
 
       await tx.receiptAudit.create({
         data: {
@@ -720,7 +729,61 @@ export class ReceiptsService {
       });
 
       return updated;
+    }, { timeout: 30000 });
+  }
+
+  private async undoPosting(receipt: Awaited<ReturnType<ReceiptsService['findOne']>>, tx: Prisma.TransactionClient) {
+    if (receipt.status !== 'COMPLETED') return;
+    const { companyId, id } = receipt;
+    // 1. Revert Allocations on Invoices
+    for (const alloc of receipt.allocations) {
+      const inv = await tx.invoice.findFirst({
+        where: { id: alloc.invoiceId, companyId },
+      });
+
+      if (inv) {
+        const revertedPaid = Number(inv.amountPaid) - Number(alloc.amount);
+        const status = revertedPaid <= 0 ? 'SENT' : 'PARTIAL'; // Set back to SENT or partial
+
+        await tx.invoice.update({
+          where: { id: inv.id, amountPaid: inv.amountPaid },
+          data: {
+            amountPaid: Math.max(0, revertedPaid),
+            status,
+          },
+        });
+      }
+    }
+
+    // Restore the full credit, including any withholding.
+    await tx.businessPartner.update({
+      where: { id: receipt.businessPartnerId },
+      data: {
+        receivableBalance: {
+          increment: Number(receipt.amount) + Number(receipt.tdsAmount),
+        },
+      },
     });
+
+    // 3. Delete customer statement for this receipt
+    await tx.customerStatement.deleteMany({
+      where: { companyId, reference: receipt.receiptNo },
+    });
+
+    // 4. Unwind General Ledger Journal entries cleanly using AccountingEngineService
+    // (This automatically unwinds account balances, linked bank/cash balances, and deletes bank/cash transactions)
+    const originalEntries = await tx.journalEntry.findMany({
+      where: {
+        companyId, deletedAt: null,
+        reference: { in: [receipt.receiptNo, ...receipt.allocations.map(a => 'ALLOC-' + a.id)] },
+      },
+    });
+
+    for (const entry of originalEntries) {
+      await this.accountingEngine.unwindTransaction(entry.id, receipt.companyId, tx);
+    }
+
+    await tx.receiptAllocation.deleteMany({ where: { receiptId: id } });
   }
 
   async remove(id: string, _userId: string) {
@@ -735,53 +798,11 @@ export class ReceiptsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      // 1. Revert Allocations on Invoices
-      for (const alloc of receipt.allocations) {
-        const inv = await tx.invoice.findFirst({
-          where: { id: alloc.invoiceId, companyId },
-        });
-
-        if (inv) {
-          const revertedPaid = Number(inv.amountPaid) - Number(alloc.amount);
-          const status = revertedPaid <= 0 ? 'SENT' : 'PARTIAL'; // Set back to SENT or partial
-
-          await tx.invoice.update({
-            where: { id: inv.id },
-            data: {
-              amountPaid: Math.max(0, revertedPaid),
-              status,
-            },
-          });
-        }
-      }
-
-      // 2. Revert Customer outstanding balance
-      await tx.businessPartner.update({
-        where: { id: receipt.businessPartnerId },
-        data: {
-          receivableBalance: {
-            increment: receipt.amount,
-          },
-        },
+      await tx.receipt.update({
+        where: { id, updatedAt: receipt.updatedAt, deletedAt: null },
+        data: { updatedAt: new Date() },
       });
-
-      // 3. Delete customer statement for this receipt
-      await tx.customerStatement.deleteMany({
-        where: { companyId, reference: receipt.receiptNo },
-      });
-
-      // 4. Unwind General Ledger Journal entries cleanly using AccountingEngineService
-      // (This automatically unwinds account balances, linked bank/cash balances, and deletes bank/cash transactions)
-      const originalEntries = await tx.journalEntry.findMany({
-        where: { reference: receipt.receiptNo, companyId: receipt.companyId },
-      });
-
-      for (const entry of originalEntries) {
-        await this.accountingEngine.unwindTransaction(entry.id, receipt.companyId, tx);
-      }
-
-      // 5. Delete receipt and its child records cleanly
-      await tx.receiptAllocation.deleteMany({ where: { receiptId: id } });
+      await this.undoPosting(receipt, tx);
       await tx.receiptPayment.deleteMany({ where: { receiptId: id } });
       await tx.receiptAttachment.deleteMany({ where: { receiptId: id } });
       await tx.receiptAudit.deleteMany({ where: { receiptId: id } });
@@ -1297,7 +1318,7 @@ export class ReceiptsService {
     }
 
     const receipt = await this.prisma.receipt.findFirst({
-      where: { id: receiptId, companyId, deletedAt: null, NOT: { status: 'VOID' } },
+      where: { id: receiptId, companyId, deletedAt: null, status: 'COMPLETED' },
       include: { allocations: true },
     });
     if (!receipt) {
@@ -1323,7 +1344,7 @@ export class ReceiptsService {
     // Check currently allocated amount across active allocations
     const currentAllocated = receipt.allocations.reduce((sum, a) => sum + Number(a.amount), 0);
     const availableOnReceipt = Number((Number(receipt.amount) - currentAllocated).toFixed(2));
-    if (allocateAmount > availableOnReceipt + 0.01) {
+    if (allocateAmount > availableOnReceipt) {
       throw new BadRequestException(
         `Allocation amount ₹${allocateAmount.toFixed(2)} exceeds available unallocated receipt balance of ₹${availableOnReceipt.toFixed(2)}`
       );
@@ -1331,18 +1352,23 @@ export class ReceiptsService {
 
     // Check remaining unpaid balance on invoice
     const unpaidOnInvoice = Number((Number(invoice.grandTotal) - Number(invoice.amountPaid)).toFixed(2));
-    if (allocateAmount > unpaidOnInvoice + 0.01) {
+    if (allocateAmount > unpaidOnInvoice) {
       throw new BadRequestException(
         `Allocation amount ₹${allocateAmount.toFixed(2)} exceeds unpaid balance of ₹${unpaidOnInvoice.toFixed(2)} on Invoice ${invoice.invoiceNo}`
       );
     }
 
     return this.prisma.$transaction(async (tx) => {
+      // Only one allocation can spend the same snapshot of available receipt credit.
+      await tx.receipt.update({
+        where: { id: receipt.id, updatedAt: receipt.updatedAt, deletedAt: null },
+        data: { updatedAt: new Date() },
+      });
       const newAmountPaid = Number((Number(invoice.amountPaid) + allocateAmount).toFixed(2));
       const newStatus = newAmountPaid >= Number(invoice.grandTotal) - 0.005 ? 'PAID' : 'PARTIAL';
 
       await tx.invoice.update({
-        where: { id: invoice.id },
+        where: { id: invoice.id, amountPaid: invoice.amountPaid, status: invoice.status, deletedAt: null },
         data: {
           amountPaid: newAmountPaid,
           status: newStatus as any,

@@ -8,12 +8,7 @@ export interface TableSkeletonProps {
   className?: string;
 }
 
-export const TableSkeleton: React.FC<TableSkeletonProps> = ({
-  rows = 10,
-  cols = 11,
-  density = 'comfortable',
-  className,
-}) => {
+export const TableSkeleton: React.FC<TableSkeletonProps> = ({ rows = 10, density = 'comfortable', className }) => {
   const rowHeightClass = density === 'compact' ? 'h-10' : 'h-[52px]';
 
   return (

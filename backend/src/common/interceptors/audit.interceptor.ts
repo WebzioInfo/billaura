@@ -12,7 +12,7 @@ export class AuditInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const req = context.switchToHttp().getRequest();
     const method = req.method;
-    const url = req.url;
+    const url = req.url.split('?')[0];
     const startTime = Date.now();
 
     return next.handle().pipe(
@@ -21,7 +21,7 @@ export class AuditInterceptor implements NestInterceptor {
           const duration = Date.now() - startTime;
           const user = req.user;
           const finalUserId = user?.userId || user?.id || data?.user?.id || data?.id || null;
-          const finalCompanyId = req.headers['x-company-id'] || user?.companyId || data?.tenant?.id || data?.user?.companyId || data?.companyId || null;
+          const finalCompanyId = user?.companyId || data?.tenant?.id || data?.user?.companyId || data?.companyId || null;
 
           const statusCode = req.res?.statusCode || 200;
           const isError = statusCode >= 400;
@@ -54,7 +54,7 @@ export class AuditInterceptor implements NestInterceptor {
                     userId: finalUserId,
                     action,
                     tableName,
-                    newValues: method !== 'DELETE' ? (data || req.body) : undefined,
+                    newValues: method !== 'DELETE' && !/\/(auth|security)(?:\/|$)/i.test(url) ? data : undefined,
                     ipAddress: ip,
                   }
                 });

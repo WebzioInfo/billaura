@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
+import React from 'react';
 import { useHelpStore } from '@/shared/stores/helpStore';
 import { helpArticles, searchHelpArticles, getArticleByRoute } from '@/docs/registry';
 import { IconX as X, IconSearch as Search, IconBook as BookOpen, IconExternalLink as ExternalLink, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
@@ -7,26 +8,11 @@ import { useLocation, Link } from 'react-router-dom';
 export function HelpDrawer() {
   const { isOpen, closeHelp, currentArticleId, searchQuery, setSearchQuery } = useHelpStore();
   const location = useLocation();
-  const [activeArticle, setActiveArticle] = useState(
-    currentArticleId ? helpArticles.find(a => a.id === currentArticleId) : null
-  );
-
-  // Auto-detect context if no specific article is set
-  useEffect(() => {
-    if (isOpen && !currentArticleId && !searchQuery) {
-      const contextualArticle = getArticleByRoute(location.pathname);
-      if (contextualArticle) {
-        setActiveArticle(contextualArticle);
-      }
-    }
-  }, [isOpen, location.pathname, currentArticleId, searchQuery]);
-
-  // Update active article when explicitly set
-  useEffect(() => {
-    if (currentArticleId) {
-      setActiveArticle(helpArticles.find(a => a.id === currentArticleId) || null);
-    }
-  }, [currentArticleId]);
+  const initialArticle = currentArticleId
+    ? helpArticles.find(article => article.id === currentArticleId)
+    : getArticleByRoute(location.pathname);
+  const [activeArticle, setActiveArticle] = useDraftValue(initialArticle ?? null,
+    JSON.stringify([isOpen, currentArticleId, location.pathname]));
 
   const searchResults = searchQuery ? searchHelpArticles(searchQuery) : [];
 

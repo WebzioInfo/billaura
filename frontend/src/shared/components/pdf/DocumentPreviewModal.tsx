@@ -12,44 +12,40 @@ interface DocumentPreviewModalProps {
   filename?: string;
 }
 
-export function DocumentPreviewModal({ 
-  isOpen, 
+export function DocumentPreviewModal(props: DocumentPreviewModalProps) {
+  return props.isOpen ? <OpenPreview {...props} /> : null;
+}
+
+function OpenPreview({
   onClose, 
   data, 
   title = 'Document Preview', 
   filename = 'document.pdf' 
 }: DocumentPreviewModalProps) {
-  const [loading, setLoading] = useState(true);
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const payload = JSON.stringify(data);
+  const [preview, setPreview] = useState<{ payload: string; url: string | null }>();
+  const loading = preview?.payload !== payload;
+  const pdfUrl = loading ? null : preview?.url;
 
   useEffect(() => {
-    if (isOpen) {
-      const fetchPdf = async () => {
-        try {
-          setLoading(true);
-          const response: any = await apiClient.post('/documents/standard/export', data, {
-            responseType: 'blob'
-          });
-          const blob = response instanceof Blob ? response : new Blob([response], { type: 'application/pdf' });
-          const url = URL.createObjectURL(blob);
-          setPdfUrl(url);
-        } catch (error: any) {
-          console.error('Failed to generate preview:', error);
-          notification.error(error?.response?.data?.message || 'Failed to generate document preview');
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetchPdf();
-    } else {
-      if (pdfUrl) {
-        URL.revokeObjectURL(pdfUrl);
-        setPdfUrl(null);
-      }
-    }
-  }, [isOpen, data]);
-
-  if (!isOpen) return null;
+    const controller = new AbortController();
+    let url: string | undefined;
+    apiClient.post<Blob>('/documents/standard/export', JSON.parse(payload), {
+      responseType: 'blob', signal: controller.signal,
+    }).then(blob => {
+      if (controller.signal.aborted) return;
+      url = URL.createObjectURL(blob);
+      setPreview({ payload, url });
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      setPreview({ payload, url: null });
+      notification.error(error?.response?.data?.message || 'Failed to generate document preview');
+    });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [payload]);
 
   const handleDownload = async () => {
     if (!pdfUrl) return;
@@ -61,7 +57,7 @@ export function DocumentPreviewModal({
       link.click();
       document.body.removeChild(link);
       notification.success('PDF downloaded successfully');
-    } catch (_) {
+    } catch {
       notification.error('Failed to download PDF');
     }
   };

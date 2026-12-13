@@ -33,7 +33,7 @@ async function getStoredDirectoryHandle(): Promise<FileSystemDirectoryHandle | n
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => resolve(null);
     });
-  } catch (_) {
+  } catch {
     return null;
   }
 }
@@ -62,7 +62,7 @@ async function verifyPermission(handle: FileSystemDirectoryHandle, readWrite = t
     if ((await (handle as any).requestPermission(options)) === 'granted') {
       return true;
     }
-  } catch (_) {}
+  } catch { console.warn('Optional operation failed in downloadDirectoryManager.'); }
   return false;
 }
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { IconFileText as FileText, IconX as X, IconSearch as Search, IconSettings as Settings, IconPlus as Plus, IconTrash as Trash2, IconPackage as Package, IconCircle as Layers, IconUpload as Upload, IconPaperclip as Paperclip, IconCheck as Check, IconChevronDown as ChevronDown, IconInfoCircle as Info, IconUser as User, IconAdjustmentsHorizontal as SlidersHorizontal } from '@tabler/icons-react';
+import { IconFileText as FileText, IconX as X, IconSearch as Search, IconSettings as Settings, IconPlus as Plus, IconTrash as Trash2, IconPackage as Package, IconUpload as Upload, IconPaperclip as Paperclip, IconChevronDown as ChevronDown, IconInfoCircle as Info } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -52,7 +52,7 @@ export const QuotationForm: React.FC = () => {
   const isEditMode = Boolean(id);
 
   // Form State
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>(searchParams.get('customerId') ?? '');
   const [customerSearch, setCustomerSearch] = useState<string>('');
   const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState<boolean>(false);
   const customerDropdownRef = useRef<HTMLDivElement>(null);
@@ -70,7 +70,7 @@ export const QuotationForm: React.FC = () => {
   const [expiryDate, setExpiryDate] = useState<string>('');
   const [salespersonId, setSalespersonId] = useState<string>('');
   const [subject, setSubject] = useState<string>('');
-  const [templateId, setTemplateId] = useState<string>('');
+  const [chosenTemplate, setTemplateId] = useState<string>();
 
   // Item Rows
   const [rows, setRows] = useState<QuoteItemRow[]>([
@@ -119,7 +119,7 @@ export const QuotationForm: React.FC = () => {
   });
 
   // Fetch Products with complete catalog support
-  const { data: products = [], isLoading: isLoadingProducts } = useQuery({
+  const { data: products = [] } = useQuery({
     queryKey: ['products-full-list'],
     queryFn: async () => {
       const res: any = await apiClient.get('/products', { params: { limit: 100 } });
@@ -151,12 +151,7 @@ export const QuotationForm: React.FC = () => {
     },
   });
 
-  useEffect(() => {
-    if (!templateId && quoteTemplates.length > 0) {
-      const def = quoteTemplates.find((t: any) => t.isDefault) || quoteTemplates[0];
-      if (def) setTemplateId(def.id);
-    }
-  }, [quoteTemplates, templateId]);
+  const templateId = chosenTemplate ?? (quoteTemplates.find((t: any) => t.isDefault) || quoteTemplates[0])?.id ?? '';
 
   // Fetch Next Quote Number from backend
   useEffect(() => {
@@ -179,12 +174,7 @@ export const QuotationForm: React.FC = () => {
   }, [isEditMode]);
 
   // If query parameter customerId is provided
-  useEffect(() => {
-    const qCustId = searchParams.get('customerId');
-    if (qCustId && !selectedCustomerId) {
-      setSelectedCustomerId(qCustId);
-    }
-  }, [searchParams, selectedCustomerId]);
+
 
   // Close customer dropdown on outside click
   useEffect(() => {

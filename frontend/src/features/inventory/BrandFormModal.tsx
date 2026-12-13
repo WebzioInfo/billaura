@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { IconX as X, IconDeviceFloppy as Save, IconLoader2 as Loader2, IconPhoto as ImageIcon } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Input, Button, Select } from '@/shared/components/ui';
+import { Input, Button } from '@/shared/components/ui';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 
@@ -27,7 +27,10 @@ export const BrandFormModal = ({ isOpen, onClose, brand }: BrandFormModalProps) 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const queryClient = useQueryClient();
 
-  useEffect(() => {
+  const recordKey = isOpen ? brand?.id ?? "new" : null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (isOpen) {
       if (brand) {
         setFormData({
@@ -52,7 +55,7 @@ export const BrandFormModal = ({ isOpen, onClose, brand }: BrandFormModalProps) 
       }
       setErrors({});
     }
-  }, [isOpen, brand]);
+  }
 
   const saveMutation = useMutation({
     mutationFn: async (data: typeof formData) => {

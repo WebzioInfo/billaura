@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
-import { IconAlertCircle as AlertCircle, IconClock as Clock, IconFileAlert as FileWarning, IconCircleCheck as CheckCircle2, IconSearch as Search, IconArrowRight as ArrowRight, IconUserX as UserX, IconUserCheck as UserCheck, IconCalendar as Calendar, IconBriefcase as Briefcase, IconFileText as FileText, IconCurrencyDollar as DollarSign, IconGift as Gift, IconCircle as Scroll } from '@tabler/icons-react';
-import { Badge } from '@/shared/components/ui/Badge';
+import { IconAlertCircle as AlertCircle, IconClock as Clock, IconFileAlert as FileWarning, IconCircleCheck as CheckCircle2, IconSearch as Search, IconUserCheck as UserCheck, IconFileText as FileText, IconCurrencyDollar as DollarSign, IconGift as Gift, IconCircle as Scroll } from '@tabler/icons-react';
 
 interface SmartOperationsPanelProps {
   attendances: any[];
@@ -33,7 +32,6 @@ export const SmartOperationsPanel: React.FC<SmartOperationsPanelProps> = ({ atte
 
   const lateEmployees = filteredAttendances.filter(a => (a.lateBy || 0) > 0);
   const pendingApprovals = filteredAttendances.filter(a => a.status === 'PENDING' || a.status === 'DRAFT');
-  const leaves = filteredAttendances.filter(a => ['LEAVE', 'PAID_LEAVE', 'UNPAID_LEAVE', 'SICK_LEAVE'].includes(a.type));
 
   // Placeholder for real backend data
   const upcomingBirthdays: any[] = [];
@@ -61,9 +59,6 @@ export const SmartOperationsPanel: React.FC<SmartOperationsPanelProps> = ({ atte
     const shift = emp.shift?.name || 'General Shift';
 
     // Tooltip data
-    const joiningDate = emp.joiningDate ? new Date(emp.joiningDate).toLocaleDateString() : 'N/A';
-    const manager = emp.reportingManager?.name ? emp.reportingManager.name : 'N/A';
-    const phone = emp.mobile || 'N/A';
 
     return (
       <div
@@ -135,7 +130,7 @@ export const SmartOperationsPanel: React.FC<SmartOperationsPanelProps> = ({ atte
               <p className="text-xs text-muted-foreground italic">No missing check-ins.</p>
             ) : (
               <div className="flex flex-col gap-3 relative">
-                {missingCheckIn.slice(0, 3).map((a, i) =>
+                {missingCheckIn.slice(0, 3).map((a, _i) =>
                   renderEmployeeCard(
                     a,
                     "bg-red-50/50 dark:bg-red-950/10 border-red-200 dark:border-red-900/30",
@@ -163,7 +158,7 @@ export const SmartOperationsPanel: React.FC<SmartOperationsPanelProps> = ({ atte
               <p className="text-xs text-muted-foreground italic">No missing check-outs.</p>
             ) : (
               <div className="flex flex-col gap-3 relative">
-                {missingCheckOut.slice(0, 3).map((a, i) =>
+                {missingCheckOut.slice(0, 3).map((a, _i) =>
                   renderEmployeeCard(
                     a,
                     "bg-orange-50/50 dark:bg-orange-950/10 border-orange-200 dark:border-orange-900/30",
@@ -191,7 +186,7 @@ export const SmartOperationsPanel: React.FC<SmartOperationsPanelProps> = ({ atte
               <p className="text-xs text-muted-foreground italic">No pending approvals.</p>
             ) : (
               <div className="flex flex-col gap-3 relative">
-                {pendingApprovals.slice(0, 3).map((a, i) =>
+                {pendingApprovals.slice(0, 3).map((a, _i) =>
                   renderEmployeeCard(
                     a,
                     "bg-blue-50/50 dark:bg-blue-950/10 border-blue-200 dark:border-blue-900/30",
@@ -219,7 +214,7 @@ export const SmartOperationsPanel: React.FC<SmartOperationsPanelProps> = ({ atte
               <p className="text-xs text-muted-foreground italic">No late employees.</p>
             ) : (
               <div className="flex flex-col gap-3 relative">
-                {lateEmployees.slice(0, 3).map((a, i) =>
+                {lateEmployees.slice(0, 3).map((a, _i) =>
                   renderEmployeeCard(
                     a,
                     "bg-muted/10 border-border/50",

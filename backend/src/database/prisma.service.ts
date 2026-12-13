@@ -3,6 +3,8 @@ import { ConfigService } from "@nestjs/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
+import { rootCertificates } from "node:tls";
+import { SUPABASE_CA } from "./supabase-ca";
 import { CompanyContext } from "../common/context/company-context";
 import { auditExtension } from "./audit.extension";
 
@@ -18,14 +20,19 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     const idleTimeoutMillis = Number(config.get<string>("DB_IDLE_TIMEOUT_MS") || 30_000);
     const connectionTimeoutMillis = Number(config.get<string>("DB_CONNECT_TIMEOUT_MS") || 10_000);
     const isProduction = config.get<string>("NODE_ENV") === "production";
-    const sslCa = config.get<string>("DB_SSL_CA");
-    const isLocal = databaseUrl.includes("localhost") || databaseUrl.includes("127.0.0.1");
+    const hostname = new URL(databaseUrl).hostname.toLowerCase();
+    const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+    const isSupabase = hostname.endsWith(".pooler.supabase.com") || /^db\.[a-z0-9-]+\.supabase\.co$/.test(hostname);
+    const sslCa = config.get<string>("DB_SSL_CA")?.trim().replace(/\\n/g, "\n") ||
+      (isSupabase ? [...rootCertificates, SUPABASE_CA] : undefined);
     let poolConnectionString = databaseUrl;
     if (!isLocal) {
       try {
         const u = new URL(databaseUrl);
-        u.searchParams.delete("sslmode");
-        u.searchParams.delete("uselibpqcompat");
+        // pg parses these after Pool options and can replace the trusted CA.
+        for (const key of ["ssl", "sslmode", "sslrootcert", "sslcert", "sslkey", "uselibpqcompat"]) {
+          u.searchParams.delete(key);
+        }
         poolConnectionString = u.toString();
       } catch {
         // fallback to original string if URL parsing fails
@@ -39,7 +46,7 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
       connectionTimeoutMillis: Number.isFinite(connectionTimeoutMillis) && connectionTimeoutMillis > 0 ? connectionTimeoutMillis : 10_000,
       ssl: isLocal
         ? undefined
-        : isProduction
+        : isProduction || sslCa
           ? { rejectUnauthorized: true, ...(sslCa ? { ca: sslCa } : {}) }
           : { rejectUnauthorized: false },
     });

@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { Customer } from '../../../shared/types';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { CrmApi } from '../../../features/crm/api/crm.api';
@@ -14,27 +14,14 @@ interface CustomerSelectorProps {
 }
 
 export const CustomerSelector = ({ value, onChange, error, label = "Customer", required = false }: CustomerSelectorProps) => {
-  const navigate = useNavigate();
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isError, setIsError] = useState(false);
-
-  const fetchCustomers = useCallback(() => {
-    setIsLoading(true);
-    setIsError(false);
-    CrmApi.getCustomers()
-      .then((res: any) => {
-        setCustomers(ensureArray<Customer>(res));
-      })
-      .catch(() => {
-        setIsError(true);
-      })
-      .finally(() => setIsLoading(false));
-  }, []);
-
-  useEffect(() => {
-    fetchCustomers();
-  }, [fetchCustomers]);
+  const cache = useQueryClient();
+  const user = useSessionStore(state => state.user);
+  const { data: customers = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['customer-selector', user?.companyId, user?.id],
+    queryFn: async () => ensureArray<Customer>(await CrmApi.getCustomers()),
+    staleTime: 30_000,
+  });
+  const fetchCustomers = () => { void refetch(); };
 
   return (
     <SearchableSelect
@@ -57,7 +44,8 @@ export const CustomerSelector = ({ value, onChange, error, label = "Customer", r
       onRetry={fetchCustomers}
       quickCreateEntity="customer"
       onQuickCreated={(newCust) => {
-        setCustomers((prev) => [newCust, ...prev]);
+        cache.setQueryData<Customer[]>(['customer-selector', user?.companyId, user?.id],
+          (prev = []) => [newCust, ...prev.filter(item => item.id !== newCust.id)]);
         fetchCustomers();
       }}
       allowClear={!required}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { IconBell as Bell, IconCheck as Check, IconTrash as Trash2 } from '@tabler/icons-react';
+import { IconCheck as Check, IconTrash as Trash2 } from '@tabler/icons-react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageContainer, EmptyState } from '@/shared/components/ui/LayoutComponents';
 import { Button } from '@/shared/components/ui/Button';
@@ -16,7 +16,7 @@ export const NotificationsCenter = () => {
       try {
         const res = await apiClient.get('/notifications');
         return res.data;
-      } catch (e) {
+      } catch {
         return [];
       }
     }

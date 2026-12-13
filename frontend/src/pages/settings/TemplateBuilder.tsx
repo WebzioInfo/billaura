@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { IconArrowLeft as ArrowLeft, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconUpload as Upload, IconTrash as Trash2, IconEye as Eye, IconDeviceFloppy as Save, IconCheck as Check, IconAlertCircle as AlertCircle, IconLoader2 as Loader2, IconPhoto as ImageIcon, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
+import { IconArrowLeft as ArrowLeft, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconUpload as Upload, IconTrash as Trash2, IconDeviceFloppy as Save, IconCheck as Check, IconAlertCircle as AlertCircle, IconLoader2 as Loader2, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
 import { templateService } from '@/features/settings/services/templateService';
 import { DocumentTemplate } from '@/features/settings/types/template';
 import { DocumentRenderer } from '@/shared/components/documents/DocumentRenderer';
@@ -31,6 +31,12 @@ const COLOR_PRESETS = [
 const FONT_OPTIONS = ['Inter', 'Roboto', 'Helvetica', 'Arial', 'Georgia'];
 
 export default function TemplateBuilder() {
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  return <TemplateEditor key={JSON.stringify([id, params.get('type')])} />;
+}
+
+function TemplateEditor() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -44,7 +50,8 @@ export default function TemplateBuilder() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Template State
-  const [name, setName] = useState('New Template');
+  const initialTitle = DOC_TYPE_LABELS[queryType] || 'Invoice';
+  const [name, setName] = useState('Custom ' + initialTitle + ' Template');
   const [docType, setDocType] = useState(queryType);
   const [isDefault, setIsDefault] = useState(false);
   const [isSystem, setIsSystem] = useState(false);
@@ -55,19 +62,14 @@ export default function TemplateBuilder() {
   const [showLogo, setShowLogo] = useState(true);
   const [logoPosition, setLogoPosition] = useState<'left' | 'center' | 'right'>('left');
   const [logoWidth, setLogoWidth] = useState(140);
-  const [showOrgName, setShowOrgName] = useState(true);
-  const [showAddress, setShowAddress] = useState(true);
   const [showGstin, setShowGstin] = useState(true);
   const [showPan, setShowPan] = useState(true);
-  const [showPhone, setShowPhone] = useState(true);
-  const [showEmail, setShowEmail] = useState(true);
-  const [showWebsite, setShowWebsite] = useState(true);
   const [logoUploadError, setLogoUploadError] = useState<string | null>(null);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
 
   // 2. Document details
-  const [documentTitle, setDocumentTitle] = useState('TAX INVOICE');
-  const [numberingLabel, setNumberingLabel] = useState('Invoice#');
+  const [documentTitle, setDocumentTitle] = useState(initialTitle.toUpperCase());
+  const [numberingLabel, setNumberingLabel] = useState(initialTitle + '#');
   const [showDueDate, setShowDueDate] = useState(true);
   const [showPlaceOfSupply, setShowPlaceOfSupply] = useState(true);
   const [showPoNumber, setShowPoNumber] = useState(true);
@@ -132,24 +134,13 @@ export default function TemplateBuilder() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Load existing template if editing
   useEffect(() => {
-    if (!isNew && id) {
-      loadTemplate(id);
-    } else {
-      // Default initial title based on queryType
-      const label = DOC_TYPE_LABELS[queryType] || 'Invoice';
-      setName(`Custom ${label} Template`);
-      setDocType(queryType);
-      setDocumentTitle(label.toUpperCase());
-      setNumberingLabel(`${label}#`);
-    }
-  }, [id, isNew, queryType]);
-
-  const loadTemplate = async (templateId: string) => {
-    setIsLoading(true);
+    if (isNew || !id) return;
+    let active = true;
+    const load = async (templateId: string) => {
     try {
       const data = await templateService.getTemplate(templateId);
+      if (!active) return;
       setName(data.name || 'Untitled Template');
       const loadedDocType = data.docType || data.type || 'invoice';
       setDocType(loadedDocType);
@@ -214,13 +205,17 @@ export default function TemplateBuilder() {
       if (data.layout?.paperSize) setPaperSize(data.layout.paperSize);
       if (data.layout?.orientation) setOrientation(data.layout.orientation);
       if (data.layout?.margins) setMargins(data.layout.margins);
-    } catch (err: any) {
+    } catch {
+      if (!active) return;
       notification.error('Failed to load template.');
       navigate('/settings/templates');
     } finally {
-      setIsLoading(false);
+      if (active) setIsLoading(false);
     }
-  };
+    };
+    void load(id);
+    return () => { active = false; };
+  }, [id, isNew, navigate]);
 
   // Unsaved changes listener
   useEffect(() => {

@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconX as X, IconMail as Mail, IconPhone as Phone, IconPlus as Plus, IconTrash as Trash2, IconCopy as Copy, IconUpload as Upload, IconInfoCircle as Info, IconCheck as Check, IconBuilding as Building, IconCreditCard as CreditCard, IconFileText as FileText, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
+import { IconX as X, IconMail as Mail, IconPlus as Plus, IconTrash as Trash2, IconUpload as Upload, IconBuilding as Building, IconCreditCard as CreditCard, IconFileText as FileText, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
@@ -205,7 +205,7 @@ export const VendorForm: React.FC = () => {
   }, [firstName, lastName, companyName]);
 
   // Load Vendor Data for Edit Mode
-  const { data: vendorData, isLoading: isFetchingVendor } = useQuery({
+  const { data: vendorData } = useQuery({
     queryKey: ['vendor', id],
     queryFn: async () => {
       const res = await apiClient.get(`/vendors/${id}`);
@@ -214,7 +214,10 @@ export const VendorForm: React.FC = () => {
     enabled: isEditMode,
   });
 
-  useEffect(() => {
+  const recordKey = vendorData?.id ?? null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (vendorData) {
       setDisplayName(vendorData.name || '');
       setCompanyName(vendorData.companyName || vendorData.tradeName || '');
@@ -300,7 +303,7 @@ export const VendorForm: React.FC = () => {
         setUploadedFiles(vendorData.documents);
       }
     }
-  }, [vendorData]);
+  }
 
   // Handle GSTIN Change and auto-derive state and PAN
   const handleGstinChange = (value: string) => {

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { IconSearch as Search, IconHistory as History, IconCalendar as Calendar, IconUser as User, IconActivity as Activity, IconFileText as FileText } from '@tabler/icons-react';
-import { PageHeader } from '@/shared/components/ui/PageHeader';
+import { IconHistory as History } from '@tabler/icons-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/Table';
 import { Button } from '@/shared/components/ui/Button';
 import apiClient from '@/core/api';

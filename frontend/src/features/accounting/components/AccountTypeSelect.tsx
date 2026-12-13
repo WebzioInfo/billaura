@@ -1,3 +1,4 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { IconChevronDown as ChevronDown, IconSearch as Search, IconCheck as Check, IconX as X, IconShieldExclamation as ShieldAlert } from '@tabler/icons-react';
 import {
@@ -27,7 +28,7 @@ export const AccountTypeSelect: React.FC<AccountTypeSelectProps> = ({
   error,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useDraftValue('', isOpen);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -54,11 +55,12 @@ export const AccountTypeSelect: React.FC<AccountTypeSelectProps> = ({
   // Focus search input on open
   useEffect(() => {
     if (isOpen) {
-      setSearchTerm('');
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
+      return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isOpen]);
 
   // Filter groups and types based on search

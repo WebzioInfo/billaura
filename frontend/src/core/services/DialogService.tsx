@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
+import React, { useEffect, useRef } from 'react';
 import { create } from 'zustand';
-import { IconTrash as Trash2, IconAlertTriangle as AlertTriangle, IconInfoCircle as Info, IconRosetteDiscountCheck as BadgeCheck, IconShield as Shield, IconCircle as KeyRound, IconLogout as LogOut, IconDeviceFloppy as Save, IconLoader2 as Loader2, IconX as X } from '@tabler/icons-react';
+import { IconTrash as Trash2, IconAlertTriangle as AlertTriangle, IconInfoCircle as Info, IconRosetteDiscountCheck as BadgeCheck, IconShield as Shield, IconLogout as LogOut, IconDeviceFloppy as Save, IconLoader2 as Loader2, IconX as X } from '@tabler/icons-react';
 
 export type DialogType = 
   | 'confirm' 
@@ -159,19 +160,19 @@ export const GlobalDialog: React.FC = () => {
     onConfirm, loadingText, setLoading, closeDialog 
   } = useDialogStore();
 
-  const [promptVal, setPromptVal] = useState('');
+  const [promptVal, setPromptVal] = useDraftValue(inputValue, isOpen);
   const dialogRef = useRef<HTMLDivElement>(null);
   const okBtnRef = useRef<HTMLButtonElement>(null);
 
   // Sync state for prompt
   useEffect(() => {
     if (isOpen) {
-      setPromptVal(inputValue);
+
       // Accessibility focus trap
-      setTimeout(() => {
-        okBtnRef.current?.focus();
-      }, 50);
+      const timer = setTimeout(() => okBtnRef.current?.focus(), 50);
+      return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isOpen, inputValue]);
 
   // Escape key listener

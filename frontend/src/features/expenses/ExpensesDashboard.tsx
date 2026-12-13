@@ -1,21 +1,15 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import { IconPlus as Plus, IconTrash as Trash2, IconEdit as Edit2, IconPrinter as Printer, IconChevronDown as ChevronDown, IconCloudUpload as UploadCloud, IconFileText as FileText, IconSearch as Search, IconCheck as Check, IconBuilding as Building2, IconTag as Tag, IconCreditCard as CreditCard, IconUser as User, IconInbox as Inbox, IconPaperclip as Paperclip, IconCalendar as Calendar, IconArrowsSort as ArrowUpDown, IconX as X } from '@tabler/icons-react';
+import { IconPlus as Plus, IconTrash as Trash2, IconPrinter as Printer, IconChevronDown as ChevronDown, IconCloudUpload as UploadCloud, IconFileText as FileText, IconSearch as Search, IconCheck as Check, IconPaperclip as Paperclip, IconCalendar as Calendar, IconArrowsSort as ArrowUpDown, IconX as X } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import apiClient, { ensureArray } from '@/core/api';
 import { erpInvalidate } from '@/core/query/erpConsistency';
-import {
-  ZohoListTable,
-  ZohoColumn,
-  ZohoSplitDetail,
-  ZohoSplitListItem,
-  ZohoPDFPreview,
-  ZohoEmptyState,
-} from '@/shared/components/zoho';
+import { ZohoListTable, ZohoColumn, ZohoSplitDetail, ZohoPDFPreview, ZohoEmptyState } from '@/shared/components/zoho';
 import { DeleteDialog } from '@/shared/components/ui';
 import { cn } from '@/lib/utils';
 import { useTaxEngine } from '@/features/taxes/hooks/useTaxEngine';
@@ -68,7 +62,7 @@ type ExpenseView = 'all' | 'non_billable' | 'billable' | 'invoiced' | 'categorie
 export const ExpensesDashboard: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [activeMainTab, setActiveMainTab] = useState<'expenses' | 'inbox'>('expenses');
   const [currentView, setCurrentView] = useState<ExpenseView>(
     searchParams.get('tab') === 'categories' ? 'categories' : 'all'
@@ -78,11 +72,9 @@ export const ExpensesDashboard: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(100);
   const [selectedExpense, setSelectedExpense] = useState<any | null>(null);
   const [showPdfView, setShowPdfView] = useState(false);
-  const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
   // Date Filtering & Sorting state
   const [selectedDate, setSelectedDate] = useState<string>(''); // YYYY-MM-DD
@@ -98,13 +90,9 @@ export const ExpensesDashboard: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder]);
+  const [page, setPage] = useDraftValue(1, JSON.stringify([debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder]));
 
   // Modals
-  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
-  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   const [expenseToDelete, setExpenseToDelete] = useState<any>(null);
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -198,7 +186,7 @@ export const ExpensesDashboard: React.FC = () => {
   }, [selectedDate, dateFilterPreset]);
 
   // Queries
-  const fetchExpensesPage = async (targetPage: number) => {
+  const fetchExpensesPage = React.useCallback(async (targetPage: number) => {
     const res = await apiClient.get<any>('/expenses', {
       params: {
         page: targetPage,
@@ -214,7 +202,7 @@ export const ExpensesDashboard: React.FC = () => {
     const items = Array.isArray(raw) ? raw : [];
     const total = res.data?.meta?.total ?? (res as any)?.meta?.total ?? items.length;
     return { items, total: Number(total) };
-  };
+  }, [limit, debouncedSearch, currentView, sortField, sortOrder, dateQueryParams]);
 
   const { data: expensesResponse, isLoading: loadingExpenses } = useQuery({
     queryKey: ['expenses', page, limit, debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder],
@@ -238,9 +226,9 @@ export const ExpensesDashboard: React.FC = () => {
         staleTime: 5 * 60 * 1000,
       });
     }
-  }, [page, limit, totalExpensesCount, loadingExpenses, debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder, queryClient]);
+  }, [page, limit, totalExpensesCount, loadingExpenses, debouncedSearch, currentView, dateFilterPreset, selectedDate, sortField, sortOrder, queryClient, fetchExpensesPage]);
 
-  const { data: categoriesData, isLoading: loadingCategories } = useQuery({
+  const { data: categoriesData } = useQuery({
     queryKey: ['expense-categories'],
     queryFn: async () => {
       const res = await apiClient.get('/expenses/categories');
@@ -252,26 +240,7 @@ export const ExpensesDashboard: React.FC = () => {
   });
   const categories = Array.isArray(categoriesData) ? categoriesData : [];
 
-  const { data: bankAccountsData } = useQuery({
-    queryKey: ['bank-accounts'],
-    queryFn: async () => {
-      const res = await apiClient.get('/bank-accounts');
-      return ensureArray(res);
-    },
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: 'always',
-  });
-  const bankAccounts = Array.isArray(bankAccountsData) ? bankAccountsData : [];
 
-  const { data: vendorsData } = useQuery({
-    queryKey: ['vendors-purchases'],
-    queryFn: async () => {
-      const res = await apiClient.get('/parties', { params: { type: 'VENDOR' } });
-      return res.data?.data || res.data || [];
-    },
-  });
-  const vendors = Array.isArray(vendorsData) ? vendorsData : [];
 
   const { data: accountsData } = useQuery({
     queryKey: ['accounts'],
@@ -286,10 +255,11 @@ export const ExpensesDashboard: React.FC = () => {
   const accounts = Array.isArray(accountsData) ? accountsData : [];
 
   // Tax computation hook inside form
-  const watchedAmount = expenseForm.watch('amount');
-  const watchedGstRate = expenseForm.watch('gstRate');
-  const watchedTaxMode = expenseForm.watch('taxMode') as 'EXCLUDING_TAX' | 'INCLUDING_TAX';
-  const watchedTaxApplicable = expenseForm.watch('taxApplicable');
+  const defaultTaxApplicable = useWatch({ control: categoryForm.control, name: 'defaultTaxApplicable' });
+  const watchedAmount = useWatch({ control: expenseForm.control, name: 'amount' });
+  const watchedGstRate = useWatch({ control: expenseForm.control, name: 'gstRate' });
+  const watchedTaxMode = useWatch({ control: expenseForm.control, name: 'taxMode' }) as 'EXCLUDING_TAX' | 'INCLUDING_TAX';
+  const watchedTaxApplicable = useWatch({ control: expenseForm.control, name: 'taxApplicable' });
 
   const taxEngineResult = useTaxEngine(
     watchedAmount || 0,
@@ -313,40 +283,6 @@ export const ExpensesDashboard: React.FC = () => {
   }, [taxEngineResult, watchedTaxApplicable, expenseForm]);
 
   // Mutations
-  const saveExpense = useMutation({
-    mutationFn: async (values: ExpenseFormValues) => {
-      const payload: any = {
-        ...values,
-        amount: Number(values.amount),
-        taxAmount: Number(values.taxAmount || 0),
-        categoryId: values.categoryId || undefined,
-        bankAccountId: values.bankAccountId || undefined,
-        vendorId: values.vendorId || undefined,
-        reference: values.reference || values.billNumber || undefined,
-        billNumber: values.billNumber || values.reference || undefined,
-        description: values.description || values.notes || undefined,
-        notes: values.notes || undefined,
-        paymentMethod: values.paymentMethod || 'CASH',
-        taxApplicable: Boolean(values.taxApplicable),
-        gstRate: Number(values.gstRate || 0),
-      };
-      if (editingExpenseId) {
-        return apiClient.put(`/expenses/${editingExpenseId}`, payload);
-      }
-      return apiClient.post('/expenses', payload);
-    },
-    onSuccess: async () => {
-      notification.success(editingExpenseId ? 'Expense updated successfully' : 'Expense created successfully');
-      await erpInvalidate.expenseReceipt(queryClient);
-      await queryClient.invalidateQueries({ queryKey: ['expenses'] });
-      setIsExpenseModalOpen(false);
-      setEditingExpenseId(null);
-      expenseForm.reset();
-    },
-    onError: (err: any) => {
-      notification.error(err.response?.data?.message || err.message || 'Failed to save expense');
-    },
-  });
 
   const deleteExpense = useMutation({
     mutationFn: async (id: string) => apiClient.delete(`/expenses/${id}`),
@@ -1492,7 +1428,7 @@ export const ExpensesDashboard: React.FC = () => {
                 </label>
               </div>
 
-              {categoryForm.watch('defaultTaxApplicable') && (
+              {defaultTaxApplicable && (
                 <div>
                   <label className="block text-xs font-medium text-[#1E2540] mb-1">
                     Default GST Rate (%)

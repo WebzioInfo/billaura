@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { IconAdjustmentsHorizontal as SlidersHorizontal, IconSearch as Search, IconChevronDown as ChevronDown, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconDotsVertical as MoreVertical, IconX as X } from '@tabler/icons-react';
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
+import React from 'react';
+import { IconAdjustmentsHorizontal as SlidersHorizontal, IconSearch as Search, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconX as X } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/shared/components/ui/Checkbox';
 
@@ -64,17 +65,10 @@ export function ZohoListTable<T>({
   onSearchChange,
   className,
 }: ZohoListTableProps<T>) {
-  const [isSearchActive, setIsSearchActive] = useState(Boolean(externalSearchValue));
-  const [internalSearch, setInternalSearch] = useState(externalSearchValue || '');
+  const [isSearchActive, setIsSearchActive] = useDraftValue(Boolean(externalSearchValue), externalSearchValue);
+  const [internalSearch, setInternalSearch] = useDraftValue(externalSearchValue || '', externalSearchValue);
 
-  React.useEffect(() => {
-    if (externalSearchValue !== undefined) {
-      setInternalSearch(externalSearchValue);
-      if (externalSearchValue) {
-        setIsSearchActive(true);
-      }
-    }
-  }, [externalSearchValue]);
+
 
   const handleSearchSubmit = (val: string) => {
     setInternalSearch(val);

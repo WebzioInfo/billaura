@@ -37,15 +37,18 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
   const orgName = (user as any)?.companyName || (user as any)?.company?.name || 'Organization';
 
   // Auto-expand the category containing the active tab
-  useEffect(() => {
-    if (!activeTab) return;
+  const recordKey = activeTab ?? null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
+
     const match = SETTINGS_REGISTRY.find((card) =>
       card.items.some((item) => item.route.includes(`tab=${activeTab}`)),
     );
-    if (match) {
+    if (match && activeTab) {
       setExpandedCategories((prev) => ({ ...prev, [match.id]: true }));
     }
-  }, [activeTab]);
+  }
 
   const toggleCategory = (id: string) => {
     setExpandedCategories((prev) => ({ ...prev, [id]: !prev[id] }));

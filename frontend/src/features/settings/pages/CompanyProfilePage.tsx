@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { IconBuilding as Building2, IconShieldExclamation as ShieldAlert, IconLoader2 as Loader2, IconDeviceFloppy as Save, IconCloudUpload as UploadCloud, IconX as X } from '@tabler/icons-react';
@@ -22,7 +21,7 @@ const companySchema = z.object({
   email: z.string().email('Invalid email address').or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
-  pinCode: z.string().trim().max(20, 'Pincode must be at most 20 characters').regex(/^[A-Za-z0-9\s\-]{3,20}$/, 'Invalid Pincode format').optional().or(z.literal('')),
+  pinCode: z.string().trim().max(20, 'Pincode must be at most 20 characters').regex(/^[A-Za-z0-9\s-]{3,20}$/, 'Invalid Pincode format').optional().or(z.literal('')),
   state: z.string().optional(),
   country: z.string().optional(),
   currency: z.string(),

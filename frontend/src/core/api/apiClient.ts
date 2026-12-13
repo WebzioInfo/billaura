@@ -32,20 +32,6 @@ export interface RequestOptions extends AxiosRequestConfig {
 export class ApiClient {
   private readonly instance: AxiosInstance;
   private refreshPromise: Promise<void> | null = null;
-  private isRefreshing = false;
-  private failedQueue: Array<{ resolve: (token: string | null) => void; reject: (err: any) => void }> = [];
-
-  private processQueue(error: any, token: string | null = null) {
-    this.failedQueue.forEach((prom) => {
-      if (error) {
-        prom.reject(error);
-      } else {
-        prom.resolve(token);
-      }
-    });
-    this.failedQueue = [];
-  }
-
   constructor(private readonly options: ApiClientOptions) {
     this.instance = axios.create({
       baseURL: options.baseURL,
@@ -64,20 +50,11 @@ export class ApiClient {
       async (config) => {
         (config as any)._startTime = Date.now();
 
-        if (this.isRefreshing && !config.url?.includes('/auth/refresh')) {
-          const newToken = await new Promise<string | null>((resolve, reject) => {
-            this.failedQueue.push({ resolve, reject });
-          });
-          if (newToken && config.headers) {
-            config.headers.Authorization = `Bearer ${newToken}`;
-          }
-        } else {
-          const token = TokenService.getAccessToken();
-          if (token && config.headers) {
-            config.headers.Authorization = `Bearer ${token}`;
-          }
+        if (this.refreshPromise && !config.url?.includes('/auth/')) {
+          await this.refreshPromise;
         }
-        
+        const token = TokenService.getAccessToken();
+        if (token) config.headers.Authorization = `Bearer ${token}`;
         const csrfToken = TokenService.getCsrfToken();
         if (csrfToken && config.headers) {
           config.headers["X-CSRF-Token"] = csrfToken;
@@ -136,50 +113,18 @@ export class ApiClient {
           return Promise.reject(error);
         }
 
-        // Prevent infinite loops: If the request that failed with 401 was the refresh token request itself,
-        // do not attempt to refresh again. Just reject.
-        if (originalRequest.url?.includes('/auth/refresh')) {
-          return Promise.reject(error);
+        // Authentication errors belong to the form that submitted the credentials.
+        if (/\/auth\/(login|refresh|register|verify-email)(?:[?/]|$)/.test(originalRequest.url || '')) {
+          throw error;
         }
-
-        if (this.isRefreshing) {
-          return new Promise((resolve, reject) => {
-            this.failedQueue.push({
-              resolve: (token: string | null) => {
-                if (originalRequest.headers) {
-                  originalRequest.headers.Authorization = `Bearer ${token}`;
-                }
-                resolve(this.instance.request(originalRequest));
-              },
-              reject: (err: any) => {
-                reject(err);
-              }
-            });
-          });
-        }
-
         originalRequest._retry = true;
-        this.isRefreshing = true;
-
-        return new Promise((resolve, reject) => {
-          this.refresh()
-            .then(() => {
-              const newToken = TokenService.getAccessToken();
-              if (newToken && originalRequest.headers) {
-                originalRequest.headers.Authorization = `Bearer ${newToken}`;
-              }
-              this.processQueue(null, newToken);
-              resolve(this.instance.request(originalRequest));
-            })
-            .catch((refreshError) => {
-              this.processQueue(refreshError, null);
-              this.options.onUnauthorized?.();
-              reject(refreshError);
-            })
-            .finally(() => {
-              this.isRefreshing = false;
-            });
-        });
+        const current = TokenService.getAccessToken();
+        if (!current) throw error;
+        // A late 401 may refer to a token that another request already rotated.
+        if (originalRequest.headers?.Authorization === `Bearer ${current}`) {
+          await this.refresh();
+        }
+        return this.instance.request(originalRequest);
       },
     );
   }
@@ -282,12 +227,15 @@ export class ApiClient {
     return this.unwrap<TData>(response.data);
   }
 
-  private async refresh() {
+  async refresh() {
     if (!this.options.refreshSession) {
       throw new Error("Session refresh is not configured");
     }
 
-    this.refreshPromise ??= this.options.refreshSession().finally(() => {
+    this.refreshPromise ??= this.options.refreshSession().catch((error) => {
+      if ([400, 401, 403].includes(error.response?.status)) this.options.onUnauthorized?.();
+      throw error;
+    }).finally(() => {
       this.refreshPromise = null;
     });
 
@@ -298,42 +246,21 @@ export class ApiClient {
 export const apiClient = new ApiClient({
   baseURL: env.API_BASE_URL,
   refreshSession: async () => {
-    try {
-      const storedRefreshToken = TokenService.getRefreshToken();
-      if (!storedRefreshToken) {
-        throw new Error("No refresh token available");
-      }
-      const response = await axios.post(
-        `${env.API_BASE_URL}/auth/refresh`,
-        { refreshToken: storedRefreshToken }, // Send stored refresh token as well
-        {
-          withCredentials: true,
-          headers: { "X-CSRF-Token": TokenService.getCsrfToken() ?? "" },
-        },
-      );
-      
-      const payload = response.data?.data || response.data;
-      const { accessToken, refreshToken, user } = payload;
-      if (accessToken && user) {
-        TokenService.setTokens(accessToken, refreshToken);
-        useSessionStore.getState().setSession(user, accessToken);
-      } else {
-        throw new Error("Invalid response format");
-      }
-    } catch (err: any) {
-      // Intelligently handle network failures
-      if (err.response && (err.response.status === 401 || err.response.status === 403 || err.response.status === 400)) {
-        TokenService.clearTokens();
-        useSessionStore.getState().clearSession();
-      } else if (!err.response) {
-        // Network error (no response)
-        // Preserve the session state so a temporary network outage can recover.
-      } else {
-        TokenService.clearTokens();
-        useSessionStore.getState().clearSession();
-      }
-      throw err;
-    }
+    const previous = TokenService.getAccessToken();
+    const response = await axios.post(
+      `${env.API_BASE_URL}/auth/refresh`,
+      {},
+      {
+        timeout: 30_000,
+        withCredentials: true,
+        headers: { "X-CSRF-Token": TokenService.getCsrfToken() ?? "" },
+      },
+    );
+    const payload = response.data?.data ?? response.data;
+    if (!payload?.accessToken || !payload.user) throw new Error("Invalid session response");
+    if (previous !== TokenService.getAccessToken()) throw new Error("Session changed during refresh");
+    TokenService.setTokens(payload.accessToken, payload.csrfToken);
+    useSessionStore.getState().setSession(payload.user, payload.accessToken, payload.permissions);
   },
   onUnauthorized: () => {
     TokenService.clearTokens();

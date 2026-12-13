@@ -57,7 +57,7 @@ export class AuthController {
     return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : undefined;
   }
 
-  private setSessionCookies(response: Response, refreshToken: string): void {
+  private setSessionCookies(response: Response, refreshToken: string): string {
     const isProduction = this.configService.get<string>("NODE_ENV") === "production";
     const domain = this.configService.get<string>("COOKIE_DOMAIN") || undefined;
     const authPath = `/${this.configService.getOrThrow<string>("API_PREFIX")}/auth`;
@@ -73,7 +73,8 @@ export class AuthController {
     });
     
     // CSRF token is set on root path so frontend JavaScript can read it
-    response.cookie("ba_csrf", require("crypto").randomBytes(32).toString("hex"), {
+    const csrfToken = require("crypto").randomBytes(32).toString("hex");
+    response.cookie("ba_csrf", csrfToken, {
       secure: isProduction,
       sameSite: "lax" as const,
       path: "/",
@@ -81,6 +82,7 @@ export class AuthController {
       maxAge: 30 * 24 * 60 * 60 * 1000,
       httpOnly: false
     });
+    return csrfToken;
   }
 
   private clearSessionCookies(response: Response): void {
@@ -110,8 +112,8 @@ export class AuthController {
     const safeUserAgent = userAgent ? userAgent.substring(0, 190) : undefined;
     const safeIp = ip ? ip.substring(0, 45) : undefined;
     const result = await this.authService.login(loginDto, safeUserAgent, safeIp);
-    this.setSessionCookies(response, result.refreshToken);
-    return result;
+    const csrfToken = this.setSessionCookies(response, result.refreshToken);
+    return { ...result, csrfToken };
   }
 
   @Post("register")
@@ -123,8 +125,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async verifyEmail(@Body() verifyEmailDto: VerifyEmailDto, @Res({ passthrough: true }) response: Response) {
     const result = await this.authService.verifyEmail(verifyEmailDto);
-    this.setSessionCookies(response, result.refreshToken);
-    return result;
+    const csrfToken = this.setSessionCookies(response, result.refreshToken);
+    return { ...result, csrfToken };
   }
 
   @Post("refresh")
@@ -150,8 +152,8 @@ export class AuthController {
     const safeUserAgent = userAgent ? userAgent.substring(0, 190) : undefined;
     const safeIp = ip ? ip.substring(0, 45) : undefined;
     const result = await this.authService.refreshTokens(refreshToken, safeUserAgent, safeIp);
-    this.setSessionCookies(response, result.refreshToken);
-    return result;
+    const csrfToken = this.setSessionCookies(response, result.refreshToken);
+    return { ...result, csrfToken };
   }
 
   @UseGuards(JwtAuthGuard)

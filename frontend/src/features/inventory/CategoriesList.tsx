@@ -82,6 +82,17 @@ export const CategoriesList: React.FC = () => {
     }
   };
 
+  const filteredData = useMemo(() => {
+    return data.filter((c: any) => {
+      const matchesSearch =
+        c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.description?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [data, searchTerm, statusFilter]);
+
   // Export CSV
   const handleExport = () => {
     if (filteredData.length === 0) {
@@ -97,17 +108,6 @@ export const CategoriesList: React.FC = () => {
     }));
     ExportService.exportCsv('Categories_List.csv', rows, headers);
   };
-
-  const filteredData = useMemo(() => {
-    return data.filter((c: any) => {
-      const matchesSearch =
-        c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.description?.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
-      return matchesSearch && matchesStatus;
-    });
-  }, [data, searchTerm, statusFilter]);
 
   // KPIs
   const totalCategories = data.length;

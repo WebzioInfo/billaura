@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { IconMenu2 as Menu, IconAdjustments as Sliders, IconStar as Star, IconShare as Share2, IconDownload as Download, IconPrinter as Printer, IconRotateClockwise as RotateCw, IconX as X, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconFolder as Folder, IconArrowLeft as ArrowLeft, IconAlertCircle as AlertCircle, IconFileSpreadsheet as FileSpreadsheet, IconFileText as FileText, IconTrendingUp as TrendingUp, IconPercentage as Percent, IconCheck as Check } from '@tabler/icons-react';
+import { IconMenu2 as Menu, IconAdjustments as Sliders, IconStar as Star, IconShare as Share2, IconDownload as Download, IconPrinter as Printer, IconRotateClockwise as RotateCw, IconX as X, IconChevronDown as ChevronDown, IconFolder as Folder, IconArrowLeft as ArrowLeft, IconAlertCircle as AlertCircle, IconFileSpreadsheet as FileSpreadsheet, IconCheck as Check } from '@tabler/icons-react';
 import notification from '@/core/services/NotificationService';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import {
@@ -209,6 +209,11 @@ const getDatePresetRange = (preset: DatePreset) => {
 };
 
 export const ReportViewer: React.FC = () => {
+  const { reportKey } = useParams();
+  return <ReportContent key={reportKey} />;
+};
+
+const ReportContent: React.FC = () => {
   const { reportKey } = useParams<{ reportKey: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -291,11 +296,7 @@ export const ReportViewer: React.FC = () => {
   });
 
   // Collapsible hierarchy groups state
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
-  const toggleGroupCollapse = (groupKey: string) => {
-    setCollapsedGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
-  };
 
   // Sync date preset changes
   const handlePresetChange = (preset: DatePreset) => {
@@ -321,11 +322,7 @@ export const ReportViewer: React.FC = () => {
   };
 
   // If current preset is not valid for this report type (e.g. daily/weekly preset on balance sheet), fallback
-  useEffect(() => {
-    if (!allowedPresets.includes(datePreset)) {
-      handlePresetChange(defaultPreset);
-    }
-  }, [reportKey, isAsOf, allowedPresets]);
+
 
   // Run Report handler
   const handleRunReport = () => {

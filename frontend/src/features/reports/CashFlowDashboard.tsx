@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
-import { PageContainer, EmptyState } from '@/shared/components/ui/LayoutComponents';
+import { PageContainer } from '@/shared/components/ui/LayoutComponents';
 import { Card, CardHeader, CardTitle, CardContent } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { IconDownload as Download, IconTrendingUp as TrendingUp, IconTrendingDown as TrendingDown, IconRefresh as RefreshCw, IconCalendar as Calendar } from '@tabler/icons-react';

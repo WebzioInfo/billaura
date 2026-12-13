@@ -1,19 +1,15 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
+import React, { useState, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as xlsx from 'xlsx';
 import notification from '@/core/services/NotificationService';
-import { IconPlus as Plus, IconSearch as Search, IconFolder as Folder, IconFolderOpen as FolderOpen, IconChevronRight as ChevronRight, IconChevronDown as ChevronDown, IconLock as Lock, IconSettings as Settings, IconDotsVertical as MoreVertical, IconExternalLink as ExternalLink, IconEdit as Edit2, IconTrash as Trash2, IconCheck as Check, IconX as X, IconLoader2 as Loader2, IconCalendar as Calendar, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconShieldCheck as ShieldCheck, IconShieldExclamation as ShieldAlert } from '@tabler/icons-react';
+import { IconPlus as Plus, IconFolder as Folder, IconChevronRight as ChevronRight, IconChevronDown as ChevronDown, IconLock as Lock, IconSettings as Settings, IconExternalLink as ExternalLink, IconEdit as Edit2, IconTrash as Trash2, IconX as X, IconLoader2 as Loader2, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconShieldCheck as ShieldCheck } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
-import {
-  ZohoPageHeader,
-  ZohoListTable,
-  ZohoSplitDetail,
-  ZohoFormFooter,
-} from '@/shared/components/zoho';
+import { ZohoPageHeader, ZohoListTable, ZohoSplitDetail } from '@/shared/components/zoho';
 import { DeleteDialog } from '@/shared/components/ui';
 import { AccountTypeSelect } from './components/AccountTypeSelect';
-import { getAccountTypeMetadata, MainAccountGroup, AccountTypeMetadata } from './constants/account-types.constant';
+import { getAccountTypeMetadata, MainAccountGroup } from './constants/account-types.constant';
 
 // Indian Currency Formatter
 const formatINR = (val: number, forceDecimals = true) => {
@@ -78,27 +74,58 @@ const ACCOUNT_TYPE_TOOLTIPS: Record<string, { label: string; desc: string; norma
   },
 };
 
+const escapeRegExp = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\export const ChartOfAccounts');
+
+const textMatchesQuery = (text: string | null | undefined, q: string): boolean => {
+  if (!text || !q) return false;
+  const lowerText = text.toLowerCase();
+  if (!lowerText.includes(q)) return false;
+
+  // For short words (<= 4 chars like 'rent', 'tax'), match word boundaries
+  // so 'rent' matches 'Rent Expense', 'Office Rent', but NOT 'Current Assets'
+  if (q.length <= 4) {
+    const regex = new RegExp(`(^|\\b|\\s|_|-)${escapeRegExp(q)}`, 'i');
+    return regex.test(text);
+  }
+  return true;
+};
+
+// Helper to determine if a node matches search or has any descendant that matches
+const nodeMatches = (node: AccountNode, q: string): boolean => {
+  if (!q) return true;
+  return (
+    textMatchesQuery(node.name, q) ||
+    textMatchesQuery(node.code, q) ||
+    textMatchesQuery(node.accountType, q) ||
+    textMatchesQuery((node as any).accountTypeName, q) ||
+    textMatchesQuery(node.subCategory, q) ||
+    (q.length >= 4 && textMatchesQuery(node.category, q))
+  );
+};
+
+const hasMatchingDescendant = (node: AccountNode, q: string): boolean => {
+  if (!node.children || node.children.length === 0) return false;
+  return node.children.some(
+    (child) => nodeMatches(child, q) || hasMatchingDescendant(child, q)
+  );
+};
+
 export const ChartOfAccounts: React.FC = () => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
   // Active View Switcher: Active Accounts, All Accounts, Inactive Accounts, Transaction Locking
   const [activeView, setActiveView] = useState<string>('Active Accounts');
   const urlSearch = searchParams.get('search') || searchParams.get('q') || '';
-  const [searchQuery, setSearchQuery] = useState<string>(urlSearch);
+  const [searchQuery, setSearchQuery] = useDraftValue(urlSearch, urlSearch);
 
-  useEffect(() => {
-    const param = searchParams.get('search') || searchParams.get('q');
-    if (param !== null && param !== searchQuery) {
-      setSearchQuery(param);
-    }
-  }, [searchParams]);
+
   const [selectedAccount, setSelectedAccount] = useState<AccountNode | null>(null);
   const [currencyMode, setCurrencyMode] = useState<'BCY' | 'FCY'>('BCY');
 
   // Tree expansion state
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [customExpansion, setExpandedIds] = useState<Set<string> | null>(null);
 
   // Create / Edit Account Modal State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -129,7 +156,7 @@ export const ChartOfAccounts: React.FC = () => {
   });
 
   // Flat Accounts Lookup for parent account selector
-  const { data: flatAccounts = [] } = useQuery<AccountNode[]>({
+  useQuery<AccountNode[]>({
     queryKey: ['accounts-lookup-full'],
     queryFn: async () => {
       const res = await api.get<any>('/accounts/lookup', { params: { limit: 100 } });
@@ -151,8 +178,8 @@ export const ChartOfAccounts: React.FC = () => {
   });
 
   // Expand all parent nodes by default when tree data loads
-  useEffect(() => {
-    if (treeData && treeData.length > 0 && expandedIds.size === 0) {
+  const expandedIds = useMemo(() => {
+    if (customExpansion) return customExpansion;
       const initial = new Set<string>();
       const addGroups = (nodes: AccountNode[]) => {
         nodes.forEach((n) => {
@@ -162,56 +189,19 @@ export const ChartOfAccounts: React.FC = () => {
           }
         });
       };
-      addGroups(treeData);
-      setExpandedIds(initial);
-    }
-  }, [treeData]);
+      addGroups(treeData ?? []);
+      return initial;
+  }, [treeData, customExpansion]);
 
   // Toggle expand/collapse for a parent account node
   const toggleExpand = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setExpandedIds((prev) => {
-      const next = new Set(prev);
+      const next = new Set(prev ?? expandedIds);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  };
-
-  const escapeRegExp = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-  const textMatchesQuery = (text: string | null | undefined, q: string): boolean => {
-    if (!text || !q) return false;
-    const lowerText = text.toLowerCase();
-    if (!lowerText.includes(q)) return false;
-
-    // For short words (<= 4 chars like 'rent', 'tax'), match word boundaries
-    // so 'rent' matches 'Rent Expense', 'Office Rent', but NOT 'Current Assets'
-    if (q.length <= 4) {
-      const regex = new RegExp(`(^|\\b|\\s|_|-)${escapeRegExp(q)}`, 'i');
-      return regex.test(text);
-    }
-    return true;
-  };
-
-  // Helper to determine if a node matches search or has any descendant that matches
-  const nodeMatches = (node: AccountNode, q: string): boolean => {
-    if (!q) return true;
-    return (
-      textMatchesQuery(node.name, q) ||
-      textMatchesQuery(node.code, q) ||
-      textMatchesQuery(node.accountType, q) ||
-      textMatchesQuery((node as any).accountTypeName, q) ||
-      textMatchesQuery(node.subCategory, q) ||
-      (q.length >= 4 && textMatchesQuery(node.category, q))
-    );
-  };
-
-  const hasMatchingDescendant = (node: AccountNode, q: string): boolean => {
-    if (!node.children || node.children.length === 0) return false;
-    return node.children.some(
-      (child) => nodeMatches(child, q) || hasMatchingDescendant(child, q)
-    );
   };
 
   // Flatten tree based on active view, search, and expansion state

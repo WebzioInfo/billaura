@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useWatch, useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import { IconSearch as Search, IconPlus as Plus, IconEdit as Edit2, IconTrash as Trash2, IconLoader2 as Loader2, IconCurrencyDollar as DollarSign, IconShoppingCart as ShoppingCart } from '@tabler/icons-react';
+import { IconSearch as Search, IconPlus as Plus, IconTrash as Trash2, IconLoader2 as Loader2, IconShoppingCart as ShoppingCart } from '@tabler/icons-react';
 import { apiClient as api } from '../../core/api/apiClient';
 import { PdfDownloadButton } from '../../shared/components/pdf/PdfDownloadButton';
-import { DataTable, DataTableColumnHeader, FilterPanel } from '../../shared/components/ui/data-table';
+import { DataTable, DataTableColumnHeader } from '../../shared/components/ui/data-table';
 import { ColumnDef } from '@tanstack/react-table';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { LedgerSearchSelect } from '../../shared/components/ui/LedgerSearchSelect';
 import { DeleteDialog, ConfirmDialog, AsyncSelect, PageContainer, TableLoader, SearchableSelect, PageLoader } from '../../shared/components/ui';
 import { useApiList } from '../../shared/hooks/useApiList';
 import { useBankAccounts } from '../../features/banking/hooks/useBankAccounts';
@@ -196,7 +195,7 @@ export const PurchasesDashboard = () => {
   });
   const { data: vendors = [], isLoading: isLoadingVendors } = useApiList<Vendor>(['vendors'], '/vendors');
   const { data: products = [], isLoading: isLoadingProducts } = useApiList<Product>(['products'], '/products');
-  const { bankAccounts, hasBankAccounts, isLoading: isLoadingBankAccounts } = useBankAccounts();
+  const { hasBankAccounts, isLoading: isLoadingBankAccounts } = useBankAccounts();
   const maskAccountNumber = (accountNumber?: string) => accountNumber ? `XXXX${accountNumber.slice(-4)}` : 'Account number not set';
 
   const isLoading = isLoadingPurchases || isLoadingPayments || isLoadingVendors || isLoadingProducts || isLoadingBankAccounts;
@@ -206,7 +205,7 @@ export const PurchasesDashboard = () => {
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isVendorModalOpen, setIsVendorModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId] = useState<string | null>(null);
   const [vendorToDelete, setVendorToDelete] = useState<Vendor | null>(null);
   const [purchaseToDelete, setPurchaseToDelete] = useState<Purchase | null>(null);
   const [paymentToRevert, setPaymentToRevert] = useState<Payment | null>(null);
@@ -420,7 +419,7 @@ export const PurchasesDashboard = () => {
     }
   });
 
-  const paymentMethod = paymentForm.watch('method');
+  const paymentMethod = useWatch({ control: paymentForm.control, name: 'method' });
   const requiresBankAccount = paymentMethod !== 'CASH';
 
   useEffect(() => {
@@ -433,27 +432,9 @@ export const PurchasesDashboard = () => {
 
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: [activeTab] });
-  }, [activeTab]);
+  }, [activeTab, queryClient]);
 
-  const handleOpenAddVendorModal = () => {
-    setEditingId(null);
-    vendorForm.reset();
-    setIsVendorModalOpen(true);
-  };
 
-  const handleOpenEditVendorModal = (item: Vendor) => {
-    setEditingId(item.id);
-    vendorForm.reset({
-      vendorCode: item.vendorCode,
-      name: item.name,
-      gstin: item.gstin || '',
-      contactDetails: item.contactDetails || '',
-      customerType: item.customerType || 'B2B',
-      gstRegistrationStatus: item.gstRegistrationStatus || 'UNREGISTERED',
-      creditLimit: Number(item.creditLimit || 0),
-    });
-    setIsVendorModalOpen(true);
-  };
 
   const handleVendorSubmit = async (values: VendorFormValues) => {
     setIsSubmitting(true);
@@ -551,12 +532,13 @@ export const PurchasesDashboard = () => {
   };
 
 
-  const watchedItems = purchaseForm.watch('items') || [];
+  const partyId = useWatch({ control: purchaseForm.control, name: 'vendorId' });
+  const [paymentPartyId, paymentBankId] = useWatch({ control: paymentForm.control, name: ['vendorId', 'bankAccountId'] });
+  const watchedItems = useWatch({ control: purchaseForm.control, name: 'items' }) || [];
   const formSubTotal = watchedItems.reduce((sum, item) => sum + (Number(item.qty || 0) * Number(item.rate || 0)), 0);
   const formTaxTotal = formSubTotal * 0.18; // 18% GST display
   const formGrandTotal = formSubTotal + formTaxTotal;
 
-  const totalPayable = vendors.reduce((sum, v) => sum + Number(v.payableBalance || 0), 0);
 
   if ((isLoadingPurchases || isLoadingPayments) && purchases.length === 0 && payments.length === 0) {
     return (
@@ -809,7 +791,7 @@ export const PurchasesDashboard = () => {
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Select Supplier *</label>
                     <SearchableSelect
-                      value={purchaseForm.watch('vendorId') || ''}
+                      value={partyId || ''}
                       onChange={(val) => purchaseForm.setValue('vendorId', val, { shouldValidate: true })}
                       options={vendors}
                       mapOption={(v) => ({
@@ -849,7 +831,7 @@ export const PurchasesDashboard = () => {
                         <div className="col-span-4">
                           <label className="block text-[10px] font-semibold text-muted-foreground uppercase mb-1">Product *</label>
                           <SearchableSelect
-                            value={purchaseForm.watch(`items.${index}.productId` as const) || ''}
+                            value={watchedItems[index]?.productId || ''}
                             onChange={(val) => {
                               purchaseForm.setValue(`items.${index}.productId` as any, val, { shouldValidate: true });
                               handlePurchaseProductChange(index, val);
@@ -959,7 +941,7 @@ export const PurchasesDashboard = () => {
                       apiPath="/vendors"
                       queryKeyPrefix="vendors_lookup"
                       placeholder="Search suppliers..."
-                      value={paymentForm.watch('vendorId')}
+                      value={paymentPartyId}
                       onChange={(val) => {
                         paymentForm.setValue('vendorId', val, { shouldValidate: true });
                       }}
@@ -995,7 +977,7 @@ export const PurchasesDashboard = () => {
                           apiPath="/bank-accounts"
                           queryKeyPrefix="bank_accounts_lookup"
                           placeholder="Search bank accounts..."
-                          value={paymentForm.watch('bankAccountId') || ''}
+                          value={paymentBankId || ''}
                           onChange={(val) => {
                             paymentForm.setValue('bankAccountId', val, { shouldValidate: true });
                           }}

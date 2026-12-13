@@ -202,14 +202,14 @@ export class PurchasePaymentsService {
     return toPaginatedResult(filtered, total, query);
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, client: Prisma.TransactionClient = this.prisma) {
     const companyId = CompanyContext.getCompanyId();
     if (!companyId) {
       throw new ConflictException('Company context is required');
     }
 
-    const payment = await this.prisma.transactionPayment.findFirst({
-      where: { id, companyId, deletedAt: null },
+    const payment = await client.transactionPayment.findFirst({
+      where: { id, companyId, deletedAt: null, paymentType: 'OUTBOUND' },
       include: {
         businessPartner: true,
         bankAccount: true,
@@ -233,7 +233,8 @@ export class PurchasePaymentsService {
       throw new ConflictException('Company context is required');
     }
 
-    const vendor = await this.prisma.businessPartner.findFirst({
+    const client = txClient ?? this.prisma;
+    const vendor = await client.businessPartner.findFirst({
       where: { id: dto.vendorId, companyId },
     });
     if (!vendor) {
@@ -242,6 +243,10 @@ export class PurchasePaymentsService {
 
     const isDraft = dto.status === 'DRAFT';
     const isVendorAdvance = dto.type === 'VENDOR_ADVANCE';
+
+    if (!Number.isFinite(dto.amount) || dto.amount <= 0 || Number(dto.tdsAmount || 0) < 0 || Number(dto.tdsAmount || 0) > dto.amount) {
+      throw new BadRequestException('Invalid payment or withholding amount');
+    }
 
     // 1. Resolve Bank and Ledger Account
     const isCashPayment = dto.method === 'CASH';
@@ -252,24 +257,24 @@ export class PurchasePaymentsService {
 
     if (ledgerId) {
       // Check if ID is a BankAccount
-      bank = await this.prisma.bankAccount.findFirst({
+      bank = await client.bankAccount.findFirst({
         where: { id: ledgerId, companyId, deletedAt: null },
       });
       if (bank) {
         ledger = bank.accountId
-          ? await this.prisma.account.findFirst({
+          ? await client.account.findFirst({
               where: { id: bank.accountId, companyId },
             })
-          : await this.prisma.account.findFirst({
+          : await client.account.findFirst({
               where: { companyId, name: bank.name },
             });
       } else {
         // ID may be an Account ID from Chart of Accounts
-        ledger = await this.prisma.account.findFirst({
+        ledger = await client.account.findFirst({
           where: { id: ledgerId, companyId },
         });
         if (ledger) {
-          bank = await this.prisma.bankAccount.findFirst({
+          bank = await client.bankAccount.findFirst({
             where: {
               companyId,
               deletedAt: null,
@@ -286,7 +291,7 @@ export class PurchasePaymentsService {
 
     // Ensure ledger is a leaf account (isGroup: false)
     if (ledger && ledger.isGroup) {
-      const leafAccount = await this.prisma.account.findFirst({
+      const leafAccount = await client.account.findFirst({
         where: {
           companyId,
           parentId: ledger.id,
@@ -301,7 +306,7 @@ export class PurchasePaymentsService {
 
     if (!ledger || ledger.isGroup) {
       // Fallback for Cash / Bank leaf account
-      ledger = await this.prisma.account.findFirst({
+      ledger = await client.account.findFirst({
         where: {
           companyId,
           isGroup: false,
@@ -315,7 +320,7 @@ export class PurchasePaymentsService {
         orderBy: { name: 'asc' },
       });
       if (!ledger) {
-        ledger = await this.prisma.account.create({
+        ledger = await client.account.create({
           data: {
             companyId,
             name: isCashPayment ? 'Cash' : 'Bank',
@@ -329,7 +334,7 @@ export class PurchasePaymentsService {
 
     if (!bank) {
       if (isCashPayment) {
-        bank = await this.prisma.bankAccount.findFirst({
+        bank = await client.bankAccount.findFirst({
           where: {
             companyId,
             deletedAt: null,
@@ -342,7 +347,7 @@ export class PurchasePaymentsService {
       }
 
       if (!bank) {
-        bank = await this.prisma.bankAccount.create({
+        bank = await client.bankAccount.create({
           data: {
             companyId,
             name: ledger.name,
@@ -366,6 +371,15 @@ export class PurchasePaymentsService {
       : dto.purchaseId && dto.amount > 0
       ? [{ purchaseId: dto.purchaseId, amount: dto.amount }]
       : [];
+
+    const allocations = isVendorAdvance ? [] : rawAllocations.filter(a => Number(a.amount) > 0);
+    if (new Set(allocations.map(a => a.purchaseId)).size !== allocations.length) {
+      throw new BadRequestException('A bill may only appear once per payment');
+    }
+    const allocatedCents = allocations.reduce((sum, a) => sum + Math.round(Number(a.amount) * 100), 0);
+    if (allocatedCents > Math.round(Number(dto.amount) * 100)) {
+      throw new BadRequestException('Total allocations exceed the payment amount');
+    }
 
     const execute = async (tx: Prisma.TransactionClient) => {
       // 3. Payment Number: Custom or auto-generated
@@ -432,23 +446,24 @@ export class PurchasePaymentsService {
         },
       });
 
-      // 5. IF DRAFT: Do not update balances, bills, or ledgers
+      const bills = allocations.length ? await tx.purchase.findMany({
+        where: {
+          id: { in: allocations.map(a => a.purchaseId) }, companyId,
+          businessPartnerId: dto.vendorId, deletedAt: null,
+          status: { notIn: ['DRAFT', 'CANCELLED', 'PAID'] },
+        },
+        select: { id: true, purchaseNo: true, grandTotal: true, amountPaid: true, status: true },
+      }) : [];
+      const byId = new Map(bills.map(bill => [bill.id, bill]));
+      if (allocations.some(a => !byId.has(a.purchaseId))) {
+        throw new BadRequestException('Bill not found or unavailable for this vendor');
+      }
+      const rows = allocations.map(a => ({
+        transactionPaymentId: payment.id, purchaseId: a.purchaseId, amount: Number(a.amount),
+      }));
       if (isDraft) {
-        // Save unposted allocations for draft editing
-        if (rawAllocations.length > 0) {
-          for (const alloc of rawAllocations) {
-            if (alloc.amount > 0) {
-              await tx.paymentAllocation.create({
-                data: {
-                  transactionPaymentId: payment.id,
-                  purchaseId: alloc.purchaseId,
-                  amount: alloc.amount,
-                },
-              });
-            }
-          }
-        }
-        return parsePaymentMetadata({ ...payment, allocations: [] });
+        if (rows.length) await tx.paymentAllocation.createMany({ data: rows });
+        return parsePaymentMetadata({ ...payment, allocations: rows });
       }
 
       // 6. IF PAID:
@@ -457,8 +472,8 @@ export class PurchasePaymentsService {
         const tdsAmt = Number(dto.tdsAmount || 0);
         const netCashPayout = Math.max(0, Number(dto.amount) - tdsAmt);
 
-        // Update Bank Balance
-        await tx.bankAccount.update({
+        // The journal synchronizes linked bank accounts.
+        if (bank.accountId !== ledger.id) await tx.bankAccount.update({
           where: { id: bank.id },
           data: {
             currentBalance: { decrement: netCashPayout },
@@ -526,6 +541,7 @@ export class PurchasePaymentsService {
             companyId,
             date: new Date(dto.date),
             reference: paymentNo,
+            throwOnDuplicateReference: true,
             description: `Vendor Advance Payment ${paymentNo} - ${vendor.name}`,
             lines: journalLines,
           },
@@ -539,25 +555,14 @@ export class PurchasePaymentsService {
       let totalAllocated = 0;
       const validAllocations: Array<{ purchaseId: string; amount: number }> = [];
 
-      for (const alloc of rawAllocations) {
-        const allocAmt = Number(alloc.amount) || 0;
-        if (allocAmt <= 0) continue;
-
-        const purchase = await tx.purchase.findFirst({
-          where: { id: alloc.purchaseId, companyId, businessPartnerId: dto.vendorId },
-        });
-
-        if (!purchase) {
-          throw new BadRequestException(
-            `Bill with ID ${alloc.purchaseId} not found for this vendor`
-          );
-        }
-
+      for (const alloc of rows) {
+        const allocAmt = alloc.amount;
+        const purchase = byId.get(alloc.purchaseId)!;
         const remainingDue = Math.max(
           0,
           Number(purchase.grandTotal) - Number(purchase.amountPaid)
         );
-        if (allocAmt > remainingDue + 0.05) {
+        if (Math.round(allocAmt * 100) > Math.round(remainingDue * 100)) {
           throw new BadRequestException(
             `Allocation ₹${allocAmt} exceeds balance due ₹${remainingDue} on bill ${purchase.purchaseNo || purchase.id}`
           );
@@ -565,21 +570,13 @@ export class PurchasePaymentsService {
 
         const newPaid = Number((Number(purchase.amountPaid) + allocAmt).toFixed(2));
         const newStatus =
-          newPaid >= Number(purchase.grandTotal) - 0.01 ? 'PAID' : 'PARTIAL';
+          newPaid >= Number(purchase.grandTotal) ? 'PAID' : 'PARTIAL';
 
         await tx.purchase.update({
-          where: { id: purchase.id },
+          where: { id: purchase.id, status: purchase.status, amountPaid: purchase.amountPaid, deletedAt: null },
           data: {
             amountPaid: newPaid,
             status: newStatus,
-          },
-        });
-
-        await tx.paymentAllocation.create({
-          data: {
-            transactionPaymentId: payment.id,
-            purchaseId: purchase.id,
-            amount: allocAmt,
           },
         });
 
@@ -587,6 +584,7 @@ export class PurchasePaymentsService {
         validAllocations.push({ purchaseId: purchase.id, amount: allocAmt });
       }
 
+      if (rows.length) await tx.paymentAllocation.createMany({ data: rows });
       const totalPaidNum = Number(dto.amount);
       const unusedAmount = Math.max(0, Number((totalPaidNum - totalAllocated).toFixed(2)));
 
@@ -600,8 +598,8 @@ export class PurchasePaymentsService {
         },
       });
 
-      // Update Bank Account Balance
-      await tx.bankAccount.update({
+      // The journal synchronizes linked bank accounts.
+      if (bank.accountId !== ledger.id) await tx.bankAccount.update({
         where: { id: bank.id },
         data: {
           currentBalance: {
@@ -701,6 +699,7 @@ export class PurchasePaymentsService {
           companyId,
           date: new Date(dto.date),
           reference: paymentNo,
+          throwOnDuplicateReference: true,
           description: `Vendor Bill Payment ${paymentNo} - ${vendor.name}`,
           lines: glLines,
         },
@@ -729,76 +728,74 @@ export class PurchasePaymentsService {
   }
 
   async update(id: string, dto: UpdatePurchasePaymentDto) {
-    const existing = await this.findOne(id);
-    if (!existing) {
-      throw new NotFoundException(`Payment with ID ${id} not found`);
-    }
-
-    // If existing was paid, first reverse its effects
-    if (existing.status === 'PAID') {
-      await this.remove(id);
-    } else {
-      // Clean up previous allocations for draft
-      await this.prisma.paymentAllocation.deleteMany({
-        where: { transactionPaymentId: id },
-      });
-      await this.prisma.transactionPayment.delete({
-        where: { id },
-      });
-    }
-
-    // Re-create payment with new data
-    return this.create(dto);
+    return this.prisma.$transaction(async (tx) => {
+      await this.reversePayment(id, tx);
+      return this.create(dto, tx);
+    }, { timeout: 30000 });
   }
 
   async remove(id: string) {
-    const payment = await this.findOne(id);
-    if (!payment) {
-      throw new NotFoundException(`Payment with ID ${id} not found`);
-    }
+    return this.prisma.$transaction(tx => this.reversePayment(id, tx), { timeout: 30000 });
+  }
 
-    return this.prisma.$transaction(async (tx) => {
-      // Only revert financial records if the payment was actually posted (PAID)
-      if (payment.status === 'PAID') {
-        const allocations = payment.allocations || [];
-        for (const alloc of allocations) {
-          if (!alloc.purchaseId) continue;
-          const pur = await tx.purchase.findFirst({
-            where: { id: alloc.purchaseId },
+  private async reversePayment(id: string, tx: Prisma.TransactionClient) {
+    const payment = await this.findOne(id, tx);
+    // Only revert financial records if the payment was actually posted (PAID)
+    if (payment.status === 'PAID') {
+      const allocations = payment.allocations || [];
+      for (const alloc of allocations) {
+        if (!alloc.purchaseId) continue;
+        const pur = await tx.purchase.findFirst({
+          where: { id: alloc.purchaseId },
+        });
+        if (pur) {
+          const revertedPaid = Math.max(
+            0,
+            Number((Number(pur.amountPaid) - Number(alloc.amount)).toFixed(2))
+          );
+          const status = revertedPaid <= 0 ? 'SENT' : 'PARTIAL';
+          await tx.purchase.update({
+            where: { id: pur.id, amountPaid: pur.amountPaid },
+            data: { amountPaid: revertedPaid, status },
           });
-          if (pur) {
-            const revertedPaid = Math.max(
-              0,
-              Number((Number(pur.amountPaid) - Number(alloc.amount)).toFixed(2))
-            );
-            const status = revertedPaid <= 0 ? 'SENT' : 'PARTIAL';
-            await tx.purchase.update({
-              where: { id: pur.id },
-              data: { amountPaid: revertedPaid, status },
-            });
-          }
         }
+      }
 
-        const allocatedTotal = Number(payment.allocatedAmount || 0);
-        if (allocatedTotal > 0 && payment.businessPartnerId) {
-          await tx.businessPartner.update({
-            where: { id: payment.businessPartnerId },
+      const allocatedTotal = Number(payment.allocatedAmount || 0);
+      if (allocatedTotal > 0 && payment.businessPartnerId) {
+        await tx.businessPartner.update({
+          where: { id: payment.businessPartnerId },
+          data: {
+            payableBalance: {
+              increment: allocatedTotal,
+            },
+          },
+        });
+      }
+
+      const netPaid = Number(payment.amount) - (payment.type === 'VENDOR_ADVANCE' ? Number(payment.tdsAmount || 0) : 0);
+      if (payment.bankAccountId && netPaid > 0) {
+        const bank = await tx.bankAccount.findFirst({
+          where: { id: payment.bankAccountId },
+        });
+        if (bank) {
+          await tx.bankAccount.update({
+            where: { id: bank.id },
             data: {
-              payableBalance: {
-                increment: allocatedTotal,
+              currentBalance: {
+                increment: netPaid,
               },
             },
           });
         }
 
-        const netPaid = Number(payment.amount) - Number(payment.tdsAmount || 0);
-        if (payment.bankAccountId && netPaid > 0) {
-          const bank = await tx.bankAccount.findFirst({
+        if (!bank && tx.cashAccount) {
+          const cash = await tx.cashAccount.findFirst({
             where: { id: payment.bankAccountId },
           });
-          if (bank) {
-            await tx.bankAccount.update({
-              where: { id: bank.id },
+          if (cash) {
+            await tx.cashAccount.update({
+              where: { id: cash.id },
               data: {
                 currentBalance: {
                   increment: netPaid,
@@ -806,70 +803,54 @@ export class PurchasePaymentsService {
               },
             });
           }
-
-          if (!bank && tx.cashAccount) {
-            const cash = await tx.cashAccount.findFirst({
-              where: { id: payment.bankAccountId },
-            });
-            if (cash) {
-              await tx.cashAccount.update({
-                where: { id: cash.id },
-                data: {
-                  currentBalance: {
-                    increment: netPaid,
-                  },
-                },
-              });
-            }
-          }
-        }
-
-        // Reverse Journal Entries and restore GL account balances directly
-        const originalEntries = await tx.journalEntry.findMany({
-          where: { reference: payment.paymentNo, companyId: payment.companyId },
-          include: { lines: true },
-        });
-
-        for (const entry of originalEntries) {
-          const lines = entry.lines || [];
-          for (const line of lines) {
-            const debit = Number(line.debit || 0);
-            const credit = Number(line.credit || 0);
-            const netImpact = debit - credit;
-            if (netImpact !== 0 && line.accountId) {
-              await tx.account.update({
-                where: { id: line.accountId },
-                data: {
-                  balance: {
-                    decrement: netImpact,
-                  },
-                },
-              });
-            }
-          }
-
-          await tx.journalEntry.update({
-            where: { id: entry.id },
-            data: { deletedAt: new Date() },
-          });
-
-          if (tx.journalLine) {
-            await tx.journalLine.updateMany({
-              where: { journalEntryId: entry.id },
-              data: { deletedAt: new Date() },
-            });
-          }
         }
       }
 
-      // Soft delete payment and release its paymentNo so it can be re-recorded or edited
-      return tx.transactionPayment.update({
-        where: { id },
-        data: {
-          deletedAt: new Date(),
-          paymentNo: `${payment.paymentNo}-DELETED-${Date.now()}`,
-        },
+      // Reverse Journal Entries and restore GL account balances directly
+      const originalEntries = await tx.journalEntry.findMany({
+        where: { reference: payment.paymentNo, companyId: payment.companyId, deletedAt: null },
+        include: { lines: true },
       });
-    }, { timeout: 30000 });
+
+      for (const entry of originalEntries) {
+        const lines = entry.lines || [];
+        for (const line of lines) {
+          const debit = Number(line.debit || 0);
+          const credit = Number(line.credit || 0);
+          const netImpact = debit - credit;
+          if (netImpact !== 0 && line.accountId) {
+            await tx.account.update({
+              where: { id: line.accountId },
+              data: {
+                balance: {
+                  decrement: netImpact,
+                },
+              },
+            });
+          }
+        }
+
+        await tx.journalEntry.update({
+          where: { id: entry.id },
+          data: { deletedAt: new Date() },
+        });
+
+        if (tx.journalLine) {
+          await tx.journalLine.updateMany({
+            where: { journalEntryId: entry.id },
+            data: { deletedAt: new Date() },
+          });
+        }
+      }
+    }
+
+    // Soft delete payment and release its paymentNo so it can be re-recorded or edited
+    return tx.transactionPayment.update({
+      where: { id, deletedAt: null },
+      data: {
+        deletedAt: new Date(),
+        paymentNo: `${payment.paymentNo}-DELETED-${Date.now()}`,
+      },
+    });
   }
 }

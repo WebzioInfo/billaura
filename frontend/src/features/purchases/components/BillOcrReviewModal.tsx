@@ -1,5 +1,6 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState } from 'react';
-import { IconX as X, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconAlertCircle as AlertCircle, IconSparkles as Sparkles, IconExternalLink as ExternalLink, IconZoomIn as ZoomIn, IconZoomOut as ZoomOut, IconRotateClockwise as RotateCw, IconFileText as FileText, IconCirclePlus as PlusCircle, IconCircle as MinusCircle, IconShieldCheck as ShieldCheck, IconTag as Tag } from '@tabler/icons-react';
+import { IconX as X, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconExternalLink as ExternalLink, IconZoomIn as ZoomIn, IconZoomOut as ZoomOut, IconRotateClockwise as RotateCw, IconCirclePlus as PlusCircle, IconCircle as MinusCircle, IconShieldCheck as ShieldCheck } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui';
 
 export interface OcrReviewItem {
@@ -67,14 +68,12 @@ export const BillOcrReviewModal: React.FC<BillOcrReviewModalProps> = ({
   items: initialItems,
   onApplyVerification,
 }) => {
-  const [items, setItems] = useState<OcrReviewItem[]>(initialItems);
+  const [items, setItems] = useDraftValue<OcrReviewItem[]>(initialItems, isOpen ? documentUrl : null);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
 
   // Sync state if initialItems change when modal opens
-  React.useEffect(() => {
-    setItems(initialItems);
-  }, [initialItems, isOpen]);
+
 
   if (!isOpen) return null;
 

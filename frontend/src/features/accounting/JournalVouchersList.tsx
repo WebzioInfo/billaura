@@ -1,7 +1,8 @@
+import { useLocalDrafts, saveLocalDrafts } from '@/shared/hooks/useLocalDrafts';
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconFileText as FileText, IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconCalendar as Calendar, IconChevronDown as ChevronDown, IconCircleCheck as CheckCircle, IconEye as Eye, IconPlus as Plus, IconArrowRight as ArrowRight, IconBook as BookOpen } from '@tabler/icons-react';
+import { IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2 } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
 import notification from '@/core/services/NotificationService';
 import {
@@ -41,7 +42,6 @@ interface JournalEntry {
   createdAt?: string;
 }
 
-type JournalView = 'MANUAL' | 'ALL' | 'SYSTEM' | 'DRAFT' | 'PUBLISHED';
 
 const isAutomaticJournal = (j: any) => {
   const ref = (j.reference || '').toUpperCase();
@@ -73,7 +73,6 @@ export const JournalVouchersList: React.FC = () => {
   const [limit, setLimit] = useState<number>(50);
   const [selectedJournalId, setSelectedJournalId] = useState<string | null>(null);
   const [journalToDelete, setJournalToDelete] = useState<JournalEntry | null>(null);
-  const [localDraftRevision, setLocalDraftRevision] = useState<number>(0);
 
   // Queries
   const { data: journalEntriesResponse, isLoading } = useQuery({
@@ -104,21 +103,13 @@ export const JournalVouchersList: React.FC = () => {
     refetchOnMount: 'always',
   });
 
-  const journalEntriesData = journalEntriesResponse?.items || [];
+  const journalEntriesData = useMemo(() => journalEntriesResponse?.items || [], [journalEntriesResponse]);
   const totalCount = journalEntriesResponse?.total || 0;
 
   // Local drafts stored per tenant
-  const localDrafts = useMemo<JournalEntry[]>(() => {
-    if (!companyId || page > 1) return [];
-    try {
-      const raw = localStorage.getItem(`billaura_manual_journal_drafts_${companyId}`);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }, [companyId, localDraftRevision, page]);
+  const localDrafts = useLocalDrafts<JournalEntry>(
+    companyId && page === 1 ? 'billaura_manual_journal_drafts_' + companyId : null,
+  );
 
   const journalEntries: JournalEntry[] = useMemo(() => {
     const serverEntries = Array.isArray(journalEntriesData) ? journalEntriesData : [];
@@ -163,12 +154,12 @@ export const JournalVouchersList: React.FC = () => {
           const raw = localStorage.getItem(storageKey);
           if (raw) {
             const list = JSON.parse(raw);
-            localStorage.setItem(storageKey, JSON.stringify(list.filter((d: any) => d.id !== journal.id)));
+            saveLocalDrafts(storageKey, list.filter((d: any) => d.id !== journal.id));
           }
-        } catch {}
+        } catch { notification.error('Unable to delete this draft.'); return; }
       }
       notification.success('Draft journal deleted successfully');
-      setLocalDraftRevision((v) => v + 1);
+
       setSelectedJournalId(null);
       setJournalToDelete(null);
       return;
@@ -194,7 +185,7 @@ export const JournalVouchersList: React.FC = () => {
       const isAuto = isAutomaticJournal(j);
       const st = (j.status || 'PUBLISHED').toUpperCase();
 
-      let matchesView = true;
+      let matchesView: boolean;
       if (activeView === 'MANUAL') {
         matchesView = !isAuto;
       } else if (activeView === 'SYSTEM') {

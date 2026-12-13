@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { IconPlus as Plus, IconBuildingBank as Landmark, IconWallet as Wallet, IconCreditCard as CreditCard, IconChevronDown as ChevronDown, IconBuilding as Building2, IconTrendingUp as TrendingUp, IconTrendingDown as TrendingDown, IconArrowUpRight as ArrowUpRight, IconArrowDownLeft as ArrowDownLeft, IconCalendar as Calendar, IconCircle as Layers, IconFileText as FileText, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconLoader2 as Loader2, IconExternalLink as ExternalLink } from '@tabler/icons-react';
+import { IconPlus as Plus, IconBuildingBank as Landmark, IconWallet as Wallet, IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import {
   AreaChart,
   Area,
@@ -65,7 +65,7 @@ export const ExecutiveDashboard: React.FC = () => {
 
   // Queries
   const companyId = user?.companyId;
-  const { data, isLoading, isError, refetch: refetchSummary } = useQuery<any>({
+  const { data, isLoading } = useQuery<any>({
     queryKey: ['dashboard-summary', companyId, cashFlowRange],
     queryFn: async () => {
       const res = await apiClient.get<any>('/dashboard/summary', {
@@ -86,7 +86,7 @@ export const ExecutiveDashboard: React.FC = () => {
   // Independent Income & Expense query (only fires when filter differs from primary summary)
   const needsSeparateIncomeExpense =
     incomeExpenseRange !== cashFlowRange || incomeExpenseBasis.toLowerCase() !== 'accrual';
-  const { data: incomeExpenseOverride, isFetching: isFetchingIncomeExpense } = useQuery<any>({
+  useQuery<any>({
     queryKey: ['dashboard-summary', companyId, incomeExpenseRange, incomeExpenseBasis.toLowerCase()],
     queryFn: async () => {
       const res = await apiClient.get<any>('/dashboard/summary', {
@@ -104,11 +104,10 @@ export const ExecutiveDashboard: React.FC = () => {
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
   });
-  const incomeExpenseQueryData = needsSeparateIncomeExpense ? incomeExpenseOverride : data;
 
   // Independent Top Expenses query (only fires when filter differs from primary summary)
   const needsSeparateTopExpenses = topExpenseRange !== cashFlowRange;
-  const { data: topExpenseOverride, isFetching: isFetchingTopExpenses } = useQuery<any>({
+  useQuery<any>({
     queryKey: ['dashboard-summary', companyId, topExpenseRange, 'top-expenses'],
     queryFn: async () => {
       const res = await apiClient.get<any>('/dashboard/summary', {
@@ -126,7 +125,6 @@ export const ExecutiveDashboard: React.FC = () => {
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
   });
-  const topExpenseData = needsSeparateTopExpenses ? topExpenseOverride : data;
 
   const { data: bankAccounts = [] } = useQuery<any[]>({
     queryKey: ['bank-accounts', companyId],
@@ -142,7 +140,7 @@ export const ExecutiveDashboard: React.FC = () => {
   // Extract Company Name & Financial Year
   const companyName = useMemo(() => {
     return data?.company?.name || user?.companyName || (isLoading ? 'Loading...' : 'Organization');
-  }, [data, user]);
+  }, [data?.company?.name, isLoading, user?.companyName]);
 
   const financialYearLabel = useMemo(() => {
     return data?.company?.financialYear ? `FY ${data.company.financialYear}` : 'FY 2025-2026';

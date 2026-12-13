@@ -1,6 +1,6 @@
+const validTabs = ['company', 'security', 'notifications', 'users', 'roles', 'preferences', 'integrations', 'billing', 'backup', 'branches', 'numbering', 'commissions', 'audit-logs', 'subscription', 'invoice-branding', 'bank-accounts'];
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { IconBuilding as Building2, IconSettings as Settings, IconShieldExclamation as ShieldAlert, IconLoader2 as Loader2, IconDeviceFloppy as Save, IconCloudUpload as UploadCloud, IconX as X } from '@tabler/icons-react';
@@ -18,8 +18,6 @@ import { apiClient } from '../../core/api/apiClient';
 import { useSessionStore } from '../auth/stores/sessionStore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAsyncForm } from '../../shared/hooks/useAsyncForm';
-import { PageLayout } from '@/shared/components/layout/PageLayout';
-import { PageHeader } from '@/shared/components/ui/PageHeader';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -32,7 +30,7 @@ const companySchema = z.object({
   email: z.string().email('Invalid email address').or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
-  pinCode: z.string().trim().max(20, 'Pincode must be at most 20 characters').regex(/^[A-Za-z0-9\s\-]{3,20}$/, 'Invalid Pincode format').optional().or(z.literal('')),
+  pinCode: z.string().trim().max(20, 'Pincode must be at most 20 characters').regex(/^[A-Za-z0-9\s-]{3,20}$/, 'Invalid Pincode format').optional().or(z.literal('')),
   state: z.string().optional(),
   country: z.string().optional(),
   currency: z.string(),
@@ -41,13 +39,13 @@ const companySchema = z.object({
 type CompanyFormValues = z.infer<typeof companySchema>;
 
 export const SettingsPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const { setSession, user, accessToken } = useSessionStore();
 
   // The valid list of system settings tabs
-  const validTabs = ['company', 'security', 'notifications', 'users', 'roles', 'preferences', 'integrations', 'billing', 'backup', 'branches', 'numbering', 'commissions', 'audit-logs', 'subscription', 'invoice-branding', 'bank-accounts'];
+
 
   const defaultTab = 'company';
   const path = location.pathname;
@@ -64,11 +62,8 @@ export const SettingsPage = () => {
     if (path !== '/settings' || (rawTab !== null && !validTabs.includes(rawTab))) {
       navigate(`/settings?tab=${activeTab}`, { replace: true });
     }
-  }, [path, rawTab, activeTab, navigate, validTabs]);
+  }, [path, rawTab, activeTab, navigate]);
 
-  const setActiveTab = (tab: string) => {
-    setSearchParams({ tab });
-  };
 
   // Define local state ONLY for unsaved logo uploads. 
   // We do not copy API state into here.
@@ -93,7 +88,7 @@ export const SettingsPage = () => {
     ? null
     : (logoPreview || companyData?.logo || companyData?.settings?.logoBase64);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useAsyncForm<CompanyFormValues>(
+  const { register, handleSubmit, formState: { errors } } = useAsyncForm<CompanyFormValues>(
     {
       resolver: zodResolver(companySchema),
       defaultValues: {

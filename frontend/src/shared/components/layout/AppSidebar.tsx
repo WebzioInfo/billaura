@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { IconLayoutDashboard as LayoutDashboard, IconPackage as Package, IconCircle as Layers, IconReceipt as Receipt, IconClipboardList as ClipboardList, IconBuildingBank as Landmark, IconBook as BookOpen, IconChartBar as BarChart3, IconUsers as Users, IconFolder as Folder, IconSettings as Settings, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconChevronsLeft as ChevronsLeft, IconChevronsRight as ChevronsRight, IconPlus as Plus } from '@tabler/icons-react';
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { IconLayoutDashboard as LayoutDashboard, IconPackage as Package, IconCircle as Layers, IconReceipt as Receipt, IconClipboardList as ClipboardList, IconBuildingBank as Landmark, IconBook as BookOpen, IconChartBar as BarChart3, IconUsers as Users, IconFolder as Folder, IconChevronRight as ChevronRight, IconChevronsLeft as ChevronsLeft, IconChevronsRight as ChevronsRight, IconPlus as Plus } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
-import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { useWorkspaceStore } from '@/shared/stores/workspaceStore';
 
 export interface ZohoSidebarChild {
@@ -131,25 +131,19 @@ export interface AppSidebarProps {
   onMobileClose?: () => void;
 }
 
-export const AppSidebar: React.FC<AppSidebarProps> = ({
-  isCollapsed,
-  onToggleCollapse,
-  isMobileOpen,
-  onMobileClose,
-}) => {
+export const AppSidebar: React.FC<AppSidebarProps> = ({ isCollapsed, onToggleCollapse, isMobileOpen }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { openTab } = useWorkspaceStore();
-  const user = useSessionStore((state) => state.user);
 
   // Open group states: ALL groups start collapsed on first load and refresh
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   // Floating flyout state for collapsed icon rail mode
-  const [flyout, setFlyout] = useState<{
+  const [flyout, setFlyout] = useDraftValue<{
     group: ZohoSidebarGroup;
     top: number;
-  } | null>(null);
+  } | null>(null, String(isCollapsed) + location.pathname);
   const flyoutRef = useRef<HTMLDivElement>(null);
 
   // Close flyout on outside click
@@ -162,12 +156,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [flyout]);
+  }, [flyout, setFlyout]);
 
-  // Close flyout when collapsed state changes or route changes
-  useEffect(() => {
-    setFlyout(null);
-  }, [isCollapsed, location.pathname]);
+
 
   const toggleGroup = (groupId: string) => {
     setOpenGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));

@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { IconX as X, IconSearch as Search, IconEdit as Edit2, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import apiClient, { ensureArray } from '@/core/api';
+import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { Checkbox } from '@/shared/components/ui/Checkbox';
 import { Radio } from '@/shared/components/ui/Radio';
@@ -152,7 +152,10 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   });
 
   // Populate data when loaded
-  useEffect(() => {
+  const recordKey = rawItem?.id ?? null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (rawItem && rawItem.id) {
       setName(item.name);
       setType(item.type === 'SERVICE' ? 'SERVICE' : 'GOODS');
@@ -189,7 +192,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
       setCategoryId(item.categoryId || '');
       setBrandId(item.brandId || '');
     }
-  }, [rawItem]);
+  }
 
   // Handle Close / Cancel
   const handleClose = () => {

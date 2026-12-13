@@ -5,7 +5,7 @@
   "type": "commonjs",
   "main": "dist/main.js",
   "scripts": {
-    "postinstall": "npx prisma generate && npx nest build",
+    "postinstall": "prisma generate",
     "dev": "npx nest start --watch",
     "build": "npx prisma generate && npx nest build",
     "start": "node dist/main.js",

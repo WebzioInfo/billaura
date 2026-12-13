@@ -1,7 +1,6 @@
 import * as XLSX from 'xlsx';
 import apiClient from '@/core/api';
 import { ExportService } from '@/core/services/ExportService';
-import { numberToWords } from '@/shared/utils/numberToWords';
 
 export interface PDFTableOptions {
   title: string;

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconEdit as Edit, IconTrash as Trash2, IconPlus as Plus, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconDotsVertical as MoreVertical, IconPaperclip as Paperclip, IconPrinter as Printer, IconDownload as Download, IconMail as Mail, IconPhone as Phone, IconBuilding as Building2, IconMapPin as MapPin, IconClock as Clock, IconArrowRight as ArrowRight, IconFileText as FileText, IconCreditCard as CreditCard, IconMessage as MessageSquare } from '@tabler/icons-react';
+import { IconEdit as Edit, IconPlus as Plus, IconChevronDown as ChevronDown, IconDotsVertical as MoreVertical, IconPrinter as Printer, IconDownload as Download, IconMail as Mail, IconPhone as Phone } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { dialog } from '@/core/services/DialogService';
@@ -17,7 +17,6 @@ export const CustomerProfile: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'overview' | 'transactions' | 'statement' | 'comments'>('overview');
-  const [transactionTab, setTransactionTab] = useState<'invoices' | 'quotes' | 'receipts'>('invoices');
 
   // Collapsible section toggles in Overview left column
   const [addressOpen, setAddressOpen] = useState(true);

@@ -1,24 +1,13 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
-import { IconPlus as Plus, IconSearch as Search, IconFilter as Filter, IconFileSpreadsheet as FileSpreadsheet, IconAlertTriangle as AlertTriangle, IconChevronDown as ChevronDown, IconRefresh as RefreshCw, IconTrash as Trash2, IconEdit as Edit, IconMail as Mail, IconPrinter as Printer, IconShare as Share2, IconCreditCard as CreditCard, IconCircleCheck as CheckCircle2, IconFileText as FileText, IconPaperclip as Paperclip, IconRotate as RotateCcw, IconBook as BookOpen, IconArrowRight as ArrowRight, IconExternalLink as ExternalLink, IconChevronRight as ChevronRight, IconAdjustmentsHorizontal as SlidersHorizontal, IconX as X, IconSend as Send } from '@tabler/icons-react';
+import { IconPlus as Plus, IconSearch as Search, IconChevronDown as ChevronDown, IconRefresh as RefreshCw, IconAdjustmentsHorizontal as SlidersHorizontal } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
-import { erpInvalidate } from '@/core/query/erpConsistency';
-import { downloadInvoicePdf, printInvoicePdf } from '@/shared/utils/invoicePdf';
-import {
-  ZohoListTable,
-  ZohoColumn,
-  ZohoSplitDetail,
-  ZohoSplitListItem,
-  ZohoStatusText,
-  ZohoPDFPreview,
-  ZohoPageHeader,
-  ZohoViewOption,
-  ZohoEmptyState
-} from '@/shared/components/zoho';
+import { ZohoListTable, ZohoColumn, ZohoSplitListItem, ZohoStatusText, ZohoViewOption, ZohoEmptyState } from '@/shared/components/zoho';
 import { RecordPaymentModal } from './components/RecordPaymentModal';
 import { InvoiceDetailPane } from './components/InvoiceDetailPane';
 import { ConfirmDialog } from '@/shared/components/ui';
@@ -49,18 +38,13 @@ export const InvoicesList: React.FC = () => {
   const [page, setPage] = useState<number>(pageParam);
   const [limit, setLimit] = useState<number>(limitParam);
   const [search, setSearch] = useState<string>(searchParam);
-  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(idParam || null);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useDraftValue<string | null>(idParam || null, idParam);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (routeId && routeId !== selectedInvoiceId) {
-      setSelectedInvoiceId(routeId);
-    }
-  }, [routeId]);
+
 
   // Modals
   const [recordPaymentInvoice, setRecordPaymentInvoice] = useState<any | null>(null);
-  const [invoiceToRestore, setInvoiceToRestore] = useState<any | null>(null);
   const [invoiceToDeletePermanently, setInvoiceToDeletePermanently] = useState<any | null>(null);
   const [newMenuOpen, setNewMenuOpen] = useState<boolean>(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState<boolean>(false);
@@ -72,13 +56,6 @@ export const InvoicesList: React.FC = () => {
     user?.globalRole === 'SUPER_ADMIN' ||
     user?.role === 'ADMIN' ||
     permissions?.includes('sales.create' as any);
-  const canDelete =
-    user?.globalRole === 'SUPER_ADMIN' ||
-    user?.role === 'ADMIN' ||
-    permissions?.includes('sales.delete' as any) ||
-    permissions?.includes('sales.invoices.delete' as any) ||
-    !permissions ||
-    permissions.length === 0;
 
   // Sync to URL
   useEffect(() => {
@@ -268,26 +245,7 @@ export const InvoicesList: React.FC = () => {
   ];
 
   // Actions
-  const handleMarkAsSent = async (invoiceId: string) => {
-    try {
-      await apiClient.post(`/sales/invoices/${invoiceId}/mark-sent`);
-      notification.success('Invoice marked as Sent');
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
-    } catch {
-      // Fallback update status
-      try {
-        await apiClient.put(`/sales/invoices/${invoiceId}`, { status: 'SENT' });
-        notification.success('Invoice marked as Sent');
-        queryClient.invalidateQueries({ queryKey: ['invoices'] });
-      } catch (err: any) {
-        notification.error(err?.response?.data?.message || 'Failed to update invoice status');
-      }
-    }
-  };
 
-  const handleDeleteInvoice = async (invoice: any) => {
-    setInvoiceToDeletePermanently(invoice);
-  };
 
   return (
     <div className="flex-1 flex flex-col h-full bg-white overflow-hidden text-xs">

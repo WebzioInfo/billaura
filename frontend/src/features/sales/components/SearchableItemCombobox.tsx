@@ -1,3 +1,4 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { IconSearch as Search, IconChevronDown as ChevronDown, IconX as X, IconPackage as Package } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
@@ -23,50 +24,34 @@ interface SearchableItemComboboxProps {
   placeholder?: string;
 }
 
-export const SearchableItemCombobox: React.FC<SearchableItemComboboxProps> = ({
-  value,
-  displayValue,
-  unit,
-  initialProducts = [],
-  onSelect,
-  placeholder = 'Type or click to select an item...',
-}) => {
+export const SearchableItemCombobox: React.FC<SearchableItemComboboxProps> = ({ value, displayValue, initialProducts = [], onSelect, placeholder = 'Type or click to select an item...' }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [apiResults, setApiResults] = useState<ProductItem[]>([]);
-  const [isSearchingApi, setIsSearchingApi] = useState(false);
-  const [highlightedIndex, setHighlightedIndex] = useState(0);
-
+  const [remote, setRemote] = useState<{ term: string; items: ProductItem[] }>();
+  const term = isOpen ? query.trim() : '';
+  const apiResults = useMemo(() => remote?.term === term ? remote.items : [], [remote, term]);
+  const isSearchingApi = !!term && remote?.term !== term;
+  const [highlightedIndex, setHighlightedIndex] = useDraftValue(0, term);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   // Debounced API search when query changes
   useEffect(() => {
-    if (!isOpen || !query.trim()) {
-      setApiResults([]);
-      setIsSearchingApi(false);
-      return;
-    }
-
+    if (!term) return;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        setIsSearchingApi(true);
-        const res: any = await apiClient.get('/products', {
-          params: { search: query.trim(), limit: 50 },
+        const result = await apiClient.get('/products', {
+          params: { search: term, limit: 50 }, signal: controller.signal,
         });
-        const items = ensureArray<ProductItem>(res);
-        setApiResults(items);
+        if (!controller.signal.aborted) setRemote({ term, items: ensureArray<ProductItem>(result) });
       } catch {
-        // Fallback to local filtering on error
-        setApiResults([]);
-      } finally {
-        setIsSearchingApi(false);
+        if (!controller.signal.aborted) setRemote({ term, items: [] });
       }
     }, 250);
-
-    return () => clearTimeout(timer);
-  }, [query, isOpen]);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [term]);
 
   // Combined product dataset (local initialProducts + any extra returned by API search)
   const filteredProducts = useMemo(() => {
@@ -91,10 +76,7 @@ export const SearchableItemCombobox: React.FC<SearchableItemComboboxProps> = ({
     });
   }, [initialProducts, apiResults, query]);
 
-  // Reset highlight index when results change
-  useEffect(() => {
-    setHighlightedIndex(0);
-  }, [filteredProducts]);
+
 
   // Scroll highlighted item into view
   useEffect(() => {

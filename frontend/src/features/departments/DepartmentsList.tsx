@@ -4,11 +4,10 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
-import { IconBuilding as Building, IconSearch as Search, IconPlus as Plus, IconTrash as Trash2, IconLoader2 as Loader2, IconBriefcase as Briefcase, IconUsers as Users, IconCalendar as Calendar, IconCurrencyDollar as DollarSign, IconSettings as Settings, IconEye as Eye, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconUserCheck as UserCheck, IconEdit as Edit } from '@tabler/icons-react';
+import { IconSearch as Search, IconPlus as Plus, IconTrash as Trash2, IconLoader2 as Loader2, IconCircleCheck as CheckCircle2, IconEdit as Edit } from '@tabler/icons-react';
 import { apiClient as api } from '../../core/api/apiClient';
 import { dialog } from '@/core/services/DialogService';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { DeleteDialog, ConfirmDialog } from '../../shared/components/ui';
 import { SearchableSelect } from '@/shared/components/ui/SearchableSelect';
 import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
@@ -69,7 +68,6 @@ export const DepartmentsList = () => {
   const [editingEmployee, setEditingEmployee] = useState<any>(null);
   const [payrollTarget, setPayrollTarget] = useState<any>(null);
   const [selectedBankId, setSelectedBankId] = useState('');
-  const [itemToDelete, setItemToDelete] = useState<any>(null);
 
   // Forms hooks
   const employeeForm = useForm<EmployeeFormValues>({
@@ -228,10 +226,9 @@ export const DepartmentsList = () => {
   });
 
   // Dynamic Designations loading based on Department
-  const selectedDepartmentId = useWatch({
-    control: employeeForm.control,
-    name: 'departmentId',
-  });
+  const employee = useWatch({ control: employeeForm.control });
+  const selectedDepartmentId = employee.departmentId;
+  const attendanceEmployeeId = useWatch({ control: attendanceForm.control, name: 'employeeId' });
 
   const { data: designations = [], isLoading: desgsLoading } = useQuery({
     queryKey: ['designations', selectedDepartmentId],
@@ -565,7 +562,7 @@ export const DepartmentsList = () => {
                   <SearchableSelect
                     label="Department *"
                     required
-                    value={employeeForm.watch('departmentId')}
+                    value={employee.departmentId}
                     onChange={(val: string) => {
                       employeeForm.setValue('departmentId', val, { shouldValidate: true });
                       employeeForm.setValue('designationId', '');
@@ -579,7 +576,7 @@ export const DepartmentsList = () => {
                   <SearchableSelect
                     label="Designation *"
                     required
-                    value={employeeForm.watch('designationId')}
+                    value={employee.designationId}
                     onChange={(val: string) => employeeForm.setValue('designationId', val, { shouldValidate: true })}
                     options={designations}
                     mapOption={(d: any) => ({ label: d.name, value: d.id })}
@@ -593,7 +590,7 @@ export const DepartmentsList = () => {
                 <div>
                   <SearchableSelect
                     label="Work Shift"
-                    value={employeeForm.watch('shiftId')}
+                    value={employee.shiftId}
                     onChange={(val: string) => employeeForm.setValue('shiftId', val)}
                     options={shifts}
                     mapOption={(s: any) => ({ label: `${s.name} (${s.startTime}-${s.endTime})`, value: s.id })}
@@ -605,7 +602,7 @@ export const DepartmentsList = () => {
                 <div>
                   <SearchableSelect
                     label="Employment Type"
-                    value={employeeForm.watch('employmentTypeId')}
+                    value={employee.employmentTypeId}
                     onChange={(val: string) => employeeForm.setValue('employmentTypeId', val)}
                     options={employmentTypes}
                     mapOption={(et: any) => ({ label: et.name, value: et.id })}
@@ -617,7 +614,7 @@ export const DepartmentsList = () => {
                 <div>
                   <SearchableSelect
                     label="Branch Location"
-                    value={employeeForm.watch('branchId')}
+                    value={employee.branchId}
                     onChange={(val: string) => employeeForm.setValue('branchId', val)}
                     options={branches}
                     mapOption={(b: any) => ({ label: b.name, value: b.id })}
@@ -629,7 +626,7 @@ export const DepartmentsList = () => {
                 <div>
                   <SearchableSelect
                     label="System Role"
-                    value={employeeForm.watch('roleId')}
+                    value={employee.roleId}
                     onChange={(val: string) => employeeForm.setValue('roleId', val)}
                     options={roles}
                     mapOption={(r: any) => ({ label: r.name, value: r.id })}
@@ -641,7 +638,7 @@ export const DepartmentsList = () => {
                 <div>
                   <SearchableSelect
                     label="GL Cost Center"
-                    value={employeeForm.watch('costCenterId')}
+                    value={employee.costCenterId}
                     onChange={(val: string) => employeeForm.setValue('costCenterId', val)}
                     options={costCenters}
                     mapOption={(cc: any) => ({ label: cc.name, value: cc.id })}
@@ -653,7 +650,7 @@ export const DepartmentsList = () => {
                 <div>
                   <SearchableSelect
                     label="Reporting Manager"
-                    value={employeeForm.watch('reportingManagerId')}
+                    value={employee.reportingManagerId}
                     onChange={(val: string) => employeeForm.setValue('reportingManagerId', val)}
                     options={employees.filter((emp: any) => emp.id !== editingEmployee?.id)}
                     mapOption={(emp: any) => ({ label: emp.name, value: emp.id })}
@@ -699,7 +696,7 @@ export const DepartmentsList = () => {
                 <SearchableSelect
                   label="Employee *"
                   required
-                  value={attendanceForm.watch('employeeId')}
+                  value={attendanceEmployeeId}
                   onChange={(val: string) => attendanceForm.setValue('employeeId', val, { shouldValidate: true })}
                   options={employees}
                   mapOption={(emp: any) => ({ label: emp.name, value: emp.id })}

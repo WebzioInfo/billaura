@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconCreditCard as CreditCard, IconSettings as Settings, IconX as X, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconBuilding as Building, IconCalendar as Calendar, IconCurrencyDollar as DollarSign, IconFileText as FileText, IconRotate as RotateCcw, IconSearch as Search, IconExternalLink as ExternalLink, IconChevronRight as ChevronRight, IconInfoCircle as Info, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconUser as User, IconPhone as Phone, IconMail as Mail, IconMapPin as MapPin, IconPencil as Pencil, IconPlus as Plus } from '@tabler/icons-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { IconSettings as Settings, IconX as X, IconFileText as FileText, IconSearch as Search, IconExternalLink as ExternalLink, IconChevronRight as ChevronRight, IconInfoCircle as Info, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconPhone as Phone, IconMail as Mail, IconMapPin as MapPin, IconPencil as Pencil, IconPlus as Plus } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
@@ -78,10 +78,10 @@ export const PaymentMadeForm: React.FC = () => {
 
   // Common Form Fields
   const [vendorId, setVendorId] = useState(preselectedVendorId);
-  const [paymentNumber, setPaymentNumber] = useState('');
+  const [customNumber, setPaymentNumber] = useState<string>();
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [paymentMode, setPaymentMode] = useState('CASH');
-  const [bankAccountId, setBankAccountId] = useState('');
+  const [selectedBankId, setBankAccountId] = useState<string>();
   const [reference, setReference] = useState('');
   const [amount, setAmount] = useState<number | ''>('');
   const [notes, setNotes] = useState('');
@@ -127,7 +127,7 @@ export const PaymentMadeForm: React.FC = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: vendorBillsData, isLoading: loadingBills } = useQuery<any>({
+  const { data: vendorBillsData } = useQuery<any>({
     queryKey: ['unpaid-bills', vendorId],
     queryFn: async () => {
       if (!vendorId) return [];
@@ -135,7 +135,7 @@ export const PaymentMadeForm: React.FC = () => {
         const res = await apiClient.get('/purchases', { params: { vendorId, limit: 100 } });
         const list = ensureArray(res);
         if (list.length > 0) return list;
-      } catch (_) {
+      } catch {
         // Fallback below
       }
       // Robust fallback: fetch purchases and filter client-side by vendor
@@ -148,7 +148,7 @@ export const PaymentMadeForm: React.FC = () => {
             b.vendorId === vendorId ||
             b.vendor?.id === vendorId
         );
-      } catch (_) {
+      } catch {
         return [];
       }
     },
@@ -212,31 +212,29 @@ export const PaymentMadeForm: React.FC = () => {
   }, [vendorId, vendors]);
 
   // Set default bank account
-  useEffect(() => {
-    if (bankAccounts.length > 0 && !bankAccountId) {
-      setBankAccountId(bankAccounts[0].id);
-    }
-  }, [bankAccounts, bankAccountId]);
+  const bankAccountId = selectedBankId ?? bankAccounts[0]?.id ?? '';
 
   // Set auto sequence number
-  useEffect(() => {
-    if (!isEditMode && nextNoData?.nextNumber && !paymentNumber) {
-      setPaymentNumber(nextNoData.nextNumber);
-    }
-  }, [nextNoData, paymentNumber, isEditMode]);
+  const paymentNumber = customNumber ?? (isEditMode ? '' : nextNoData?.nextNumber ?? '');
 
   // Prepopulate vendor details when selected
-  useEffect(() => {
-    if (selectedVendor) {
+  const vendorKey = selectedVendor?.id ?? null;
+  const [previousVendor, setPreviousVendor] = useState<unknown>(undefined);
+  if (previousVendor !== vendorKey) {
+    setPreviousVendor(vendorKey);
+    if (selectedVendor && !isEditMode) {
       if (selectedVendor.state) {
         setSourceOfSupply(selectedVendor.state);
         setDestinationOfSupply(selectedVendor.state);
       }
     }
-  }, [selectedVendor]);
+  }
 
   // Pre-populate if editing
-  useEffect(() => {
+  const recordKey = existingPaymentData && isEditMode ? editId : null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (isEditMode && existingPaymentData) {
       const p = existingPaymentData?.data || existingPaymentData;
       if (p) {
@@ -266,7 +264,7 @@ export const PaymentMadeForm: React.FC = () => {
         }
       }
     }
-  }, [isEditMode, existingPaymentData]);
+  }
 
   // Eligible unpaid bills filter
   const unpaidBills: UnpaidBill[] = useMemo(() => {
@@ -288,35 +286,29 @@ export const PaymentMadeForm: React.FC = () => {
 
   // Auto-allocate amount across bills if preselectedBillId or on initial amount
   useEffect(() => {
-    if (preselectedBillId) {
+    if (preselectedBillId && !isEditMode) {
+      const controller = new AbortController();
       apiClient
-        .get(`/purchases/${preselectedBillId}`)
+        .get(`/purchases/${preselectedBillId}`, { signal: controller.signal })
         .then((res) => {
-          const bill = res.data?.data || res.data;
+          const bill = res.data?.data || res.data || res;
           if (bill) {
             const vId = bill.businessPartnerId || bill.vendorId;
-            if (vId && !vendorId) {
-              setVendorId(vId);
+            if (vId) {
+              setVendorId(current => current || vId);
             }
             const due = Math.max(0, Number(bill.grandTotal || 0) - Number(bill.amountPaid || 0));
             setAmount(due);
             setBillAllocations({ [bill.id]: due });
           }
         })
-        .catch(() => {});
+        .catch(() => { if (!controller.signal.aborted) console.warn("Bill lookup failed"); });
+      return () => controller.abort();
     }
-  }, [preselectedBillId]);
+    return undefined;
+  }, [preselectedBillId, isEditMode]);
 
-  useEffect(() => {
-    if (preselectedBillId && unpaidBills.length > 0) {
-      const targetBill = unpaidBills.find((b) => b.id === preselectedBillId);
-      if (targetBill) {
-        const due = Math.max(0, Number(targetBill.grandTotal || 0) - Number(targetBill.amountPaid || 0));
-        setAmount(due);
-        setBillAllocations({ [targetBill.id]: due });
-      }
-    }
-  }, [preselectedBillId, unpaidBills]);
+
 
   // Monetary calculations
   const totalUsedForPayments = useMemo(() => {

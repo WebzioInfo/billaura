@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconAlertCircle as AlertCircle, IconSparkles as Sparkles, IconExternalLink as ExternalLink, IconEye as Eye, IconShieldCheck as ShieldCheck, IconRefresh as RefreshCw, IconX as X } from '@tabler/icons-react';
+import { IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconAlertCircle as AlertCircle, IconSparkles as Sparkles, IconEye as Eye, IconShieldCheck as ShieldCheck, IconRefresh as RefreshCw } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui';
 
 interface OcrVerificationBannerProps {
@@ -20,18 +20,7 @@ interface OcrVerificationBannerProps {
   matchedVendorName?: string;
 }
 
-export const OcrVerificationBanner: React.FC<OcrVerificationBannerProps> = ({
-  isVerified,
-  onVerify,
-  onOpenViewer,
-  onOpenReview,
-  onResetOcr,
-  ocrTotal,
-  calculatedTotal,
-  warnings = [],
-  duplicateInfo,
-  matchedVendorName,
-}) => {
+export const OcrVerificationBanner: React.FC<OcrVerificationBannerProps> = ({ isVerified, onVerify, onOpenViewer, onOpenReview, ocrTotal, calculatedTotal, warnings = [], duplicateInfo, matchedVendorName }) => {
   const hasTotalMismatch = ocrTotal !== undefined && Math.abs(ocrTotal - calculatedTotal) > 2;
 
   return (

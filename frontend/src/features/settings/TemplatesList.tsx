@@ -56,7 +56,7 @@ export const TemplatesList: React.FC = () => {
   };
 
   // Query templates for active docType
-  const { data: templates = [], isLoading, refetch } = useQuery({
+  const { data: templates = [], isLoading } = useQuery({
     queryKey: ['document-templates', activeDocType],
     queryFn: () => templateService.getTemplates(activeDocType),
   });

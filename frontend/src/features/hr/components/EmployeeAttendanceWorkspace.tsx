@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { IconCalendar as CalendarIcon, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconClock as Clock, IconTrendingUp as TrendingUp, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconAlertCircle as AlertCircle, IconCoffee as Coffee, IconStar as Star, IconInfoCircle as Info, IconCalendarEvent as CalendarDays, IconActivity as Activity, IconChevronDown as ChevronDown, IconCheck as Check } from '@tabler/icons-react';
+import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconClock as Clock, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconAlertCircle as AlertCircle, IconCoffee as Coffee, IconStar as Star, IconActivity as Activity, IconCheck as Check } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
@@ -119,7 +119,7 @@ export const EmployeeAttendanceWorkspace = ({ employeeId, employee }: { employee
   const monthName = new Date(year, month - 1, 1).toLocaleString('default', { month: 'long' });
 
   // Render the Unified Legend
-  const UnifiedLegend = () => (
+  const unifiedLegend = (
     <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground p-4 bg-muted/5 border-b border-border/50">
       <span className="font-extrabold text-foreground mr-2">LEGEND:</span>
       <div className="flex items-center gap-1.5"><div className={cn("w-3 h-3 rounded-sm", UNIFIED_COLORS.PERFECT.bg)} /> Perfect Attendance</div>
@@ -164,7 +164,7 @@ export const EmployeeAttendanceWorkspace = ({ employeeId, employee }: { employee
         {/* Main Calendar View */}
         <div className="lg:col-span-3 space-y-6">
           <Card className="overflow-hidden border border-border/60 shadow-sm bg-surface">
-            <UnifiedLegend />
+            {unifiedLegend}
             
             <div className="p-4 bg-background">
               <div className="grid grid-cols-7 gap-3 mb-3">

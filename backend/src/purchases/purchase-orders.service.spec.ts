@@ -7,8 +7,6 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 
 describe('PurchaseOrdersService - Zoho Purchase Order Functionality', () => {
   let service: PurchaseOrdersService;
-  let prisma: PrismaService;
-  let sequenceService: SequenceService;
 
   const mockCompanyId = 'comp-zoho-test-123';
   const mockUserId = 'user-admin-456';
@@ -58,8 +56,6 @@ describe('PurchaseOrdersService - Zoho Purchase Order Functionality', () => {
     }).compile();
 
     service = module.get<PurchaseOrdersService>(PurchaseOrdersService);
-    prisma = module.get<PrismaService>(PrismaService);
-    sequenceService = module.get<SequenceService>(SequenceService);
   });
 
   describe('Purchase Order Numbering', () => {

@@ -1,5 +1,4 @@
 import apiClient from '@/core/api';
-import toast from 'react-hot-toast';
 
 /**
  * Sanitizes invoice document number for cross-platform safe file naming
@@ -28,7 +27,7 @@ export async function fetchInvoicePdfBlob(invoiceId: string, inline = false): Pr
     try {
       const parsed = JSON.parse(text);
       errorMsg = parsed.message || parsed.error || errorMsg;
-    } catch (_) {}
+    } catch { /* Keep the fallback when the response is not JSON. */ }
     throw new Error(errorMsg);
   }
 
@@ -58,7 +57,7 @@ export async function downloadInvoicePdf(invoiceId: string, invoiceNo?: string):
     }, 150);
   } catch (err: any) {
     console.error('Invoice PDF download error:', err);
-    throw new Error(err.message || 'Unable to generate invoice PDF. Please try again.');
+    throw new Error(err.message || 'Unable to generate invoice PDF. Please try again.', { cause: err });
   }
 }
 
@@ -98,13 +97,11 @@ export async function printInvoicePdf(invoiceId: string): Promise<void> {
 
     // Cleanup iframe and revoke object URL
     setTimeout(() => {
-      try {
-        document.body.removeChild(iframe);
-      } catch (_) {}
+      iframe.remove();
       setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
     }, 5000);
   } catch (err: any) {
     console.error('Invoice print error:', err);
-    throw new Error(err.message || 'Unable to prepare invoice for printing. Please try again.');
+    throw new Error(err.message || 'Unable to prepare invoice for printing. Please try again.', { cause: err });
   }
 }

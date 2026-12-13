@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { usePaySalarySlip } from '../hooks/useHr';
 import { Button } from '@/shared/components/ui/Button';
 import { SearchableSelect } from '@/shared/components/ui';
@@ -11,7 +11,8 @@ interface Props {
 }
 
 export const PaySalaryModal: React.FC<Props> = ({ onClose, salarySlipId }) => {
-  const { register, handleSubmit, setError, setValue, watch } = useForm();
+  const { handleSubmit, setError, setValue, control } = useForm();
+  const bankAccountId = useWatch({ control, name: 'bankAccountId' });
   const paySlip = usePaySalarySlip(setError);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(true);
@@ -47,7 +48,7 @@ export const PaySalaryModal: React.FC<Props> = ({ onClose, salarySlipId }) => {
           <div>
             <label className="block text-sm font-medium mb-1.5">Pay From (Bank Account) *</label>
             <SearchableSelect
-              value={watch('bankAccountId') || ''}
+              value={bankAccountId || ''}
               onChange={(val) => setValue('bankAccountId', val, { shouldValidate: true })}
               options={bankAccounts}
               mapOption={(acc) => ({

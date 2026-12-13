@@ -74,10 +74,10 @@ describe('AccountingEngineService Double-Entry Invariants (Phase 0)', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       bankAccount: {
-        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       cashAccount: {
-        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       journalEntry: {
         count: jest.fn().mockResolvedValue(0),
@@ -104,6 +104,8 @@ describe('AccountingEngineService Double-Entry Invariants (Phase 0)', () => {
       mockPrisma,
     );
 
+    expect(mockPrisma.bankAccount.findMany).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.cashAccount.findMany).toHaveBeenCalledTimes(1);
     const lines = createdEntry.lines.create;
     const totalDebit = lines.reduce((s: number, l: any) => s + Number(l.debit), 0);
     const totalCredit = lines.reduce((s: number, l: any) => s + Number(l.credit), 0);

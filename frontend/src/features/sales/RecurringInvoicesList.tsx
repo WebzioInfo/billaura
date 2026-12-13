@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2, IconSearch as Search, IconFilter as Filter, IconDownload as Download, IconRepeat as Repeat } from '@tabler/icons-react';
+import { IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2, IconSearch as Search, IconDownload as Download, IconRepeat as Repeat } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSkeleton, StatusBadge, CurrencyCell, DateCell } from '@/shared/components/ui';
@@ -16,7 +16,7 @@ import { useNavigate } from 'react-router-dom';
 export const RecurringInvoicesList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 500);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'PAUSED' | 'CANCELED'>('ALL');
+  const [statusFilter] = useState<'ALL' | 'ACTIVE' | 'PAUSED' | 'CANCELED'>('ALL');
 
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [invoiceToDelete, setInvoiceToDelete] = useState<any>(null);

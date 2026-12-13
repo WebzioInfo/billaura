@@ -1,8 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconArrowLeft as ArrowLeft, IconAlertCircle as AlertCircle, IconLoader2 as Loader2 } from '@tabler/icons-react';
+import { IconArrowLeft as ArrowLeft } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
-import { Button } from './Button';
 
 import { PageLoader } from './LoadingSystem';
 

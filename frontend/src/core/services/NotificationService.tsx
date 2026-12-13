@@ -103,7 +103,7 @@ function publish(kind: NotificationKind, message: any, options: NotificationOpti
     } else {
       try {
         safeMessage = JSON.stringify(message);
-      } catch (e) {
+      } catch {
         safeMessage = "An unknown error occurred.";
       }
     }
@@ -159,7 +159,7 @@ const notification = {
   loading: (message: any, options?: NotificationOptions) => publish("loading", message, options),
   progress: (id: string, message: any, completed?: boolean) => publish(completed ? "success" : "loading", message, { id, persistent: !completed }),
   update: (id: string, kind: Exclude<NotificationKind, "loading">, message: any, options?: NotificationOptions) => publish(kind, message, { ...options, id }),
-  promise: async <T extends unknown>(promise: Promise<T>, messages: { loading: string; success: string | ((data: T) => string); error: string | ((error: unknown) => string) }, options?: NotificationOptions): Promise<T> => {
+  promise: async <T,>(promise: Promise<T>, messages: { loading: string; success: string | ((data: T) => string); error: string | ((error: unknown) => string) }, options?: NotificationOptions): Promise<T> => {
     const id = publish("loading", messages.loading, options);
     try {
       const result = await promise;

@@ -12,22 +12,23 @@ interface SessionStore extends SessionState {
 
 export const useSessionStore = create<SessionStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       accessToken: null,
       permissions: [],
       isLoading: false,
       isAuthenticated: false,
-      setSession: (user, accessToken, permissions = []) => {
-        if (user) {
-          localStorage.setItem('billaura_user', JSON.stringify(user));
-          if (user.tenantId || user.companyId) {
-            localStorage.setItem('billaura_tenant', JSON.stringify({ id: user.tenantId || user.companyId }));
-          }
-        }
-        if (permissions) {
-          localStorage.setItem('billaura_permissions', JSON.stringify(permissions));
-        }
+      setSession: (user, accessToken, providedPermissions) => {
+        if (!user) return get().clearSession();
+        const previous = get();
+        const sameAccount = previous.user?.id === user.id &&
+          previous.user.companyId === user.companyId && previous.user.tenantId === user.tenantId;
+        const permissions = providedPermissions ?? (sameAccount ? previous.permissions : []);
+        localStorage.setItem('billaura_user', JSON.stringify(user));
+        const tenant = user.tenantId || user.companyId;
+        if (tenant) localStorage.setItem('billaura_tenant', JSON.stringify({ id: tenant }));
+        else localStorage.removeItem('billaura_tenant');
+        localStorage.setItem('billaura_permissions', JSON.stringify(permissions));
 
         set((state) => ({
           user,

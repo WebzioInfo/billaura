@@ -1,5 +1,5 @@
 import React from 'react';
-import { ProductForm, ProductFormProps } from './ProductForm';
+import { ProductForm } from './ProductForm';
 
 export interface ProductFormModalProps {
   isOpen?: boolean;

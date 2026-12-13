@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { IconMenu2 as Menu, IconAdjustmentsHorizontal as SlidersHorizontal, IconClock as Clock, IconShare as Share2, IconDownload as Download, IconRefresh as RefreshCw, IconX as X, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconFileText as FileText, IconPrinter as Printer, IconCalendar as Calendar, IconLoader2 as Loader2 } from '@tabler/icons-react';
+import { IconMenu2 as Menu, IconAdjustmentsHorizontal as SlidersHorizontal, IconClock as Clock, IconShare as Share2, IconDownload as Download, IconRefresh as RefreshCw, IconX as X, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconFileText as FileText, IconPrinter as Printer, IconLoader2 as Loader2 } from '@tabler/icons-react';
 import { apiClient } from '@/core/api/apiClient';
 import { ExportService } from '@/core/services/ExportService';
 import { DocumentEngine } from '@/core/reporting/DocumentEngine';

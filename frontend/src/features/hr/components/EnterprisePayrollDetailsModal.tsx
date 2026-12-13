@@ -5,10 +5,9 @@ import { Badge } from '../../../shared/components/ui/Badge';
 import { Modal } from '../../../shared/components/ui/Modal';
 import { AttendanceCalendar } from './AttendanceCalendar';
 import { hrApi } from '../api/hr.api';
-import { ExportService } from '@/core/services/ExportService';
 import { ReportEngine } from '@/core/reporting/ReportEngine';
 import notification from '@/core/services/NotificationService';
-import { IconEye as Eye, IconDownload as Download, IconPrinter as Printer, IconCalendar as Calendar, IconUser as User, IconClock as Clock, IconBuilding as Building2, IconFileText as FileText, IconHistory as History, IconCircleCheck as CheckCircle, IconBan as Ban, IconCalculator as Calculator, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
+import { IconDownload as Download, IconPrinter as Printer } from '@tabler/icons-react';
 
 interface EnterprisePayrollDetailsModalProps {
   salarySlipId: string;
@@ -25,13 +24,12 @@ export const EnterprisePayrollDetailsModal: React.FC<EnterprisePayrollDetailsMod
   const [activeTab, setActiveTab] = useState<'details' | 'attendance' | 'timeline' | 'history'>('details');
 
   useEffect(() => {
-    fetchDetails();
-  }, [salarySlipId]);
-
-  const fetchDetails = async () => {
+    let active = true;
+    const load = async () => {
     try {
-      setLoading(true);
+
       const data = await hrApi.getSalarySlipById(salarySlipId);
+      if (!active) return;
       setSlip(data);
 
       if (data.employeeId && data.startDate && data.endDate) {
@@ -42,14 +40,17 @@ export const EnterprisePayrollDetailsModal: React.FC<EnterprisePayrollDetailsMod
           startDate: startStr,
           endDate: endStr,
         });
-        setAttendances(attLogs);
+        if (active) setAttendances(attLogs);
       }
     } catch (err: any) {
       notification.error(err.message || 'Failed to load payroll details');
     } finally {
-      setLoading(false);
+      if (active) setLoading(false);
     }
-  };
+    };
+    void load();
+    return () => { active = false; };
+  }, [salarySlipId]);
 
   const handleDownloadPdf = async () => {
     if (!slip) return;
@@ -59,7 +60,7 @@ export const EnterprisePayrollDetailsModal: React.FC<EnterprisePayrollDetailsMod
         company: slip.company,
       });
       notification.success('Vector PDF Payroll Dossier downloaded');
-    } catch (e: any) {
+    } catch {
       notification.error('Failed to download Vector PDF');
     }
   };
@@ -71,7 +72,7 @@ export const EnterprisePayrollDetailsModal: React.FC<EnterprisePayrollDetailsMod
         items: [{ salarySlip: slip, attendances }],
         company: slip.company,
       });
-    } catch (e: any) {
+    } catch {
       notification.error('Failed to generate print document');
     }
   };
@@ -351,7 +352,7 @@ export const EnterprisePayrollDetailsModal: React.FC<EnterprisePayrollDetailsMod
                           const p = JSON.parse(log.reason);
                           parsedReason = p.userReason || parsedReason;
                         }
-                      } catch (e) {}
+                      } catch { /* Keep the fallback when the response is not JSON. */ }
 
                       return (
                         <div key={log.id || idx} className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border text-xs space-y-1">

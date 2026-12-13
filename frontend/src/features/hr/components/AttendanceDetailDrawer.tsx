@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { IconX as X, IconCalendar as Calendar, IconClock as Clock, IconActivity as Activity, IconExternalLink as ExternalLink, IconCalendarEvent as CalendarDays, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconAlertCircle as AlertCircle, IconCoffee as Coffee, IconStar as Star, IconCirclePlus as PlusCircle } from '@tabler/icons-react';
+import { IconX as X, IconClock as Clock, IconActivity as Activity, IconCalendarEvent as CalendarDays, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconAlertCircle as AlertCircle, IconCoffee as Coffee, IconStar as Star, IconCirclePlus as PlusCircle } from '@tabler/icons-react';
 import { Card } from '@/shared/components/ui/Card';
 import { Badge } from '@/shared/components/ui/Badge';
 import { Button } from '@/shared/components/ui/Button';
-import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { AttendanceFormModal } from './AttendanceFormModal';
 
@@ -15,7 +14,6 @@ interface AttendanceDetailDrawerProps {
 }
 
 export const AttendanceDetailDrawer: React.FC<AttendanceDetailDrawerProps> = ({ employee, selectedDate, selectedEvent, onClose }) => {
-  const navigate = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   if (!employee) return null;

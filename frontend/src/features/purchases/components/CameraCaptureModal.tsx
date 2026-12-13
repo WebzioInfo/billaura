@@ -8,7 +8,10 @@ interface CameraCaptureModalProps {
   onCapture: (file: File) => void;
 }
 
-export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
+export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = props =>
+  props.isOpen ? <OpenCamera {...props} /> : null;
+
+const OpenCamera: React.FC<CameraCaptureModalProps> = ({
   isOpen,
   onClose,
   onCapture,
@@ -16,31 +19,34 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const [stream, setStream] = useState<MediaStream | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const generation = useRef(0);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
   const [capturedDataUrl, setCapturedDataUrl] = useState<string | null>(null);
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isInitializing, setIsInitializing] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
 
   // Stop active stream tracks safely
   const stopStream = useCallback(() => {
-    if (stream) {
-      stream.getTracks().forEach(track => {
+    generation.current++;
+    if (stream.current) {
+      stream.current.getTracks().forEach(track => {
         try {
           track.stop();
         } catch (e) {
           console.warn('Error stopping track', e);
         }
       });
-      setStream(null);
+      stream.current = null;
     }
-  }, [stream]);
+  }, []);
 
   // Start media stream for selected or preferred device
   const startCamera = useCallback(async (deviceId?: string) => {
     stopStream();
+    const request = generation.current;
     setError(null);
     setIsInitializing(true);
     setCapturedDataUrl(null);
@@ -55,6 +61,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
     try {
       // 1. Enumerate available video input devices
       const allDevices = await navigator.mediaDevices.enumerateDevices();
+      if (request !== generation.current) return;
       const videoDevices = allDevices.filter(d => d.kind === 'videoinput');
       setDevices(videoDevices);
 
@@ -75,7 +82,11 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         audio: false,
       });
 
-      setStream(mediaStream);
+      if (request !== generation.current) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      stream.current = mediaStream;
 
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
@@ -91,6 +102,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         }
       }
     } catch (err: any) {
+      if (request !== generation.current) return;
       console.error('Camera initialization error:', err);
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
         setError('Camera permission was denied. Please allow camera permissions in your browser address bar, or use the file upload option.');
@@ -100,24 +112,15 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         setError(`Unable to open camera: ${err.message || 'Unknown device error'}. You can upload a photo from your device.`);
       }
     } finally {
-      setIsInitializing(false);
+      if (request === generation.current) setIsInitializing(false);
     }
   }, [stopStream]);
 
-  // Trigger camera when modal opens
+  // Start once the video element is mounted. Cancel pending requests on close.
   useEffect(() => {
-    if (isOpen) {
-      startCamera();
-    } else {
-      stopStream();
-      setCapturedDataUrl(null);
-      setCapturedBlob(null);
-      setError(null);
-    }
-    return () => {
-      stopStream();
-    };
-  }, [isOpen]);
+    const frame = requestAnimationFrame(() => void startCamera());
+    return () => { cancelAnimationFrame(frame); stopStream(); };
+  }, [startCamera, stopStream]);
 
   // Switch to another camera device
   const handleDeviceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {

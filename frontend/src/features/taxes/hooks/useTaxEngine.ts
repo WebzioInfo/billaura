@@ -23,9 +23,9 @@ export function useTaxEngine(
   cessRate: number = 0
 ): TaxCalculationResult {
   return useMemo(() => {
-    let taxableAmount = 0;
-    let taxAmount = 0;
-    let totalAmount = 0;
+    let taxableAmount: number;
+    let taxAmount: number;
+    let totalAmount: number;
 
     const rate = Number(taxRate) || 0;
     const cess = Number(cessRate) || 0;

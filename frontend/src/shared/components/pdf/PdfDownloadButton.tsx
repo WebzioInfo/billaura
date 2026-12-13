@@ -82,7 +82,7 @@ export const PdfDownloadButton: React.FC<PdfDownloadButtonProps> = ({
         try {
           const parsed = JSON.parse(text);
           jsonMsg = parsed.message || jsonMsg;
-        } catch (_) {}
+        } catch { /* Keep the fallback when the response is not JSON. */ }
         throw new Error(jsonMsg);
       }
 

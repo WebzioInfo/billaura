@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconX as X, IconPackage as Package, IconTrendingUp as TrendingUp, IconCurrencyDollar as DollarSign, IconCircle as Layers, IconFileText as FileText, IconChartBar as BarChart3, IconClock as Clock, IconShoppingCart as ShoppingCart, IconShoppingBag as ShoppingBag, IconShieldCheck as ShieldCheck, IconTag as Tag, IconAward as Award } from '@tabler/icons-react';
+import { IconX as X, IconPackage as Package, IconCurrencyDollar as DollarSign, IconCircle as Layers, IconFileText as FileText, IconChartBar as BarChart3, IconClock as Clock, IconShoppingCart as ShoppingCart, IconShoppingBag as ShoppingBag } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
 
@@ -27,7 +27,6 @@ export function ProductDetailsDrawer({ productId, onClose, onEdit }: ProductDeta
   const product = intelligenceData?.product || {};
   const metrics = intelligenceData?.metrics || {};
   const warehouseStock = intelligenceData?.warehouseStock || [];
-  const recentMovements = intelligenceData?.recentMovements || [];
 
   return (
     <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex justify-end">

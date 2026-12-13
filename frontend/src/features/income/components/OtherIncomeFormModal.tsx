@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import notification from '@/core/services/NotificationService';
 import { Modal } from '../../../shared/components/ui/Modal';
 import { Button } from '../../../shared/components/ui/Button';
@@ -17,12 +17,16 @@ interface OtherIncomeFormModalProps {
   defaultCategoryType?: string;
 }
 
-export function OtherIncomeFormModal({ isOpen, onClose, onSuccess, editingId, defaultCategoryType }: OtherIncomeFormModalProps) {
+export function OtherIncomeFormModal(props: OtherIncomeFormModalProps) {
+  return props.isOpen ? <IncomeEditor key={props.editingId ?? 'new'} {...props} /> : null;
+}
+
+function IncomeEditor({ isOpen, onClose, onSuccess, editingId, defaultCategoryType }: OtherIncomeFormModalProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const [hasSetDefaultCategory, setHasSetDefaultCategory] = useState(false);
-  const [formData, setFormData] = useState({
+
+  const [formData, setFormData] = useState(() => ({
     date: new Date().toISOString().substring(0, 10),
-    incomeNo: '', // Will generate on backend or submit
+    incomeNo: 'INC-' + Math.floor(Math.random() * 1000000),
     categoryId: '',
     walkInCustomer: '',
     description: '',
@@ -34,7 +38,7 @@ export function OtherIncomeFormModal({ isOpen, onClose, onSuccess, editingId, de
     paymentStatus: 'PAID',
     bankAccountId: '',
     departmentId: '',
-  });
+  }));
 
   const { data: categories = [] } = useQuery({
     queryKey: ['income-categories'],
@@ -73,67 +77,19 @@ export function OtherIncomeFormModal({ isOpen, onClose, onSuccess, editingId, de
     enabled: isOpen && !!editingId
   });
 
-  // Reset flag when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      setHasSetDefaultCategory(false);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (isOpen) {
-      if (editingId && incomeData) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setFormData({
-          ...incomeData,
-          date: new Date(incomeData.date).toISOString().substring(0, 10),
-          departmentId: incomeData.departmentId || '',
-        });
-      } else if (!editingId) {
-        let initialCategoryId = '';
-        if (defaultCategoryType && categories.length > 0) {
-          const match = categories.find(
-            (c: any) => c.name.toLowerCase() === defaultCategoryType.toLowerCase()
-          );
-          if (match) {
-            initialCategoryId = match.id;
-          }
-        }
-
-        setFormData({
-          date: new Date().toISOString().substring(0, 10),
-          incomeNo: 'INC-' + Math.floor(Math.random() * 1000000),
-          categoryId: initialCategoryId,
-          walkInCustomer: '',
-          description: '',
-          subTotal: 0,
-          cgstAmount: 0,
-          sgstAmount: 0,
-          igstAmount: 0,
-          paymentMethod: 'CASH',
-          paymentStatus: 'PAID',
-          bankAccountId: '',
-          departmentId: '',
-        });
-
-        if (initialCategoryId) {
-          setHasSetDefaultCategory(true);
-        }
-      }
-    }
-  }, [isOpen, editingId, incomeData]); // Exclude categories/defaultCategoryType to avoid resetting inputs
-
-  useEffect(() => {
-    if (isOpen && !editingId && !hasSetDefaultCategory && defaultCategoryType && categories.length > 0) {
-      const match = categories.find(
-        (c: any) => c.name.toLowerCase() === defaultCategoryType.toLowerCase()
-      );
-      if (match) {
-        setFormData(prev => ({ ...prev, categoryId: match.id }));
-        setHasSetDefaultCategory(true);
-      }
-    }
-  }, [isOpen, editingId, categories, defaultCategoryType, hasSetDefaultCategory]);
+  const [initialized, setInitialized] = useState(false);
+  if (!initialized && editingId && incomeData) {
+    setInitialized(true);
+    setFormData({
+      ...incomeData,
+      date: new Date(incomeData.date).toISOString().substring(0, 10),
+      departmentId: incomeData.departmentId || '',
+    });
+  } else if (!initialized && !editingId && categories.length > 0) {
+    setInitialized(true);
+    const match = categories.find((c: any) => c.name.toLowerCase() === defaultCategoryType?.toLowerCase());
+    if (match && !formData.categoryId) setFormData(prev => ({ ...prev, categoryId: match.id }));
+  }
 
   const calculateTotal = () => {
     return Number(formData.subTotal) + Number(formData.cgstAmount) + Number(formData.sgstAmount) + Number(formData.igstAmount);

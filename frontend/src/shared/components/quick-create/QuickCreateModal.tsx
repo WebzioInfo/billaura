@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef, useId } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { IconX as X, IconLoader2 as Loader2, IconPlus as Plus, IconAlertCircle as AlertCircle, IconCircleCheck as CheckCircle2, IconShieldCheck as ShieldCheck, IconSparkles as Sparkles } from '@tabler/icons-react';
+import { IconX as X, IconLoader2 as Loader2, IconPlus as Plus, IconAlertCircle as AlertCircle, IconSparkles as Sparkles } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import apiClient from '../../../core/api';
 import notification from '../../../core/services/NotificationService';
-import { QUICK_CREATE_REGISTRY, QuickCreateEntityType, QuickCreateFieldDef } from './quickCreateRegistry';
+import { QUICK_CREATE_REGISTRY, QuickCreateEntityType } from './quickCreateRegistry';
 import { useQuickCreatePermission } from './useQuickCreatePermission';
 import { BusinessPartnerForm } from '../../../features/crm/BusinessPartnerForm';
 
@@ -16,7 +16,10 @@ export interface QuickCreateModalProps {
   onSuccess: (createdRecord: any) => void;
 }
 
-export const QuickCreateModal: React.FC<QuickCreateModalProps> = ({
+export const QuickCreateModal: React.FC<QuickCreateModalProps> = props =>
+  props.isOpen ? <OpenQuickCreate key={props.entity} {...props} /> : null;
+
+const OpenQuickCreate: React.FC<QuickCreateModalProps> = ({
   isOpen,
   onClose,
   entity,
@@ -27,7 +30,10 @@ export const QuickCreateModal: React.FC<QuickCreateModalProps> = ({
   const config = QUICK_CREATE_REGISTRY[entity];
   const hasPermission = useQuickCreatePermission(entity);
 
-  const [formValues, setFormValues] = useState<Record<string, any>>({});
+  const [formValues, setFormValues] = useState<Record<string, any>>(() =>
+    Object.fromEntries((config?.fields ?? []).map(field => [
+      field.name, initialValues[field.name] ?? field.defaultValue ?? '',
+    ])));
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -36,22 +42,6 @@ export const QuickCreateModal: React.FC<QuickCreateModalProps> = ({
   // Initialize or reset form state whenever modal opens or entity changes
   useEffect(() => {
     if (!isOpen || !config) return;
-
-    const initial: Record<string, any> = {};
-    config.fields.forEach((f) => {
-      if (initialValues[f.name] !== undefined) {
-        initial[f.name] = initialValues[f.name];
-      } else if (f.defaultValue !== undefined) {
-        initial[f.name] = f.defaultValue;
-      } else {
-        initial[f.name] = '';
-      }
-    });
-
-    setFormValues(initial);
-    setFormErrors({});
-    setApiError(null);
-    setIsSubmitting(false);
 
     // Auto-focus first input
     const timer = setTimeout(() => {

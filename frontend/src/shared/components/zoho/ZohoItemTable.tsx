@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { IconGripVertical as GripVertical, IconDotsVertical as MoreVertical, IconX as X, IconPlus as Plus, IconBarcode as Barcode, IconCircle as Layers, IconChevronDown as ChevronDown } from '@tabler/icons-react';
+import { IconGripVertical as GripVertical, IconX as X, IconPlus as Plus, IconBarcode as Barcode, IconCircle as Layers } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export interface ZohoItemRow {

@@ -49,7 +49,7 @@ export const AttendanceReportWizard: React.FC<AttendanceReportWizardProps> = ({ 
       link.click();
       document.body.removeChild(link);
       notification.success('Report downloaded successfully.');
-    } catch (error) {
+    } catch {
       notification.error('Failed to download report. Backend API integration required.');
     }
   };

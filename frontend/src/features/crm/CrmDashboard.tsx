@@ -173,7 +173,7 @@ export const CrmDashboard = () => {
 
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: [activeTab] });
-  }, [activeTab]);
+  }, [activeTab, queryClient]);
 
   const handleOpenAddModal = () => {
     setEditingId(null);

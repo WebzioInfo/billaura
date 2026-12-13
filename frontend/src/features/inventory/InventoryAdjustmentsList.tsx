@@ -1,15 +1,13 @@
+import { useSessionStore } from '@/features/auth/stores/sessionStore';
+import { useLocalDrafts, saveLocalDrafts } from '@/shared/hooks/useLocalDrafts';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { IconPlus as Plus, IconDots as MoreHorizontal, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconArrowsSort as ArrowUpDown, IconRefresh as RefreshCw, IconFileDownload as FileDown, IconUpload as Upload, IconX as X, IconFileText as FileText, IconCheck as Check, IconEdit as Edit, IconTrash as Trash2, IconPrinter as Printer, IconPackage as Package, IconChartBar as BarChart2, IconSearch as Search } from '@tabler/icons-react';
+import { IconPlus as Plus, IconDots as MoreHorizontal, IconChevronRight as ChevronRight, IconArrowsSort as ArrowUpDown, IconRefresh as RefreshCw, IconFileDownload as FileDown, IconUpload as Upload, IconFileText as FileText, IconCheck as Check, IconEdit as Edit, IconTrash as Trash2, IconPrinter as Printer, IconChartBar as BarChart2, IconSearch as Search } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient as api } from '@/core/api/apiClient';
 import notification from '@/core/services/NotificationService';
 import { ExportService } from '@/core/services/ExportService';
 import { Checkbox } from '@/shared/components/ui/Checkbox';
-import { 
-  ZohoSplitDetail, 
-  ZohoStatusText, 
-} from '@/shared/components/zoho';
+import { ZohoSplitDetail } from '@/shared/components/zoho';
 import { InventoryAdjustmentForm } from './InventoryAdjustmentForm';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +35,8 @@ export interface AdjustmentRecord {
 
 export const InventoryAdjustmentsList: React.FC = () => {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const companyId = useSessionStore(state => state.user?.companyId);
+  const draftsKey = companyId ? 'billaura_adjustment_drafts_' + companyId : null;
 
   // State
   const [selectedAdjustmentId, setSelectedAdjustmentId] = useState<string | null>(null);
@@ -108,14 +107,7 @@ export const InventoryAdjustmentsList: React.FC = () => {
   }, [warehouses]);
 
   // Read local drafts
-  const localDrafts = useMemo(() => {
-    try {
-      const raw = localStorage.getItem('billaura_adjustment_drafts');
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  }, [isNewFormOpen]);
+  const localDrafts = useLocalDrafts<any>(draftsKey);
 
   // Aggregate into clean adjustment records
   const allAdjustments: AdjustmentRecord[] = useMemo(() => {
@@ -348,11 +340,12 @@ export const InventoryAdjustmentsList: React.FC = () => {
   };
 
   const handleDeleteDraft = (draftId: string) => {
+    if (!draftsKey) return;
     try {
-      const raw = localStorage.getItem('billaura_adjustment_drafts');
+      const raw = localStorage.getItem(draftsKey);
       if (raw) {
         const list = JSON.parse(raw).filter((d: any) => d.id !== draftId);
-        localStorage.setItem('billaura_adjustment_drafts', JSON.stringify(list));
+        saveLocalDrafts(draftsKey, list);
       }
       notification.success('Draft adjustment removed.');
       setSelectedAdjustmentId(null);

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageLayout } from '@/shared/components/layout/PageLayout';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, StatusBadge, DateCell, CurrencyCell, Button } from '@/shared/components/ui';
+import { StatusBadge, DateCell, CurrencyCell, Button } from '@/shared/components/ui';
 import apiClient from '@/core/api';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { IconCircle as FileUp, IconCircleCheck as CheckCircle, IconLoader2 as Loader2 } from '@tabler/icons-react';

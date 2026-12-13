@@ -276,6 +276,46 @@ describe('Receipts Module - Production Test Suite', () => {
   });
 
   describe('Accounting Execution & Allocation', () => {
+    it('saves reference corrections and reverses a completed receipt only once', async () => {
+      const receipt = {
+        id: 'rec-1', receiptNo: 'REC-1', companyId: mockCompanyId, status: 'COMPLETED',
+        amount: 90, businessPartnerId: mockCustomer.id, payments: [{ referenceNo: 'old' }],
+        audits: [{ action: 'CREATE', details: { tdsAmount: 10 } }], allocations: [],
+      };
+      mockPrisma.receipt.findFirst.mockResolvedValue(receipt);
+      const tx = {
+        receipt: { update: jest.fn(({ data }) => Object.assign(receipt, data)) },
+        receiptPayment: { updateMany: jest.fn() },
+        receiptAllocation: { deleteMany: jest.fn() },
+        businessPartner: { update: jest.fn() },
+        journalEntry: { findMany: jest.fn().mockResolvedValue([{ id: 'journal' }]) },
+        customerStatement: { deleteMany: jest.fn() },
+        receiptAudit: { create: jest.fn() },
+      };
+      mockPrisma.$transaction.mockImplementation((fn: any) => fn(tx));
+      mockAccountingEngine.unwindTransaction = jest.fn();
+      await service.update(receipt.id, { referenceNo: 'corrected', notes: 'paid' }, mockUserId);
+      expect(tx.receiptPayment.updateMany).toHaveBeenCalledWith({
+        where: { receiptId: receipt.id }, data: expect.objectContaining({ referenceNo: 'corrected', notes: 'paid' }),
+      });
+      await service.update(receipt.id, { status: 'VOID' }, mockUserId);
+      await service.update(receipt.id, { status: 'VOID' }, mockUserId);
+      expect(tx.businessPartner.update).toHaveBeenCalledTimes(1);
+      expect(tx.businessPartner.update).toHaveBeenCalledWith({
+        where: { id: mockCustomer.id }, data: { receivableBalance: { increment: 100 } },
+      });
+      expect(mockAccountingEngine.unwindTransaction).toHaveBeenCalledTimes(1);
+      await expect(service.update(receipt.id, { status: 'COMPLETED' }, mockUserId)).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects duplicate invoice rows before posting', async () => {
+      await expect(service.create({
+        date: '2026-10-09', businessPartnerId: mockCustomer.id, amount: 1000,
+        allocations: [500, 500].map(amount => ({ invoiceId: mockInvoice.id, amount })),
+      }, mockUserId)).rejects.toThrow('only appear once');
+      expect(mockAccountingEngine.postTransaction).not.toHaveBeenCalled();
+    });
+
     it('7. Processes valid single payment and allocates to invoice', async () => {
       const result = await controller.create(
         {

@@ -3,7 +3,6 @@ import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { IconDownload as Download, IconPrinter as Printer, IconCircleCheck as CheckCircle } from '@tabler/icons-react';
 import { formatCurrency } from '@/shared/utils/formatters';
-import { ExportService } from '@/core/services/ExportService';
 import { ReportEngine } from '@/core/reporting/ReportEngine';
 import notification from '@/core/services/NotificationService';
 
@@ -168,7 +167,7 @@ export const Payslip: React.FC<PayslipProps> = ({ salarySlip, company }) => {
                 items: [{ salarySlip, attendances: [] }],
                 company,
               });
-            } catch (e) {
+            } catch {
               notification.error('Failed to generate print document');
             }
           }}
@@ -185,7 +184,7 @@ export const Payslip: React.FC<PayslipProps> = ({ salarySlip, company }) => {
                 company,
               });
               notification.success('Vector PDF Payslip downloaded');
-            } catch (e) {
+            } catch {
               notification.error('Failed to download PDF');
             }
           }}

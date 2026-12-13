@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallba
 import { createPortal } from 'react-dom';
 import { IconSearch as Search, IconLoader2 as Loader2, IconCheck as Check, IconChevronDown as ChevronDown, IconPlus as Plus } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useFixedRows } from '@/shared/hooks/useFixedRows';
 import apiClient, { ensureArray } from '@/core/api';
 import { QuickCreateModal } from '../quick-create/QuickCreateModal';
 import { QUICK_CREATE_REGISTRY, QuickCreateEntityType } from '../quick-create/quickCreateRegistry';
@@ -60,7 +60,6 @@ export const SearchableMasterDropdown = ({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
   const hasQuickCreatePermission = useQuickCreatePermission(quickCreateEntity);
@@ -153,12 +152,7 @@ export const SearchableMasterDropdown = ({
     : null;
 
   // Virtualizer
-  const rowVirtualizer = useVirtualizer({
-    count: options.length,
-    getScrollElement: () => scrollContainerRef.current,
-    estimateSize: () => 48,
-    overscan: 5,
-  });
+  const { setViewport, rows, totalSize } = useFixedRows(options.length, 48);
 
   const openQuickCreate = (initialName?: string) => {
     if (!quickCreateEntity) return;
@@ -258,7 +252,7 @@ export const SearchableMasterDropdown = ({
           </div>
           
           <div 
-            ref={scrollContainerRef}
+            ref={setViewport}
             className="overflow-y-auto p-1 flex-1 relative custom-scrollbar"
             style={{ minHeight: '100px' }}
           >
@@ -269,12 +263,12 @@ export const SearchableMasterDropdown = ({
             ) : options.length > 0 ? (
               <div
                 style={{
-                  height: `${rowVirtualizer.getTotalSize()}px`,
+                  height: `${totalSize}px`,
                   width: '100%',
                   position: 'relative',
                 }}
               >
-                {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                {rows.map((virtualRow) => {
                   const opt = options[virtualRow.index];
                   const { label: optLabel, value: optValue, description } = mapOption(opt);
                   const isSelected = value === optValue;

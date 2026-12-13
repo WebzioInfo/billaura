@@ -4,59 +4,29 @@ import { useSessionStore } from '../stores/sessionStore';
 import { TokenService } from '../../../core/auth/TokenService';
 import { isTokenValid } from '../../../core/auth/jwt';
 
+async function restoreSession() {
+  const token = TokenService.getAccessToken();
+  const { user, permissions, setSession, clearSession } = useSessionStore.getState();
+  if (user && token && isTokenValid(token)) {
+    setSession(user, token, permissions);
+  } else if (user && TokenService.getCsrfToken()) {
+    await apiClient.refresh();
+  } else if (user || token) {
+    clearSession();
+  }
+}
+
 export function SessionProvider({ children }: PropsWithChildren) {
-  const clearSession = useSessionStore((state) => state.clearSession);
-  const setSession = useSessionStore((state) => state.setSession);
   const [initFinished, setInitFinished] = useState(false);
   const initStarted = useRef(false);
 
   useEffect(() => {
-    apiClient.setUnauthorizedHandler(clearSession);
+    if (initStarted.current) return;
+    initStarted.current = true;
+    // The client clears rejected sessions and preserves state on temporary outages.
+    void restoreSession().catch(() => undefined).finally(() => setInitFinished(true));
+  }, []);
 
-    const initSession = async () => {
-      if (initStarted.current) return;
-      initStarted.current = true;
-
-      try {
-        const storedAccessToken = TokenService.getAccessToken();
-        const storedUser = useSessionStore.getState().user;
-
-        // If access token is still valid and we have user info, bypass refresh
-        if (storedAccessToken && isTokenValid(storedAccessToken) && storedUser) {
-          setSession(storedUser, storedAccessToken);
-          setInitFinished(true);
-          return;
-        }
-
-        const storedRefreshToken = TokenService.getRefreshToken();
-        if (!storedRefreshToken) {
-          setInitFinished(true);
-          return;
-        }
-
-        const payload = await apiClient.post('/auth/refresh', { refreshToken: storedRefreshToken });
-
-        const token = payload.accessToken || payload.access_token;
-        if (payload && token && payload.user) {
-          TokenService.setTokens(token, payload.refreshToken || payload.refresh_token);
-          setSession(payload.user, token);
-        } else {
-          TokenService.clearTokens();
-          clearSession();
-        }
-      } catch (err: any) {
-        // Only clear tokens if the refresh endpoint explicitly rejected the token
-        if (err?.response && (err.response.status === 401 || err.response.status === 403 || err.response.status === 400)) {
-          TokenService.clearTokens();
-          clearSession();
-        }
-      } finally {
-        setInitFinished(true);
-      }
-    };
-
-    initSession();
-  }, [clearSession, setSession]);
-
+  if (!initFinished) return null;
   return <>{children}</>;
 }

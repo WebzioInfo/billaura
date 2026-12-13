@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconZoomIn as ZoomIn, IconZoomOut as ZoomOut, IconRotateClockwise as RotateCw, IconRotate as RotateCcw, IconMaximize as Maximize2, IconDownload as Download, IconExternalLink as ExternalLink, IconX as X, IconRefresh as RefreshCw, IconFileText as FileText } from '@tabler/icons-react';
+import { IconZoomIn as ZoomIn, IconZoomOut as ZoomOut, IconRotateClockwise as RotateCw, IconExternalLink as ExternalLink, IconX as X, IconFileText as FileText } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui';
 
 interface BillOcrReviewViewerProps {

@@ -1,6 +1,6 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
-  useReactTable,
+  createTable,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
@@ -14,7 +14,6 @@ import {
 import { IconChevronUp as ChevronUp, IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import * as xlsx from 'xlsx';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../Table';
 import { DataTableToolbar } from './DataTableToolbar';
 import { DataTablePagination } from './DataTablePagination';
 import { DataTableBulkBar, BulkAction } from './DataTableBulkBar';
@@ -64,45 +63,7 @@ export interface DataTableProps<TData, TValue = any> {
   itemLabel?: string;
 }
 
-export function DataTable<TData, TValue>({
-  columns,
-  data,
-  searchKey,
-  searchPlaceholder,
-  exportFilename = 'export',
-  onRowClick,
-  pageCount,
-  pagination,
-  onPaginationChange,
-  manualPagination,
-  globalFilter: controlledGlobalFilter,
-  onGlobalFilterChange,
-  manualFiltering,
-  emptyText = 'No records found',
-  emptyDescription,
-  emptyActionLabel,
-  onEmptyAction,
-  totalItems,
-  toolbarExtras,
-  primaryAction,
-  filterTabs,
-  filterDropdowns,
-  isLoading = false,
-  error = null,
-  onRetry,
-  storageKey,
-  defaultDensity = 'comfortable',
-  embedded = false,
-  enableRowSelection = false,
-  selectedIds,
-  onSelectedIdsChange,
-  bulkActions = [],
-  containerClassName = '',
-  showToolbar = true,
-  showPagination = true,
-  totalRow,
-  itemLabel,
-}: DataTableProps<TData, TValue>) {
+export function DataTable<TData, TValue>({ columns, data, searchKey, searchPlaceholder, exportFilename = 'export', onRowClick, pageCount, pagination, onPaginationChange, manualPagination, globalFilter: controlledGlobalFilter, onGlobalFilterChange, manualFiltering, emptyText = 'No records found', emptyDescription, emptyActionLabel, onEmptyAction, totalItems, toolbarExtras, primaryAction, filterTabs, filterDropdowns, isLoading = false, error = null, onRetry, storageKey, defaultDensity = 'comfortable', embedded = false, selectedIds, onSelectedIdsChange, bulkActions = [], containerClassName = '', showToolbar = true, showPagination = true, totalRow, itemLabel }: DataTableProps<TData, TValue>) {
   // Density state (persisted per storageKey if available)
   const densityKey = storageKey ? `datatable_density_${storageKey}` : null;
   const [density, setDensity] = useState<TableDensity>(() => {
@@ -129,31 +90,47 @@ export function DataTable<TData, TValue>({
   const globalFilter = controlledGlobalFilter !== undefined ? controlledGlobalFilter : internalGlobalFilter;
   const setGlobalFilter = onGlobalFilterChange || setInternalGlobalFilter;
 
-  const table = useReactTable({
-    data,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    manualPagination,
-    manualFiltering,
-    pageCount,
-    onPaginationChange,
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setInternalRowSelection,
-    onGlobalFilterChange: setGlobalFilter,
-    state: {
-      sorting,
-      columnFilters,
-      columnVisibility,
-      rowSelection: internalRowSelection,
-      globalFilter,
-      ...(pagination ? { pagination } : {}),
-    },
-  });
+  const [localPage, setLocalPage] = useState({ pageIndex: 0, pageSize: 10 });
+  const currentPage = pagination ?? localPage;
+
+  // Build a snapshot from React state so memoized rows see each table change.
+  const table = useMemo(() => {
+    const instance = createTable<TData>({
+      data, columns, manualPagination, manualFiltering, pageCount,
+      getCoreRowModel: getCoreRowModel(),
+      getPaginationRowModel: getPaginationRowModel(),
+      getSortedRowModel: getSortedRowModel(),
+      getFilteredRowModel: getFilteredRowModel(),
+      renderFallbackValue: null,
+      autoResetPageIndex: false,
+      onStateChange: () => {},
+      onSortingChange: setSorting,
+      onColumnFiltersChange: setColumnFilters,
+      onColumnVisibilityChange: setColumnVisibility,
+      onRowSelectionChange: setInternalRowSelection,
+      onGlobalFilterChange: setGlobalFilter,
+      onPaginationChange: onPaginationChange ?? setLocalPage,
+      state: {},
+    });
+    instance.setOptions(options => ({
+      ...options,
+      state: {
+        ...instance.initialState,
+        sorting, columnFilters, columnVisibility, globalFilter,
+        rowSelection: internalRowSelection,
+        pagination: currentPage,
+      },
+    }));
+    return instance;
+  }, [columns, data, manualPagination, manualFiltering, pageCount, onPaginationChange,
+    currentPage, sorting, columnFilters, columnVisibility, internalRowSelection,
+    globalFilter, setGlobalFilter]);
+
+  // Filtering or deleting the last row can leave the local page beyond the end.
+  const lastPage = Math.max(0, table.getPageCount() - 1);
+  if (!manualPagination && !pagination && localPage.pageIndex > lastPage) {
+    setLocalPage({ ...localPage, pageIndex: lastPage });
+  }
 
   // Extract toggleable columns for toolbar
   const toggleableColumns: ColumnItem[] = useMemo(() => {
@@ -163,7 +140,7 @@ export function DataTable<TData, TValue>({
       .map((col) => ({
         id: col.id,
         label: typeof col.columnDef.header === 'string' ? col.columnDef.header : col.id,
-        visible: col.getIsVisible(),
+        visible: columnVisibility[col.id] ?? col.getIsVisible(),
       }));
   }, [table, columnVisibility]);
 
@@ -235,7 +212,10 @@ export function DataTable<TData, TValue>({
       {showToolbar && (
         <DataTableToolbar
           searchQuery={searchKey ? (globalFilter ?? '') : undefined}
-          onSearchChange={searchKey ? setGlobalFilter : undefined}
+          onSearchChange={searchKey ? value => {
+            if (!pagination) setLocalPage({ ...localPage, pageIndex: 0 });
+            setGlobalFilter(value);
+          } : undefined}
           searchPlaceholder={searchPlaceholder || `Search ${searchKey || 'records'}...`}
           filterTabs={filterTabs}
           filterDropdowns={

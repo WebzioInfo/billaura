@@ -1,8 +1,8 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
-import { IconPlus as Plus, IconSearch as Search, IconRefresh as RefreshCw, IconTrash as Trash2, IconEdit as Edit, IconMail as Mail, IconPrinter as Printer, IconFileCheck as FileCheck, IconLock as Lock, IconAdjustmentsHorizontal as SlidersHorizontal, IconX as X, IconChevronDown as ChevronDown, IconCheck as Check, IconFileText as FileText } from '@tabler/icons-react';
+import { IconPlus as Plus, IconSearch as Search, IconRefresh as RefreshCw, IconTrash as Trash2, IconEdit as Edit, IconMail as Mail, IconPrinter as Printer, IconFileCheck as FileCheck, IconLock as Lock, IconAdjustmentsHorizontal as SlidersHorizontal, IconX as X } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import {
@@ -100,7 +100,7 @@ export const QuotationsList: React.FC = () => {
   });
 
   const rawData = quotesResponse?.data !== undefined ? quotesResponse.data : quotesResponse;
-  const quotes: any[] = Array.isArray(rawData) ? rawData : rawData?.items || [];
+  const quotes: any[] = React.useMemo(() => Array.isArray(rawData) ? rawData : rawData?.items || [], [rawData]);
   const meta = quotesResponse?.meta || rawData?.meta || {};
   const totalCount = meta.total ?? quotes.length;
 
@@ -310,7 +310,7 @@ export const QuotationsList: React.FC = () => {
     }
 
     return cols;
-  }, [selectedColumnKeys]);
+  }, [navigate, selectedColumnKeys]);
 
   // Actions
   const handleMarkStatus = async (id: string, newStatus: string) => {

@@ -55,8 +55,8 @@ export const VerifyEmail = () => {
         otp: data.otp,
       });
 
-      TokenService.setAccessToken(response.accessToken);
-      setSession(response.user, response.accessToken);
+      TokenService.setTokens(response.accessToken, response.csrfToken);
+      setSession(response.user, response.accessToken, response.permissions);
       
       setSuccess(true);
       setTimeout(() => {

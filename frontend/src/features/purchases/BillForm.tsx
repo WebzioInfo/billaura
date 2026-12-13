@@ -139,7 +139,11 @@ export const BillForm: React.FC = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, setValue, formState: { errors } } = form;
+  const { register, control, handleSubmit, getValues, setValue, formState: { errors } } = form;
+  const [watchedVendorId, watchedAdjustment, watchedDiscount, watchedDiscountType, watchedTdsTcsType, watchedTdsTcsRate, watchedOrderNumber, watchedDate, watchedDueDate, watchedPaymentTerms, watchedTdsTcsTaxId] = useWatch({
+    control,
+    name: ['vendorId', 'adjustment', 'discount', 'discountType', 'tdsTcsType', 'tdsTcsRate', 'orderNumber', 'date', 'dueDate', 'paymentTerms', 'tdsTcsTaxId'],
+  });
   const { append } = useFieldArray({ control, name: 'items' });
 
   // 1. Master Data Queries
@@ -173,7 +177,7 @@ export const BillForm: React.FC = () => {
       try {
         const res = await apiClient.get('/purchases/next-number');
         return res?.data?.data || res?.data || res;
-      } catch (_) {
+      } catch {
         return { nextNumber: `BILL-${Date.now().toString().slice(-5)}` };
       }
     },
@@ -190,7 +194,7 @@ export const BillForm: React.FC = () => {
         const res = await apiClient.get('/purchases/payment-terms');
         const data = res?.data?.data || res?.data || [];
         return Array.isArray(data) ? data : [];
-      } catch (_) {
+      } catch {
         return [
           { name: 'Due on Receipt', days: 0 },
           { name: 'Net 15', days: 15 },
@@ -233,7 +237,7 @@ export const BillForm: React.FC = () => {
   const accounts = useMemo(() => ensureArray(accountsData), [accountsData]);
   const customers = useMemo(() => ensureArray(customersData), [customersData]);
 
-  const vendorId = watch('vendorId');
+  const vendorId = watchedVendorId;
   const selectedVendor = useMemo(() => {
     return vendors.find((v: any) => v.id === vendorId);
   }, [vendorId, vendors]);
@@ -247,7 +251,7 @@ export const BillForm: React.FC = () => {
         const res = await apiClient.get('/purchase-orders', { params: { vendorId } });
         const list = res?.data?.data || res?.data || [];
         return Array.isArray(list) ? list : [];
-      } catch (_) {
+      } catch {
         return [];
       }
     },
@@ -257,12 +261,12 @@ export const BillForm: React.FC = () => {
   // Next bill sequence assignment
   useEffect(() => {
     if (!isEditMode && nextNoData?.nextNumber) {
-      const currentVal = watch('billNumber');
+      const currentVal = getValues('billNumber');
       if (!currentVal || currentVal === 'BIL-00001') {
         setValue('billNumber', nextNoData.nextNumber);
       }
     }
-  }, [nextNoData, isEditMode, setValue, watch]);
+  }, [nextNoData, isEditMode, setValue, getValues]);
 
   // Pre-populate if editing
   useEffect(() => {
@@ -305,6 +309,8 @@ export const BillForm: React.FC = () => {
     }
   }, [isEditMode, existingBill, setValue]);
 
+  const loadOrderTerms = React.useEffectEvent((terms: string) => handlePaymentTermsChange(terms));
+
   // Pre-populate if converting from Purchase Order
   useEffect(() => {
     if (sourcePo && !isEditMode) {
@@ -315,7 +321,7 @@ export const BillForm: React.FC = () => {
         setValue('orderNumber', sourcePo.orderNo);
       }
       if (sourcePo.paymentTerms) {
-        handlePaymentTermsChange(sourcePo.paymentTerms);
+        loadOrderTerms(sourcePo.paymentTerms);
       }
       if (sourcePo.notes) {
         setValue('notes', sourcePo.notes);
@@ -342,7 +348,7 @@ export const BillForm: React.FC = () => {
       }
       notification.success(`Loaded Purchase Order ${sourcePo.orderNo} into Bill`);
     }
-  }, [sourcePo, isEditMode]);
+  }, [sourcePo, isEditMode, setValue]);
 
   // Handle vendor select
   const handleVendorSelect = (selectedId: string) => {
@@ -355,9 +361,9 @@ export const BillForm: React.FC = () => {
   };
 
   // Payment terms and due date recalculation
-  const handlePaymentTermsChange = (term: string) => {
+  function handlePaymentTermsChange(term: string) {
     setValue('paymentTerms', term);
-    const d = watch('date') ? new Date(watch('date')) : new Date();
+    const d = getValues('date') ? new Date(getValues('date')) : new Date();
     if (isNaN(d.getTime())) return;
     const opt = paymentTermsData.find((o) => o.name === term);
     const daysToAdd = opt ? opt.days : 0;
@@ -370,7 +376,7 @@ export const BillForm: React.FC = () => {
     setValue('date', newDateStr);
     const d = new Date(newDateStr);
     if (isNaN(d.getTime())) return;
-    const curTerm = watch('paymentTerms');
+    const curTerm = getValues('paymentTerms');
     const opt = paymentTermsData.find((o) => o.name === curTerm);
     const daysToAdd = opt ? opt.days : 0;
     d.setDate(d.getDate() + daysToAdd);
@@ -385,7 +391,7 @@ export const BillForm: React.FC = () => {
     const po = vendorPOs.find((p: any) => (p.orderNo || p.purchaseNo) === poNumber);
     if (po) {
       if (po.paymentTerms) handlePaymentTermsChange(po.paymentTerms);
-      if (po.notes && !watch('notes')) setValue('notes', po.notes);
+      if (po.notes && !getValues('notes')) setValue('notes', po.notes);
 
       // Fetch full PO with line items
       try {
@@ -406,7 +412,7 @@ export const BillForm: React.FC = () => {
           setValue('items', poMappedItems, { shouldValidate: true, shouldDirty: true });
           notification.success(`Loaded ${poMappedItems.length} item(s) from Purchase Order ${poNumber}`);
         }
-      } catch (_) {
+      } catch {
         notification.info(`Linked Purchase Order ${poNumber}`);
       }
     }
@@ -444,12 +450,13 @@ export const BillForm: React.FC = () => {
   };
 
   // Watch fields for calculations
-  const items = useWatch({ control, name: 'items' }) || [];
-  const adjustmentValue = watch('adjustment') || 0;
-  const discountVal = watch('discount') || 0;
-  const discountTypeVal = watch('discountType') || '%';
-  const tdsTcsTypeVal = watch('tdsTcsType') || 'NONE';
-  const tdsTcsRateVal = watch('tdsTcsRate') || 0;
+  const watchedRows = useWatch({ control, name: 'items' });
+  const items = React.useMemo(() => watchedRows ?? [], [watchedRows]);
+  const adjustmentValue = watchedAdjustment || 0;
+  const discountVal = watchedDiscount || 0;
+  const discountTypeVal = watchedDiscountType || '%';
+  const tdsTcsTypeVal = watchedTdsTcsType || 'NONE';
+  const tdsTcsRateVal = watchedTdsTcsRate || 0;
 
   // Real live monetary calculations
   const totals = useMemo(() => {
@@ -813,7 +820,7 @@ export const BillForm: React.FC = () => {
           </label>
           {vendorPOs.length > 0 ? (
             <select
-              value={watch('orderNumber') || ''}
+              value={watchedOrderNumber || ''}
               onChange={(e) => handlePurchaseOrderSelect(e.target.value)}
               className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB] cursor-pointer"
             >
@@ -843,7 +850,7 @@ export const BillForm: React.FC = () => {
           </label>
           <input
             type="date"
-            value={watch('date')}
+            value={watchedDate}
             onChange={(e) => handleDateChange(e.target.value)}
             className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB]"
           />
@@ -853,7 +860,7 @@ export const BillForm: React.FC = () => {
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-xs font-semibold text-[#2B2F36]">Due Date & Terms</label>
-            <span className="text-[11px] text-[#6B7280]">Due: {watch('dueDate') || '-'}</span>
+            <span className="text-[11px] text-[#6B7280]">Due: {watchedDueDate || '-'}</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <input
@@ -863,7 +870,7 @@ export const BillForm: React.FC = () => {
             />
             <div className="flex items-center gap-1">
               <select
-                value={watch('paymentTerms')}
+                value={watchedPaymentTerms}
                 onChange={(e) => {
                   if (e.target.value === '__NEW_TERM__') {
                     setIsCreateTermModalOpen(true);
@@ -965,7 +972,7 @@ export const BillForm: React.FC = () => {
       tdsTcsType={tdsTcsTypeVal}
       tdsTcsRate={tdsTcsRateVal}
       tdsTcsAmount={totals.tdsTcsAmount}
-      selectedTaxId={watch('tdsTcsTaxId')}
+      selectedTaxId={watchedTdsTcsTaxId}
       onTdsTcsChange={(type, val, rate, taxId) => {
         setValue('tdsTcsType', type);
         setValue('tdsTcsRate', rate || 0);

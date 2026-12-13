@@ -3,7 +3,6 @@ import { Command } from 'cmdk';
 import { useNavigate } from 'react-router-dom';
 import { useCommandPaletteStore } from '@/store/commandPaletteStore';
 import { IconUsers as Users, IconBuilding as Building2, IconFileText as FileText, IconShoppingCart as ShoppingCart, IconActivity as Activity, IconSettings as Settings, IconUserPlus as UserPlus, IconFilePlus as FilePlus, IconCurrencyDollar as DollarSign, IconBook as BookOpen, IconLogout as LogOut, IconLayoutDashboard as LayoutDashboard, IconSearch as Search } from '@tabler/icons-react';
-import { cn } from '@/lib/utils';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { TokenService } from '@/core/auth/TokenService';
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
@@ -59,7 +59,10 @@ export const EditEmployeeWorkspace: React.FC<EditEmployeeWorkspaceProps> = ({ is
   const employmentTypes = Array.isArray(employmentTypesData?.data) ? employmentTypesData.data : (employmentTypesData?.data?.items || employmentTypesData || []);
   const allEmployees = Array.isArray(employeesData?.data) ? employeesData.data : (employeesData?.data?.items || employeesData || []);
 
-  useEffect(() => {
+  const recordKey = isOpen ? initialData?.id ?? "new" : null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (initialData && isOpen) {
       const nameParts = (initialData.name || '').trim().split(' ');
       const firstName = nameParts[0] || '';
@@ -113,7 +116,7 @@ export const EditEmployeeWorkspace: React.FC<EditEmployeeWorkspaceProps> = ({ is
         alternatePhone: emergency.alternatePhone || '',
       });
     }
-  }, [initialData, isOpen]);
+  }
 
   const mutation = useMutation({
     mutationFn: async (values: any) => {

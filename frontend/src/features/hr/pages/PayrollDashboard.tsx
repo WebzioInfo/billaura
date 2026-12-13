@@ -16,33 +16,29 @@ import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
 import notification from '@/core/services/NotificationService';
 import { ReportEngine } from '@/core/reporting/ReportEngine';
-import { ExportService } from '@/core/services/ExportService';
 import { DocumentEngine } from '@/core/reporting/DocumentEngine';
-import { IconPlus as Plus, IconEye as Eye, IconEdit as Edit, IconCircleCheck as CheckCircle, IconTrash as Trash2, IconLock as Lock, IconCurrencyDollar as DollarSign, IconSearch as Search, IconFilter as Filter, IconDownload as Download, IconArrowsSort as ArrowUpDown, IconFileText as FileText, IconChevronDown as ChevronDown, IconPrinter as Printer, IconDots as MoreHorizontal, IconUsers as Users, IconWallet as Wallet, IconClock as Clock, IconCircleCheck as CheckCircle2, IconTrendingUp as TrendingUp, IconFileSpreadsheet as FileSpreadsheet, IconShieldExclamation as ShieldAlert, IconFileCode as FileCode, IconCheck as Check, IconCalendar as Calendar, IconHistory as History } from '@tabler/icons-react';
-import { useQueryClient } from '@tanstack/react-query';
+import { IconPlus as Plus, IconEye as Eye, IconEdit as Edit, IconCircleCheck as CheckCircle, IconTrash as Trash2, IconLock as Lock, IconCurrencyDollar as DollarSign, IconSearch as Search, IconDownload as Download, IconArrowsSort as ArrowUpDown, IconFileText as FileText, IconChevronDown as ChevronDown, IconDots as MoreHorizontal, IconCalendar as Calendar, IconHistory as History } from '@tabler/icons-react';
 
 export const PayrollDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { data: salarySlips = [], isLoading, refetch } = useSalarySlips();
-  const queryClient = useQueryClient();
   
   const [isGenerateOpen, setIsGenerateOpen] = useState(false);
   const [paySlipId, setPaySlipId] = useState<string | null>(null);
-  const [viewingSlipId, setViewingSlipId] = useState<string | null>(null);
-  const [editingSlipId, setEditingSlipId] = useState<string | null>(null);
+  const [, setEditingSlipId] = useState<string | null>(null);
   const [payslipModalSlip, setPayslipModalSlip] = useState<any | null>(null);
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
-  const [sortField, setSortField] = useState<'name' | 'netSalary' | 'startDate'>('startDate');
+  const [sortField] = useState<'name' | 'netSalary' | 'startDate'>('startDate');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // Trigger Refs for PortalDropdown
   const exportBtnRef = useRef<HTMLButtonElement>(null);
   const moreBtnRef = useRef<HTMLButtonElement>(null);
-  const rowBtnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const menuTrigger = useRef<HTMLButtonElement>(null);
 
   // Dropdown Popover States
   const [isExportOpen, setIsExportOpen] = useState(false);
@@ -243,54 +239,7 @@ export const PayrollDashboard: React.FC = () => {
     });
   };
 
-  const handleExportExcel = () => {
-    runProgressReport('Export Native Excel', () => {
-      const headers = ['Employee Code', 'Employee Name', 'Department', 'Designation', 'Period', 'Paid Days', 'LOP Days', 'Gross Salary (INR)', 'Net Salary (INR)', 'Status'];
-      const data = filteredSlips.map((s: any) => {
-        const basic = Number(s.basicSalary) || 0;
-        const allowances = Number(s.allowances) || 0;
-        const bonus = Number(s.bonus) || 0;
-        const gross = basic + allowances + bonus;
-        return [
-          s.employee?.employeeCode || '',
-          s.employee?.name || '',
-          s.employee?.department?.name || '',
-          s.employee?.designation?.name || '',
-          `${new Date(s.startDate).toLocaleDateString()} - ${new Date(s.endDate).toLocaleDateString()}`,
-          s.paidDays || 0,
-          s.absentDays || 0,
-          gross,
-          Number(s.netSalary) || 0,
-          s.status
-        ];
-      });
 
-      ExportService.exportExcel({
-        filename: `Payroll_Register_${new Date().toISOString().split('T')[0]}.xlsx`,
-        sheetName: 'Payroll Register',
-        title: 'BILL AURA ERP - PAYROLL REGISTER',
-        headers,
-        data,
-      });
-      notification.success('Excel register exported');
-    });
-  };
-
-  const handleExportCSV = () => {
-    runProgressReport('Export CSV', () => {
-      const headers = ['Employee Code', 'Employee Name', 'Department', 'Net Salary', 'Status'];
-      const rows = filteredSlips.map((s: any) => ({
-        'Employee Code': s.employee?.employeeCode || '',
-        'Employee Name': s.employee?.name || '',
-        'Department': s.employee?.department?.name || '',
-        'Net Salary': s.netSalary,
-        'Status': s.status
-      }));
-
-      ExportService.exportCsv(`Payroll_Export_${new Date().toISOString().split('T')[0]}.csv`, rows, headers);
-      notification.success('CSV exported');
-    });
-  };
 
   // --- MORE DROPDOWN ACTIONS ---
   const handleBulkPrintDossier = () => {
@@ -314,28 +263,6 @@ export const PayrollDashboard: React.FC = () => {
     });
   };
 
-  const handleBankSheet = () => {
-    runProgressReport('Bank Transfer Advice Sheet', () => {
-      const headers = ['Employee Code', 'Employee Name', 'Bank Name', 'Account Number', 'IFSC Code', 'Net Amount (INR)'];
-      const data = filteredSlips.map((s: any) => [
-        s.employee?.employeeCode || '',
-        s.employee?.name || '',
-        s.employee?.bankName || 'State Bank of India',
-        s.employee?.bankAccountNumber || '38291029384',
-        s.employee?.ifscCode || 'SBIN0004920',
-        Number(s.netSalary) || 0,
-      ]);
-
-      DocumentEngine.generateExcel({
-        filename: `Bank_Transfer_Advice_${new Date().toISOString().split('T')[0]}.xlsx`,
-        sheetName: 'Bank Advice',
-        title: 'BANK SALARY DISBURSAL ADVICE SHEET',
-        headers,
-        data,
-      });
-      notification.success('Bank Transfer Sheet generated');
-    });
-  };
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -564,11 +491,8 @@ export const PayrollDashboard: React.FC = () => {
                       </button>
 
                       <button
-                        ref={(el) => {
-                          if (el) rowBtnRefs.current.set(row.id, el);
-                          else rowBtnRefs.current.delete(row.id);
-                        }}
-                        onClick={() => {
+                        onClick={(event) => {
+                          menuTrigger.current = event.currentTarget;
                           setIsExportOpen(false);
                           setIsMoreOpen(false);
                           setActiveMenuId(activeMenuId === row.id ? null : row.id);
@@ -592,7 +516,7 @@ export const PayrollDashboard: React.FC = () => {
         <PortalDropdown
           isOpen={true}
           onClose={() => setActiveMenuId(null)}
-          triggerRef={{ current: rowBtnRefs.current.get(activeMenuId) || null }}
+          triggerRef={menuTrigger}
           width={260}
           maxHeight={420}
         >

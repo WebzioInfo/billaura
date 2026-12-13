@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { helpArticles, searchHelpArticles } from '@/docs/registry';
 import { HelpCategory } from '@/docs/types';
 import { IconSearch as Search, IconBook as Book, IconHelpCircle as HelpCircle, IconAlertTriangle as AlertTriangle, IconCircle as Lightbulb, IconKeyboard as Keyboard, IconBook as BookOpen, IconCircle as Layers } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
 
 const CATEGORY_ICONS: Record<HelpCategory, React.ReactNode> = {
   GETTING_STARTED: <Lightbulb className="w-5 h-5" />,
@@ -31,7 +30,6 @@ const CATEGORY_LABELS: Record<HelpCategory, string> = {
 export default function HelpCenterPortal() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<HelpCategory | 'ALL'>('ALL');
-  const navigate = useNavigate();
 
   const searchResults = searchQuery ? searchHelpArticles(searchQuery) : [];
   

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconCurrencyRupee as IndianRupee, IconArrowRight as ArrowRight, IconArrowLeft as ArrowLeft, IconCircleCheck as CheckCircle2, IconShieldExclamation as ShieldAlert } from '@tabler/icons-react';
+import { IconCurrencyRupee as IndianRupee, IconCircleCheck as CheckCircle2, IconShieldExclamation as ShieldAlert } from '@tabler/icons-react';
 import { formatCurrency } from '@/lib/utils';
 import { Input, Select, Badge, Button } from '@/shared/components/ui';
 
@@ -25,7 +25,6 @@ export const OpeningBalanceWidget: React.FC<OpeningBalanceWidgetProps> = ({
   const numAmount = Number(amount) || 0;
 
   const isDebit = type === 'DEBIT_BALANCE' || type === 'RECEIVABLE';
-  const isCredit = type === 'CREDIT_BALANCE' || type === 'PAYABLE';
   
   const handleSave = () => {
     setIsEditing(false);

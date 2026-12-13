@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import notification from '@/core/services/NotificationService';
-import { IconPlus as Plus, IconBuildingBank as Landmark, IconWallet as Wallet, IconCreditCard as CreditCard, IconUpload as Upload, IconCircleCheck as CheckCircle2, IconFilter as Filter, IconArrowUpRight as ArrowUpRight, IconArrowDownLeft as ArrowDownLeft, IconX as X, IconLoader2 as Loader2, IconFileText as FileText, IconSearch as Search, IconExternalLink as ExternalLink, IconTrash as Trash2 } from '@tabler/icons-react';
+import { IconPlus as Plus, IconBuildingBank as Landmark, IconWallet as Wallet, IconCreditCard as CreditCard, IconUpload as Upload, IconCircleCheck as CheckCircle2, IconArrowUpRight as ArrowUpRight, IconArrowDownLeft as ArrowDownLeft, IconX as X, IconLoader2 as Loader2, IconSearch as Search, IconTrash as Trash2 } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
 import {
   ZohoPageHeader,
@@ -27,7 +27,7 @@ export const BankingDashboard: React.FC = () => {
   const queryClient = useQueryClient();
 
   // Selected bank account ID (null means All Accounts)
-  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [requestedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [txnFilter, setTxnFilter] = useState<'ALL' | 'UNCATEGORISED' | 'CATEGORISED' | 'RECONCILED'>('ALL');
   const [searchTxn, setSearchTxn] = useState<string>('');
 
@@ -44,15 +44,8 @@ export const BankingDashboard: React.FC = () => {
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
 
   // Queries
-  const { data: stats, isLoading: loadingStats } = useQuery({
-    queryKey: ['banking-stats'],
-    queryFn: async () => {
-      const res = await api.get<any>('/finance/bank/stats');
-      return res.data || res;
-    },
-  });
 
-  const { data: accounts = [], isLoading: loadingAccounts } = useQuery<any[]>({
+  const { data: accounts = [] } = useQuery<any[]>({
     queryKey: ['bank-accounts'],
     queryFn: async () => {
       const res = await api.get<any>('/finance/bank/accounts');
@@ -74,11 +67,7 @@ export const BankingDashboard: React.FC = () => {
   });
 
   // Default select first account once loaded
-  React.useEffect(() => {
-    if (accounts.length > 0 && selectedAccountId === null) {
-      setSelectedAccountId(accounts[0].id);
-    }
-  }, [accounts, selectedAccountId]);
+  const selectedAccountId = accounts.find(a => a.id === requestedAccountId)?.id ?? accounts[0]?.id ?? null;
 
   const selectedAccount = useMemo(() => {
     return accounts.find((a) => a.id === selectedAccountId) || accounts[0] || null;

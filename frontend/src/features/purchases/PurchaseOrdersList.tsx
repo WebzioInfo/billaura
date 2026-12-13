@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconFileText as FileText, IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconMail as Mail, IconShare as Share2, IconCircleCheck as CheckCircle, IconEye as Eye, IconAlertCircle as AlertCircle, IconInfoCircle as Info } from '@tabler/icons-react';
+import { IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconMail as Mail, IconCircleCheck as CheckCircle } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import {

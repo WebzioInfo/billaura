@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AttendanceCalendar } from '../components/AttendanceCalendar';
 import { Payslip } from '../components/Payslip';
-import { Modal } from '../../../shared/components/ui/Modal';
 import { hrApi } from '../api/hr.api';
 import notification from '@/core/services/NotificationService';
-import { IconArrowLeft as ArrowLeft, IconEdit as Edit, IconEye as Eye, IconCalendar as Calendar, IconLock as Lock, IconCurrencyDollar as DollarSign, IconFileText as FileText, IconHistory as History, IconCheck as Check } from '@tabler/icons-react';
+import { IconArrowLeft as ArrowLeft } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export const PayrollWorkspacePage: React.FC = () => {
@@ -14,19 +13,10 @@ export const PayrollWorkspacePage: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<'payroll' | 'attendance' | 'audit' | 'payslip'>('payroll');
-
-  // Sync tab with URL parameter
-  useEffect(() => {
-    if (urlTab === 'attendance' || urlTab === 'audit' || urlTab === 'payslip') {
-      setActiveTab(urlTab);
-    } else {
-      setActiveTab('payroll');
-    }
-  }, [urlTab]);
+  const activeTab = urlTab === 'attendance' || urlTab === 'audit' || urlTab === 'payslip' ? urlTab : 'payroll';
 
   const handleTabChange = (tab: 'payroll' | 'attendance' | 'audit' | 'payslip') => {
-    setActiveTab(tab);
+
     navigate(`/payroll/${salarySlipId}/${tab}`);
   };
 
@@ -52,7 +42,10 @@ export const PayrollWorkspacePage: React.FC = () => {
   const [otherDeductions, setOtherDeductions] = useState<number>(0);
   const [reason, setReason] = useState<string>('');
 
-  useEffect(() => {
+  const recordKey = slip?.id ?? null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (slip) {
       setBasicSalary(Number(slip.basicSalary) || 0);
       setAllowances(Number(slip.allowances) || 0);
@@ -71,7 +64,7 @@ export const PayrollWorkspacePage: React.FC = () => {
       setTax(Number(dedBreakdown['Tax']?.amount) || 0);
       setOtherDeductions(Number(dedBreakdown['Other Deductions']?.amount) || 0);
     }
-  }, [slip]);
+  }
 
   const { data: attendances = [] } = useQuery({
     queryKey: ['hr', 'attendances', slip?.employeeId, slip?.startDate, slip?.endDate],

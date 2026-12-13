@@ -1,15 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNetworkStore } from '@/shared/stores/networkStore';
 import { IconWifiOff as WifiOff, IconCircle as ServerCrash, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
-import { cn } from '@/lib/utils';
 
 export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isOffline, isServerUnreachable, setOfflineStatus, setServerUnreachable } = useNetworkStore();
   const [showRestored, setShowRestored] = useState(false);
-
-  // Track previous state to trigger "Restored" banner
-  const [prevOffline, setPrevOffline] = useState(isOffline);
-  const [prevUnreachable, setPrevUnreachable] = useState(isServerUnreachable);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -31,19 +26,18 @@ export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [setOfflineStatus, setServerUnreachable]);
 
   useEffect(() => {
-    // If we just came back online or server became reachable again
-    if ((prevOffline && !isOffline) || (prevUnreachable && !isServerUnreachable)) {
-      setShowRestored(true);
-      const timer = setTimeout(() => setShowRestored(false), 500);
-      setPrevOffline(isOffline);
-      setPrevUnreachable(isServerUnreachable);
-      return () => clearTimeout(timer);
-    }
-
-    setPrevOffline(isOffline);
-    setPrevUnreachable(isServerUnreachable);
-    return undefined;
-  }, [isOffline, isServerUnreachable, prevOffline, prevUnreachable]);
+    let timer: ReturnType<typeof setTimeout>;
+    const unsubscribe = useNetworkStore.subscribe((current, previous) => {
+      if (current.isOffline || current.isServerUnreachable) {
+        clearTimeout(timer);
+        setShowRestored(false);
+      } else if (previous.isOffline || previous.isServerUnreachable) {
+        setShowRestored(true);
+        timer = setTimeout(() => setShowRestored(false), 2000);
+      }
+    });
+    return () => { unsubscribe(); clearTimeout(timer); };
+  }, []);
 
   return (
     <>

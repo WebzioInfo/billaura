@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Backend install, test, build
         working-directory: backend
-        run: npm ci && npx prisma generate && npx jest --passWithNoTests && npx nest build
-      - name: Frontend install, build
+        run: npm ci && npm run lint && npm test -- --runInBand && npm run build
+      - name: Frontend install, test, build
         working-directory: frontend
-        run: npm ci && npm run build
+        run: npm ci && npm run lint -- --max-warnings=0 && npm test && npm run build

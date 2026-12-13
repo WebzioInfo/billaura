@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { ReportEngine, PDFTableOptions, ExcelExportOptions } from './ReportEngine';
 import apiClient from '@/core/api';
 import { ExportService } from '@/core/services/ExportService';

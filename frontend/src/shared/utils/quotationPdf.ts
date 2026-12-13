@@ -26,7 +26,7 @@ export async function fetchQuotationPdfBlob(quotationId: string, inline = false)
     try {
       const parsed = JSON.parse(text);
       errorMsg = parsed.message || parsed.error || errorMsg;
-    } catch (_) {}
+    } catch { /* Keep the fallback when the response is not JSON. */ }
     throw new Error(errorMsg);
   }
 

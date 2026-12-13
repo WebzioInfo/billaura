@@ -1,7 +1,6 @@
 import React from 'react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/Table';
-import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { PageContainer, EmptyState, LoadingState, AmountText } from '@/shared/components/ui';
 import apiClient from '@/core/api';

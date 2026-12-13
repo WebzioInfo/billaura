@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconChevronDown as ChevronDown, IconPrinter as Printer, IconDownload as Download, IconEye as Eye } from '@tabler/icons-react';
+import { IconChevronDown as ChevronDown, IconPrinter as Printer, IconDownload as Download } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { ZohoStatusText } from './ZohoStatusText';
 

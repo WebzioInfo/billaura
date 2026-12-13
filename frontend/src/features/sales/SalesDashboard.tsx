@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useWatch, useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import notification from '@/core/services/NotificationService';
@@ -124,7 +124,7 @@ export const SalesDashboard = () => {
   const { data: quotations = [], isLoading: isLoadingQuotations } = useApiList<Quotation>(['quotations'], '/sales/quotations');
   const { data: customers = [], isLoading: isLoadingCustomers } = useApiList<Customer>(['customers'], '/customers');
   const { data: products = [], isLoading: isLoadingProducts } = useApiList<Product>(['products'], '/products');
-  const { data: bankAccounts = [], isLoading: isLoadingBankAccounts } = useApiList<BankAccount>(['bankAccounts'], '/bank-accounts');
+  const { isLoading: isLoadingBankAccounts } = useApiList<BankAccount>(['bankAccounts'], '/bank-accounts');
 
   const isLoading = isLoadingInvoices || isLoadingPayments || isLoadingQuotations || isLoadingCustomers || isLoadingProducts || isLoadingBankAccounts;
   const queryClient = useQueryClient();
@@ -316,7 +316,7 @@ export const SalesDashboard = () => {
 
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: [activeTab] });
-  }, [activeTab]);
+  }, [activeTab, queryClient]);
 
   const handleInvoiceProductChange = (index: number, productId: string) => {
     const prod = products.find(p => p.id === productId);
@@ -364,7 +364,7 @@ export const SalesDashboard = () => {
     } catch (err: any) {
       notification.error(err.response?.data?.message || 'Failed to delete invoice');
     } finally { setInvoiceToDelete(null); }
-  }, [invoiceToDelete]);
+  }, [invoiceToDelete, queryClient]);
 
   const confirmRevertPayment = useCallback(async () => {
     if (!paymentToRevert) return;
@@ -375,7 +375,7 @@ export const SalesDashboard = () => {
     } catch (err: any) {
       notification.error(err.response?.data?.message || 'Failed to revert payment');
     } finally { setPaymentToRevert(null); }
-  }, [paymentToRevert]);
+  }, [paymentToRevert, queryClient]);
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);
@@ -383,7 +383,9 @@ export const SalesDashboard = () => {
 
   // Compute form totals watch
    
-  const watchedItems = invoiceForm.watch('items') || [];
+  const partyId = useWatch({ control: invoiceForm.control, name: 'customerId' });
+  const [paymentPartyId, paymentBankId] = useWatch({ control: paymentForm.control, name: ['customerId', 'bankAccountId'] });
+  const watchedItems = useWatch({ control: invoiceForm.control, name: 'items' }) || [];
   const formSubTotal = watchedItems.reduce((sum, item) => sum + (Number(item.qty || 0) * Number(item.rate || 0)), 0);
   const formTaxTotal = formSubTotal * 0.18; // Default 18% GST display
   const formGrandTotal = formSubTotal + formTaxTotal;
@@ -535,7 +537,7 @@ export const SalesDashboard = () => {
                 <div className="col-span-3 md:col-span-1">
                   <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Select Customer *</label>
                   <SearchableSelect
-                    value={invoiceForm.watch('customerId') || ''}
+                    value={partyId || ''}
                     onChange={(val) => invoiceForm.setValue('customerId', val, { shouldValidate: true })}
                     options={customers}
                     mapOption={(c) => ({
@@ -580,7 +582,7 @@ export const SalesDashboard = () => {
                       <div className="col-span-4">
                         <label className="block text-[10px] font-semibold text-muted-foreground uppercase mb-1">Product *</label>
                         <SearchableSelect
-                          value={invoiceForm.watch(`items.${index}.productId` as const) || ''}
+                          value={watchedItems[index]?.productId || ''}
                           onChange={(val) => {
                             invoiceForm.setValue(`items.${index}.productId` as any, val, { shouldValidate: true });
                             handleInvoiceProductChange(index, val);
@@ -687,7 +689,7 @@ export const SalesDashboard = () => {
                 <div className="col-span-2">
                   <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Customer *</label>
                   <SearchableSelect
-                    value={paymentForm.watch('customerId') || ''}
+                    value={paymentPartyId || ''}
                     onChange={(val) => paymentForm.setValue('customerId', val, { shouldValidate: true })}
                     options={customers}
                     mapOption={(c) => ({
@@ -705,7 +707,7 @@ export const SalesDashboard = () => {
                 <div className="col-span-2">
                   <LedgerSearchSelect
                     label="Receipt Bank Ledger"
-                    value={paymentForm.watch('bankAccountId')}
+                    value={paymentBankId}
                     onChange={(val) => paymentForm.setValue('bankAccountId', val, { shouldValidate: true })}
                     allowedTypes="Bank,Cash"
                     queryKey="receipt-bank"

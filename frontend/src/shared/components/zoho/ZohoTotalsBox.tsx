@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconHelpCircle as HelpCircle, IconPercentage as Percent } from '@tabler/icons-react';
+import { IconHelpCircle as HelpCircle } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 export const ZOHO_TDS_OPTIONS = [
@@ -38,33 +38,10 @@ export interface ZohoTotalsBoxProps {
   className?: string;
 }
 
-export const ZohoTotalsBox: React.FC<ZohoTotalsBoxProps> = ({
-  subtotal,
-  discount = 0,
-  discountType = '%',
-  onDiscountChange,
-  taxLines = [],
-  tdsTcsType = 'NONE',
-  tdsTcsAmount = 0,
-  tdsTcsRate = 0,
-  selectedTaxId,
-  onTdsTcsChange,
-  adjustment = 0,
-  onAdjustmentChange,
-  roundOff = 0,
-  autoRoundOff = true,
-  onAutoRoundOffChange,
-  total,
-  currencySymbol = '₹',
-  className,
-}) => {
-  const [internalTaxId, setInternalTaxId] = React.useState<string>(selectedTaxId || '');
+export const ZohoTotalsBox: React.FC<ZohoTotalsBoxProps> = ({ subtotal, discount = 0, discountType = '%', onDiscountChange, taxLines = [], tdsTcsType = 'NONE', tdsTcsAmount = 0, selectedTaxId, onTdsTcsChange, adjustment = 0, onAdjustmentChange, roundOff = 0, autoRoundOff = true, onAutoRoundOffChange, total, currencySymbol = '₹', className }) => {
+  const [localTaxId, setInternalTaxId] = React.useState<string>(selectedTaxId || '');
 
-  React.useEffect(() => {
-    if (selectedTaxId !== undefined) {
-      setInternalTaxId(selectedTaxId);
-    }
-  }, [selectedTaxId]);
+  const internalTaxId = selectedTaxId ?? localTaxId;
 
   const formatCur = (val: number) =>
     `${currencySymbol}${val.toLocaleString('en-IN', {

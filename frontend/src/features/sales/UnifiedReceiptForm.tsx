@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconArrowLeft as ArrowLeft, IconReceipt as Receipt, IconCheck as Check, IconFileCheck as FileCheck, IconBuildingBank as Landmark, IconTrash as Trash2, IconPlus as Plus, IconHelpCircle as HelpCircle, IconAlertCircle as AlertCircle, IconDeviceFloppy as Save, IconCalendar as Calendar, IconInfoCircle as Info, IconRefresh as RefreshCw, IconShoppingCart as ShoppingCart, IconChevronDown as ChevronDown, IconSearch as Search, IconLoader2 as Loader2 } from '@tabler/icons-react';
-import { PageContainer, LoadingState, AsyncSelect } from '@/shared/components/ui';
+import { IconReceipt as Receipt, IconFileCheck as FileCheck, IconBuildingBank as Landmark, IconTrash as Trash2, IconPlus as Plus, IconHelpCircle as HelpCircle, IconDeviceFloppy as Save, IconInfoCircle as Info, IconRefresh as RefreshCw, IconShoppingCart as ShoppingCart, IconChevronDown as ChevronDown, IconSearch as Search, IconLoader2 as Loader2 } from '@tabler/icons-react';
+import { PageContainer, AsyncSelect } from '@/shared/components/ui';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Button } from '@/shared/components/ui/Button';
-import { LedgerSearchSelect } from '@/shared/components/ui/LedgerSearchSelect';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
@@ -45,7 +44,7 @@ const GroupedCashBankSelect = ({ value, onChange, error }: GroupedCashBankSelect
     }
   });
 
-  const rawItems = Array.isArray(data) ? data : [];
+  const rawItems = React.useMemo(() => Array.isArray(data) ? data : [], [data]);
 
   const filteredItems = useMemo(() => {
     return rawItems.filter((item: any) => {
@@ -344,7 +343,10 @@ export const UnifiedReceiptForm = () => {
   }, [expenseCategories, categoryId]);
 
   // Sync / Reset on Type Change
-  useEffect(() => {
+  const recordKey = receiptType;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     setBusinessPartnerId('');
     setSelectedPartner(null);
     setAccountId('');
@@ -362,7 +364,7 @@ export const UnifiedReceiptForm = () => {
         taxPercent: 18
       }
     ]);
-  }, [receiptType]);
+  }
 
   // Close dropdown on click outside
   useEffect(() => {

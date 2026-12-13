@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconChevronDown as ChevronDown, IconPlus as Plus, IconDotsVertical as MoreVertical, IconPaperclip as Paperclip, IconMessage as MessageSquare, IconX as X, IconEdit as Edit, IconSend as Send, IconShare as Share2, IconPrinter as Printer, IconFileCheck as FileCheck, IconDownload as Download, IconSettings as Settings, IconMail as Mail, IconTrash as Trash2, IconCopy as Copy, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconClock as Clock, IconExternalLink as ExternalLink, IconChevronRight as ChevronRight, IconFileText as FileText } from '@tabler/icons-react';
+import { IconChevronDown as ChevronDown, IconPlus as Plus, IconDotsVertical as MoreVertical, IconPaperclip as Paperclip, IconMessage as MessageSquare, IconX as X, IconEdit as Edit, IconSend as Send, IconShare as Share2, IconPrinter as Printer, IconFileCheck as FileCheck, IconDownload as Download, IconSettings as Settings, IconMail as Mail, IconTrash as Trash2, IconCopy as Copy, IconCircleCheck as CheckCircle, IconCircleX as XCircle, IconFileText as FileText } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useDynamicTitle } from '@/shared/hooks/useDynamicTitle';
@@ -64,7 +64,7 @@ export const QuotationDetails: React.FC = () => {
     setViewSegment(val);
     try {
       localStorage.setItem('quote-detail-view', val);
-    } catch (_) {}
+    } catch { console.warn('Unable to save local preferences.'); }
   };
 
   // Active tab: "Quote Details" | "Invoices" | "Activity"
@@ -75,7 +75,7 @@ export const QuotationDetails: React.FC = () => {
   const [isPdfPrintDropdownOpen, setIsPdfPrintDropdownOpen] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [isQuotesFilterOpen, setIsQuotesFilterOpen] = useState(false);
-  const [activeViewFilter, setActiveViewFilter] = useState('All Quotes');
+  const [activeViewFilter] = useState('All Quotes');
 
   const sendDropdownRef = useRef<HTMLDivElement>(null);
   const pdfPrintDropdownRef = useRef<HTMLDivElement>(null);
@@ -111,12 +111,7 @@ export const QuotationDetails: React.FC = () => {
   const quotesList: any[] = quotesData || [];
 
   // Fetch Current Quote Details
-  const {
-    data: quotation,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
+  const { data: quotation } = useQuery({
     queryKey: ['quotation', id],
     queryFn: async () => {
       if (!id) return null;

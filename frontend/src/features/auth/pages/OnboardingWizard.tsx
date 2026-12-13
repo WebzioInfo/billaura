@@ -67,8 +67,7 @@ export const OnboardingWizard = () => {
   const handleLogout = async () => {
     try {
       await api.post('/auth/logout');
-    } catch {
-    } finally {
+    } catch { console.warn('Remote logout failed. Clearing local session.'); } finally {
       clearSession();
       navigate('/login');
     }

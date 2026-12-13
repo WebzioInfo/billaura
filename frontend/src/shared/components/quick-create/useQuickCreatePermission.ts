@@ -4,7 +4,7 @@ import { QUICK_CREATE_REGISTRY, QuickCreateEntityType } from './quickCreateRegis
 
 export function useQuickCreatePermission(entityType?: QuickCreateEntityType | null): boolean {
   const user = useSessionStore((state) => state.user);
-  const permissions = useSessionStore((state) => state.permissions) || [];
+  const permissions = useSessionStore((state) => state.permissions);
 
   return useMemo(() => {
     if (!entityType) return false;

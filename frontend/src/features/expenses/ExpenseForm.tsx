@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconCloudUpload as UploadCloud, IconFileText as FileText, IconSearch as Search, IconCheck as Check, IconBuilding as Building2, IconTrash as Trash2, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconExternalLink as ExternalLink, IconChevronDown as ChevronDown, IconArrowLeft as ArrowLeft, IconX as X, IconInfoCircle as Info, IconCar as Car, IconReceipt as Receipt, IconTag as Tag, IconCopy as Copy, IconMinus as Minus, IconSquare as Square } from '@tabler/icons-react';
+import { IconCloudUpload as UploadCloud, IconFileText as FileText, IconSearch as Search, IconCheck as Check, IconTrash as Trash2, IconExternalLink as ExternalLink, IconX as X, IconCar as Car, IconReceipt as Receipt, IconTag as Tag, IconCopy as Copy, IconMinus as Minus, IconSquare as Square } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useAuth } from '@/shared/hooks/useAuth';
@@ -76,9 +76,9 @@ const FloatingExpenseCard: React.FC<FloatingExpenseCardProps> = ({
   const taxOption = TAX_RATES.find((t) => t.id === draft.selectedTaxId) || TAX_RATES[0];
   const rate = draft.isGstApplicable ? (taxOption.rate || 0) : 0;
 
-  let taxableBase = 0;
-  let totalTax = 0;
-  let finalTotal = 0;
+  let taxableBase: number;
+  let totalTax: number;
+  let finalTotal: number;
 
   if (rate > 0) {
     if (draft.amountIs === 'TAX_INCLUSIVE') {
@@ -437,17 +437,17 @@ export const ExpenseForm: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { company } = useAuth();
-  const [searchParams] = useSearchParams();
+  useSearchParams();
 
   // Tab state: Record Expense or Record Mileage
   const [activeTab, setActiveTab] = useState<'expense' | 'mileage'>('expense');
 
   // Form states
   const [date, setDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
-  const [accountId, setAccountId] = useState<string>('');
+  const [selectedExpense, setAccountId] = useState<string>();
   const [amount, setAmount] = useState<string>('');
-  const [currency, setCurrency] = useState<string>('INR');
-  const [paidThroughId, setPaidThroughId] = useState<string>('');
+  const [currency] = useState<string>('INR');
+  const [selectedPayment, setPaidThroughId] = useState<string>();
   const [expenseType, setExpenseType] = useState<'GOODS' | 'SERVICES' | 'NONE'>('NONE');
   const [hsnSac, setHsnSac] = useState<string>('');
   const [vendorId, setVendorId] = useState<string>('');
@@ -501,7 +501,7 @@ export const ExpenseForm: React.FC = () => {
     gcTime: 0,
     refetchOnMount: 'always',
   });
-  const allAccounts = Array.isArray(accountsData) ? accountsData : [];
+  const allAccounts = React.useMemo(() => Array.isArray(accountsData) ? accountsData : [], [accountsData]);
 
   const { data: categoriesData } = useQuery({
     queryKey: ['expense-categories'],
@@ -513,7 +513,7 @@ export const ExpenseForm: React.FC = () => {
     gcTime: 0,
     refetchOnMount: 'always',
   });
-  const categories = Array.isArray(categoriesData) ? categoriesData : [];
+  const categories = React.useMemo(() => Array.isArray(categoriesData) ? categoriesData : [], [categoriesData]);
 
   const { data: bankAccountsData } = useQuery({
     queryKey: ['bank-accounts'],
@@ -525,7 +525,7 @@ export const ExpenseForm: React.FC = () => {
     gcTime: 0,
     refetchOnMount: 'always',
   });
-  const bankAccounts = Array.isArray(bankAccountsData) ? bankAccountsData : [];
+  const bankAccounts = React.useMemo(() => Array.isArray(bankAccountsData) ? bankAccountsData : [], [bankAccountsData]);
 
   const {
     data: vendorsData,
@@ -545,7 +545,7 @@ export const ExpenseForm: React.FC = () => {
     },
     staleTime: 60 * 1000,
   });
-  const vendors = Array.isArray(vendorsData) ? vendorsData : [];
+  const vendors = React.useMemo(() => Array.isArray(vendorsData) ? vendorsData : [], [vendorsData]);
 
   const {
     data: customersData,
@@ -565,7 +565,7 @@ export const ExpenseForm: React.FC = () => {
     },
     staleTime: 60 * 1000,
   });
-  const customers = Array.isArray(customersData) ? customersData : [];
+  const customers = React.useMemo(() => Array.isArray(customersData) ? customersData : [], [customersData]);
 
   // Filtered lists for search modals
   const filteredVendors = useMemo(() => {
@@ -660,7 +660,10 @@ export const ExpenseForm: React.FC = () => {
   }, [bankAccounts]);
 
   // Set default Destination of Supply based on company state
-  useEffect(() => {
+  const companyStateKey = company?.state ?? null;
+  const [previousCompanyState, setPreviousCompanyState] = useState<unknown>(undefined);
+  if (previousCompanyState !== companyStateKey) {
+    setPreviousCompanyState(companyStateKey);
     if (!destinationOfSupply && company?.state) {
       const matched = INDIAN_STATES.find(
         (s) => s.name.toLowerCase() === company.state?.toLowerCase() || s.code === company.state
@@ -679,20 +682,12 @@ export const ExpenseForm: React.FC = () => {
         if (!sourceOfSupply) setSourceOfSupply(`[${kl.code}] - ${kl.name}`);
       }
     }
-  }, [company, destinationOfSupply, sourceOfSupply]);
+  }
 
   // Set default Paid Through and Expense Account if empty (only in Create mode)
-  useEffect(() => {
-    if (!isEditMode && !paidThroughId && paidThroughAccounts.length > 0) {
-      setPaidThroughId(paidThroughAccounts[0].id);
-    }
-  }, [isEditMode, paidThroughAccounts, paidThroughId]);
+  const paidThroughId = selectedPayment ?? (isEditMode ? '' : paidThroughAccounts[0]?.id ?? '');
 
-  useEffect(() => {
-    if (!isEditMode && !accountId && expenseAccounts.length > 0) {
-      setAccountId(expenseAccounts[0].id);
-    }
-  }, [isEditMode, expenseAccounts, accountId]);
+  const accountId = selectedExpense ?? (isEditMode ? '' : expenseAccounts[0]?.id ?? '');
 
   // Fetch expense if editing
   const { data: existingExpense, isLoading: isLoadingExpense } = useQuery({
@@ -706,7 +701,10 @@ export const ExpenseForm: React.FC = () => {
   });
 
   // Populate existing expense data when editing
-  useEffect(() => {
+  const recordKey = existingExpense?.id ?? null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (existingExpense) {
       setDate(existingExpense.date ? new Date(existingExpense.date).toISOString().split('T')[0] : '');
       const matchedAccount = expenseAccounts.find(
@@ -757,7 +755,7 @@ export const ExpenseForm: React.FC = () => {
         );
       }
     }
-  }, [existingExpense]);
+  }
 
   // Dynamic GST Treatment Handler
   const handleGstTreatmentChange = (newTreatment: string, currentGstin?: string) => {
@@ -873,9 +871,9 @@ export const ExpenseForm: React.FC = () => {
       gstTreatment === 'Overseas' ||
       Boolean(sourceOfSupply && destinationOfSupply && sourceOfSupply.trim() !== destinationOfSupply.trim());
 
-    let taxableBase = 0;
-    let totalTax = 0;
-    let finalTotal = 0;
+    let taxableBase: number;
+    let totalTax: number;
+    let finalTotal: number;
 
     if (rate > 0) {
       if (amountIs === 'TAX_INCLUSIVE') {
@@ -910,7 +908,7 @@ export const ExpenseForm: React.FC = () => {
       sgst,
       igst,
     };
-  }, [amount, selectedTaxId, amountIs, sourceOfSupply, destinationOfSupply, gstTreatment, reverseCharge]);
+  }, [amount, isGstApplicable, gstTreatment, reverseCharge, sourceOfSupply, destinationOfSupply, selectedTaxId, amountIs]);
 
   // File Upload Handlers
   const handleFileUpload = async (files: FileList | File[]) => {
@@ -1170,28 +1168,7 @@ export const ExpenseForm: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    date,
-    accountId,
-    amount,
-    paidThroughId,
-    expenseType,
-    hsnSac,
-    vendorId,
-    gstTreatment,
-    sourceOfSupply,
-    destinationOfSupply,
-    reverseCharge,
-    selectedTaxId,
-    amountIs,
-    invoiceNumber,
-    notes,
-    customerId,
-    isBillable,
-    reportingTags,
-    uploadedReceipts,
-    calculations,
-  ]);
+  });
 
   if (isLoadingExpense) {
     return (

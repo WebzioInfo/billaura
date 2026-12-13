@@ -3,7 +3,6 @@ import { useRecentItemsStore } from "@/store/recentItemsStore";
 import { useFavoritesStore } from "@/store/favoritesStore";
 import { useNavigate } from "react-router-dom";
 import { IconStar as Star, IconClock as Clock, IconFileText as FileText, IconUsers as Users, IconBuilding as Building2, IconBook as BookOpen, IconLayoutDashboard as LayoutDashboard } from '@tabler/icons-react';
-import { cn } from "@/lib/utils";
 
 export function SidebarLayout({ children }: PropsWithChildren) {
   const recentItems = useRecentItemsStore((state) => state.items);

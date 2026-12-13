@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { IconArrowLeft as ArrowLeft, IconBook as BookOpen, IconPrinter as Printer, IconAlertTriangle as AlertTriangle } from '@tabler/icons-react';
@@ -7,7 +7,6 @@ import { Card } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import apiClient from '@/core/api';
 import { useDynamicTitle } from '@/shared/hooks/useDynamicTitle';
-import { ExportService } from '@/core/services/ExportService';
 import { DocumentEngine } from '@/core/reporting/DocumentEngine';
 
 const formatCurrency = (amount: number) => {

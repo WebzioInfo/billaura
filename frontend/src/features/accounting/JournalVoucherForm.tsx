@@ -1,8 +1,9 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconDeviceFloppy as Save, IconPlus as Plus, IconTrash as Trash2, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconBook as BookOpen, IconSearch as Search, IconChevronDown as ChevronDown, IconRotate as RotateCcw, IconSparkles as Sparkles, IconReceipt as Receipt, IconBuilding as Building2, IconWallet as Wallet, IconX as X, IconLoader2 as Loader2, IconCheck as Check, IconSettings as Settings, IconPaperclip as Paperclip, IconCalendar as Calendar, IconHelpCircle as HelpCircle, IconRepeat as Repeat, IconGripVertical as GripVertical, IconUpload as Upload, IconCopy as Copy, IconMinus as Minus, IconSquare as Square } from '@tabler/icons-react';
+import { IconPlus as Plus, IconTrash as Trash2, IconBook as BookOpen, IconSearch as Search, IconChevronDown as ChevronDown, IconSparkles as Sparkles, IconX as X, IconLoader2 as Loader2, IconSettings as Settings, IconPaperclip as Paperclip, IconHelpCircle as HelpCircle, IconRepeat as Repeat, IconUpload as Upload, IconCopy as Copy, IconMinus as Minus, IconSquare as Square } from '@tabler/icons-react';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { apiClient as api, ensureArray } from '@/core/api/apiClient';
@@ -473,26 +474,15 @@ interface FloatingAccountSelectorProps {
   onQuickCreate: (searchTerm: string) => void;
 }
 
-const FloatingAccountSelector: React.FC<FloatingAccountSelectorProps> = ({
-  isOpen,
-  onClose,
-  triggerRef,
-  selectedAccountId,
-  onSelect,
-  accounts,
-  isLoading,
-  isError,
-  onRetry,
-  onQuickCreate,
-}) => {
-  const [search, setSearch] = useState('');
+const FloatingAccountSelector: React.FC<FloatingAccountSelectorProps> = ({ isOpen, onClose, triggerRef, selectedAccountId, onSelect, accounts, isLoading, onQuickCreate }) => {
+  const [search, setSearch] = useDraftValue('', isOpen);
   const [dropdownCoords, setDropdownCoords] = useState<{ top: number; left: number; width: number; isUp: boolean }>({
     top: 0,
     left: 0,
     width: 380,
     isUp: false,
   });
-  const [activeIndex, setActiveIndex] = useState(-1);
+  const [activeIndex, setActiveIndex] = useDraftValue(-1, isOpen);
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -532,11 +522,9 @@ const FloatingAccountSelector: React.FC<FloatingAccountSelectorProps> = ({
   }, [isOpen, triggerRef]);
 
   useEffect(() => {
-    if (isOpen) {
-      setSearch('');
-      setActiveIndex(-1);
-      setTimeout(() => inputRef.current?.focus(), 40);
-    }
+    if (!isOpen) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 40);
+    return () => clearTimeout(timer);
   }, [isOpen]);
 
   useEffect(() => {
@@ -713,6 +701,20 @@ const FloatingAccountSelector: React.FC<FloatingAccountSelectorProps> = ({
 // MAIN JOURNAL FORM COMPONENT (Zoho Books Parity & Multi-Column Grid)
 // ─────────────────────────────────────────────────────────────────────────────
 export const JournalVoucherForm: React.FC = () => {
+  const [params] = useSearchParams();
+  const companyId = useSessionStore(state => state.user?.companyId);
+  const draftId = params.get('draftId');
+  return <JournalEditor key={JSON.stringify([companyId, draftId])} companyId={companyId} draftId={draftId} />;
+};
+
+function JournalEditor({ companyId, draftId }: { companyId?: string | null; draftId: string | null }) {
+  const [draft] = useState(() => {
+    if (!draftId || !companyId) return null;
+    try {
+      const raw = localStorage.getItem('billaura_manual_journal_drafts_' + companyId);
+      return raw ? JSON.parse(raw).find((d: any) => d.id === draftId) : null;
+    } catch { return null; }
+  });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -728,17 +730,21 @@ export const JournalVoucherForm: React.FC = () => {
   const [neverExpires, setNeverExpires] = useState<boolean>(true);
 
   // Journal Header Details (Multi-Column Layout)
-  const [voucherDate, setVoucherDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [reverseDate, setReverseDate] = useState<string>('');
-  const [publishReverseOnlyOnDate, setPublishReverseOnlyOnDate] = useState<boolean>(false);
-  const [journalNumber, setJournalNumber] = useState<string>('1');
-  const [referenceNo, setReferenceNo] = useState<string>('');
-  const [notes, setNotes] = useState<string>('');
-  const [reportingMethod, setReportingMethod] = useState<'both' | 'accrual' | 'cash'>('both');
-  const [currency, setCurrency] = useState<string>('INR');
+  const [voucherDate, setVoucherDate] = useState<string>(draft?.date?.split('T')[0] ?? new Date().toISOString().split('T')[0]);
+  const [reverseDate, setReverseDate] = useState<string>(draft?.reverseDate?.split('T')[0] ?? '');
+  const [publishReverseOnlyOnDate, setPublishReverseOnlyOnDate] = useState<boolean>(draft?.publishReverseOnlyOnDate ?? false);
+  const [customNumber, setJournalNumber] = useState<string>(draft?.journalNo);
+  const [referenceNo, setReferenceNo] = useState<string>(draft?.reference ?? '');
+  const [notes, setNotes] = useState<string>(draft?.notes ?? draft?.description ?? '');
+  const [reportingMethod, setReportingMethod] = useState<'both' | 'accrual' | 'cash'>(draft?.reportingMethod ?? 'both');
+  const [currency, setCurrency] = useState<string>(draft?.currency ?? 'INR');
 
   // Journal Grid Lines (Exactly 2 blank rows initially, matching Zoho)
-  const [lines, setLines] = useState<VoucherLine[]>([
+  const [lines, setLines] = useState<VoucherLine[]>(() =>
+    Array.isArray(draft?.lines) && draft.lines.length >= 2 ? draft.lines.map((line: any, index: number) => ({
+      ...line, id: line.id || 'line-' + index, accountId: line.accountId ?? '', account: line.account ?? null,
+      description: line.description ?? '', contactId: line.contactId ?? '', debit: line.debit || '', credit: line.credit || '',
+    })) : [
     { id: 'line-1', accountId: '', account: null, description: '', contactId: '', debit: '', credit: '' },
     { id: 'line-2', accountId: '', account: null, description: '', contactId: '', debit: '', credit: '' },
   ]);
@@ -746,7 +752,7 @@ export const JournalVoucherForm: React.FC = () => {
   // Account selector popover trigger tracking
   const [activeSelectorIndex, setActiveSelectorIndex] = useState<number | null>(null);
   const [createTargetLineIndex, setCreateTargetLineIndex] = useState<number | null>(null);
-  const triggerRefs = useRef<{ [index: number]: HTMLButtonElement | null }>({});
+  const selectorTrigger = useRef<HTMLButtonElement>(null);
   const createNameInputRef = useRef<HTMLInputElement>(null);
 
   // Modals
@@ -774,52 +780,7 @@ export const JournalVoucherForm: React.FC = () => {
     staleTime: 5000,
   });
 
-  useEffect(() => {
-    if (nextNumberData && !searchParams.get('draftId')) {
-      setJournalNumber(String(nextNumberData));
-    }
-  }, [nextNumberData, searchParams]);
-
-  // Restore draft if draftId is in URL
-  useEffect(() => {
-    const draftId = searchParams.get('draftId');
-    if (!draftId) return;
-
-    const companyId = useSessionStore.getState().user?.companyId;
-    if (!companyId) return;
-
-    try {
-      const raw = localStorage.getItem(`billaura_manual_journal_drafts_${companyId}`);
-      if (raw) {
-        const drafts = JSON.parse(raw);
-        const found = drafts.find((d: any) => d.id === draftId);
-        if (found) {
-          if (found.date) setVoucherDate(found.date.split('T')[0]);
-          if (found.reverseDate) setReverseDate(found.reverseDate.split('T')[0]);
-          if (found.publishReverseOnlyOnDate !== undefined) setPublishReverseOnlyOnDate(found.publishReverseOnlyOnDate);
-          if (found.journalNo) setJournalNumber(found.journalNo);
-          if (found.reference) setReferenceNo(found.reference);
-          if (found.notes || found.description) setNotes(found.notes || found.description);
-          if (found.reportingMethod) setReportingMethod(found.reportingMethod);
-          if (found.currency) setCurrency(found.currency);
-          if (Array.isArray(found.lines) && found.lines.length >= 2) {
-            setLines(found.lines.map((l: any, idx: number) => ({
-              id: l.id || `line-${Date.now()}-${idx}`,
-              accountId: l.accountId || '',
-              account: l.account || null,
-              description: l.description || '',
-              contactId: l.contactId || '',
-              debit: l.debit !== undefined && l.debit !== 0 ? l.debit : '',
-              credit: l.credit !== undefined && l.credit !== 0 ? l.credit : '',
-            })));
-          }
-          notification.info('Draft loaded into manual journal form.');
-        }
-      }
-    } catch (e) {
-      console.error('Failed to load draft', e);
-    }
-  }, [searchParams]);
+  const journalNumber = customNumber ?? String(nextNumberData ?? '1');
 
   // Real Accounts from Chart of Accounts
   const {
@@ -1180,7 +1141,7 @@ export const JournalVoucherForm: React.FC = () => {
             const list = JSON.parse(raw);
             localStorage.setItem(storageKey, JSON.stringify(list.filter((d: any) => d.id !== draftId)));
           }
-        } catch { }
+        } catch { console.warn('Unable to save local preferences.'); }
       }
 
       if (postToastIdRef.current) {
@@ -1308,7 +1269,7 @@ export const JournalVoucherForm: React.FC = () => {
 
   // Keyboard shortcut listener (Alt+S, Alt+N, Alt+D)
   const shortcutHandlersRef = useRef({ handleSave, handleCloneToModal });
-  shortcutHandlersRef.current = { handleSave, handleCloneToModal };
+  React.useLayoutEffect(() => { shortcutHandlersRef.current = { handleSave, handleCloneToModal }; });
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1620,11 +1581,9 @@ export const JournalVoucherForm: React.FC = () => {
                     {/* Account Selector (30%) */}
                     <td className="p-0 border-r border-[#e5e7eb] relative">
                       <button
-                        ref={(el) => {
-                          triggerRefs.current[idx] = el;
-                        }}
+
                         type="button"
-                        onClick={() => setActiveSelectorIndex(idx)}
+                        onClick={event => { selectorTrigger.current = event.currentTarget; setActiveSelectorIndex(idx); }}
                         className={`w-full h-[44px] px-3 text-left text-[13px] flex items-center justify-between cursor-pointer border-0 outline-none ${line.account ? 'text-[#333]' : 'text-gray-400'
                           }`}
                       >
@@ -1893,11 +1852,11 @@ export const JournalVoucherForm: React.FC = () => {
       </div>
 
       {/* Floating Account Selector Portal */}
-      {activeSelectorIndex !== null && triggerRefs.current[activeSelectorIndex] && (
+      {activeSelectorIndex !== null && (
         <FloatingAccountSelector
           isOpen={true}
           onClose={() => setActiveSelectorIndex(null)}
-          triggerRef={{ current: triggerRefs.current[activeSelectorIndex] }}
+          triggerRef={selectorTrigger}
           selectedAccountId={lines[activeSelectorIndex]?.accountId}
           onSelect={(acc) => handleSelectAccount(acc, activeSelectorIndex)}
           accounts={allAccounts}

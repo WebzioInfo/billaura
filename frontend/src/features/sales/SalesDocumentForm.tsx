@@ -1,9 +1,11 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
+import { useSessionStore } from "@/features/auth/stores/sessionStore";
 import React, { useState, useEffect, useMemo } from 'react';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
-import { IconFileText as FileText, IconSettings as Settings, IconX as X, IconRefresh as RefreshCw, IconAlertCircle as AlertCircle, IconInfoCircle as Info, IconCalendar as Calendar, IconHelpCircle as HelpCircle, IconRotate as RotateCcw, IconPlus as Plus, IconShoppingCart as ShoppingCart, IconChevronDown as ChevronDown, IconPackage as Package } from '@tabler/icons-react';
+import { IconFileText as FileText, IconSettings as Settings, IconX as X, IconRefresh as RefreshCw, IconAlertCircle as AlertCircle, IconInfoCircle as Info, IconHelpCircle as HelpCircle, IconShoppingCart as ShoppingCart, IconChevronDown as ChevronDown, IconPackage as Package } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
@@ -114,26 +116,24 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const { id } = useParams<{ id: string }>();
   const isEditMode = Boolean(id);
 
-  const queryCustomerId = searchParams.get('customerId');
   const duplicateId = searchParams.get('duplicateId');
   const salesOrderId = searchParams.get('salesOrderId');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [customerDrawerOpen, setCustomerDrawerOpen] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'DRAFT' | 'SENT'>('SENT');
-  const [docType, setDocType] = useState<SalesDocumentType>(initialDocType);
+  const [docType] = useState<SalesDocumentType>(initialDocType);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [docClassification, setDocClassification] = useState<'OFFICIAL' | 'INTERNAL'>('OFFICIAL');
   const [numMode, setNumMode] = useState<'AUTO' | 'MANUAL'>('AUTO');
   const [numPrefix, setNumPrefix] = useState('B2BF/');
   const [numNext, setNumNext] = useState('1');
-  const [numPadding, setNumPadding] = useState(5);
-  const [autoRoundOff, setAutoRoundOff] = useState(true);
+  const [numPadding] = useState(5);
   const [attachedFiles, setAttachedFiles] = useState<AttachmentFile[]>([]);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [bulkSearch, setBulkSearch] = useState('');
   const [selectedBulkIds, setSelectedBulkIds] = useState<string[]>([]);
-  const FORM_STORAGE_KEY = 'billaura_sales_form_draft';
-  const [savedFormState, setSavedFormState] = useState<any>(null);
+  const owner = useSessionStore(state => state.user);
+  const FORM_STORAGE_KEY = ['billaura_sales_form_draft', owner?.companyId ?? owner?.tenantId, owner?.id, docType].join(':');
   const [insufficientStockModal, setInsufficientStockModal] = useState<{
     items: { name: string; available: number; requested: number; shortage: number }[];
     formData: InvoiceFormValues;
@@ -150,16 +150,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     queryFn: () => templateService.getTemplates(templateDocType),
   });
 
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
 
-  useEffect(() => {
-    if (availableTemplates.length > 0) {
-      if (!selectedTemplateId || !availableTemplates.some((t: any) => t.id === selectedTemplateId)) {
-        const defaultTpl = availableTemplates.find((t: any) => t.isDefault) || availableTemplates[0];
-        if (defaultTpl) setSelectedTemplateId(defaultTpl.id);
-      }
-    }
-  }, [availableTemplates, selectedTemplateId]);
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceSchema) as any,
@@ -205,30 +196,30 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     register,
     control,
     handleSubmit,
-    watch,
+    getValues,
     formState: { errors },
     setValue,
   } = form;
 
-  const { fields, append, remove } = useFieldArray({
+  const { append } = useFieldArray({
     control,
     name: 'items',
   });
 
   // Master Data Queries
-  const { data: meData, error: meError, isLoading: meLoading } = useQuery<any>({
+  const { data: meData, isLoading: meLoading } = useQuery<any>({
     queryKey: ['auth', 'me'],
     queryFn: () => apiClient.get('/auth/me'),
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: customersData, error: custError, isLoading: custLoading } = useQuery<any>({
+  const { data: customersData, isLoading: custLoading } = useQuery<any>({
     queryKey: ['customers'],
     queryFn: () => apiClient.get('/customers'),
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: productsData, error: prodError, isLoading: prodLoading } = useQuery<any>({
+  const { data: productsData, isLoading: prodLoading } = useQuery<any>({
     queryKey: ['products'],
     queryFn: () => apiClient.get('/products'),
     staleTime: 5 * 60 * 1000,
@@ -240,7 +231,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: categoriesData } = useQuery<any>({
+  useQuery<any>({
     queryKey: ['invoice-categories'],
     queryFn: () => apiClient.get('/invoice-config/categories').catch(() => []),
     staleTime: 5 * 60 * 1000,
@@ -260,9 +251,10 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     refetchOnMount: 'always',
   });
 
-  const selectedSalesAccountId = watch('salesAccountId');
+  const watchedValues = useWatch({ control });
+  const selectedSalesAccountId = watchedValues.salesAccountId;
 
-  const { data: nextNoData, error: nextNoError, isLoading: nextNoLoading, refetch: refetchNextNo } = useQuery<any>({
+  const { data: nextNoData, isLoading: nextNoLoading, refetch: refetchNextNo } = useQuery<any>({
     queryKey: ['sales-documents', 'next-number', docType, selectedSalesAccountId],
     queryFn: async () => {
       let endpoint = '/sales/invoices/next-number';
@@ -287,7 +279,6 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const customers = useMemo(() => ensureArray(customersData), [customersData]);
   const products = useMemo(() => ensureArray(productsData), [productsData]);
   const employees = useMemo(() => ensureArray(employeesData), [employeesData]);
-  const categories = useMemo(() => ensureArray(categoriesData), [categoriesData]);
   const revenueAccounts = useMemo(() => ensureArray(revenueAccountsData), [revenueAccountsData]);
 
   const companyProfile = useMemo(() => {
@@ -307,6 +298,14 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     enabled: !!id,
     staleTime: 0,
   });
+
+  const defaultTemplate = availableTemplates.find((t: any) => t.isDefault) ?? availableTemplates[0];
+  const [requestedTemplate, setSelectedTemplateId] = useDraftValue<string>(draftData?.templateId ?? '', id);
+  const selectedTemplateId = requestedTemplate && (!availableTemplates.length || availableTemplates.some((t: any) => t.id === requestedTemplate))
+    ? requestedTemplate : defaultTemplate?.id ?? '';
+  const [autoRoundOff, setAutoRoundOff] = useDraftValue<boolean>(
+    draftData?.autoRoundOff ?? draftData?.gstBreakup?.autoRoundOff ?? true, id
+  );
 
   const isLoading =
     meLoading ||
@@ -340,7 +339,6 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       }
       if (draftData.invoiceNo) setValue('invoiceNo', draftData.invoiceNo);
       if (draftData.orderNo) setValue('invoiceNo', draftData.orderNo);
-      if (draftData.templateId) setSelectedTemplateId(draftData.templateId);
       if (draftData.placeOfSupply) setValue('placeOfSupply', draftData.placeOfSupply);
       if (draftData.date) setValue('date', new Date(draftData.date).toISOString().split('T')[0]);
       if (draftData.dueDate) setValue('dueDate', new Date(draftData.dueDate).toISOString().split('T')[0]);
@@ -372,17 +370,13 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
             productId: it.productId || '',
             name: it.product?.name || it.description || '',
             description: it.description || '',
-            qty: Number(it.qty || 1),
+            qty: Number(it.qty ?? 1),
             rate: Number(it.rate || 0),
-            taxPercent: Number(it.taxPercent || 18),
+            taxPercent: Number(it.taxPercent ?? 18),
             discount: 0,
             unit: it.product?.unit || 'Pcs',
           }))
         );
-      }
-      const savedAutoRoundOff = draftData.autoRoundOff ?? draftData.gstBreakup?.autoRoundOff;
-      if (typeof savedAutoRoundOff === 'boolean') {
-        setAutoRoundOff(savedAutoRoundOff);
       }
     }
   }, [isEditMode, draftData, setValue]);
@@ -418,9 +412,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
             productId: it.productId || '',
             name: it.product?.name || it.description || '',
             description: it.description || it.product?.name || '',
-            qty: Number(it.qty || 1),
+            qty: Number(it.qty ?? 1),
             rate: Number(it.rate || 0),
-            taxPercent: Number(it.taxPercent || 18),
+            taxPercent: Number(it.taxPercent ?? 18),
             discount: 0,
             unit: it.product?.unit || 'Pcs',
           })),
@@ -430,8 +424,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     }
   }, [salesOrderData, isEditMode, setValue]);
 
-  // Session storage restoration for new documents
-  useEffect(() => {
+  // Restore only once, before auto-saving further edits.
+  const [savedFormState, setSavedFormState] = useState<any>(() => {
     if (!isEditMode && !duplicateId && !salesOrderId) {
       try {
         const raw = sessionStorage.getItem(FORM_STORAGE_KEY);
@@ -441,14 +435,15 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
             parsed &&
             (parsed.customerId || (parsed.items && parsed.items.length > 0 && parsed.items[0]?.productId))
           ) {
-            setSavedFormState(parsed);
+            return parsed;
           }
         }
       } catch {
         // ignore JSON parse error
       }
     }
-  }, [isEditMode, duplicateId, salesOrderId]);
+    return null;
+  });
 
   const handleRestoreSavedForm = () => {
     if (!savedFormState) return;
@@ -472,9 +467,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   };
 
   // Auto-save form state to sessionStorage
-  const watchedValues = watch();
   useEffect(() => {
-    if (!isEditMode && !duplicateId) {
+    if (!isEditMode && !duplicateId && !salesOrderId) {
       const hasData =
         watchedValues.customerId ||
         (watchedValues.items && watchedValues.items.some((it: any) => it.productId || it.rate > 0));
@@ -482,16 +476,17 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         sessionStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(watchedValues));
       }
     }
-  }, [watchedValues, isEditMode, duplicateId]);
+  }, [watchedValues, isEditMode, duplicateId, salesOrderId, FORM_STORAGE_KEY]);
 
-  const customerId = watch('customerId');
-  const selectedPlaceOfSupply = watch('placeOfSupply');
-  const selectedCurrencyCode = watch('currency');
-  const invoiceType = watch('invoiceType');
-  const items = useWatch({ control, name: 'items' }) || [];
-  const adjustmentValue = watch('adjustment') || 0;
-  const tdsTcsType = watch('tdsTcsType') || 'NONE';
-  const tdsTcsAmount = watch('tdsTcsAmount') || 0;
+  const customerId = watchedValues.customerId;
+  const selectedPlaceOfSupply = watchedValues.placeOfSupply;
+  const selectedCurrencyCode = watchedValues.currency;
+  const invoiceType = watchedValues.invoiceType;
+  const watchedRows = useWatch({ control, name: 'items' });
+  const items = React.useMemo(() => watchedRows ?? [], [watchedRows]);
+  const adjustmentValue = watchedValues.adjustment || 0;
+  const tdsTcsType = watchedValues.tdsTcsType || 'NONE';
+  const tdsTcsAmount = watchedValues.tdsTcsAmount || 0;
 
   const currencySymbol =
     CURRENCIES.find((c) => c.code === selectedCurrencyCode)?.symbol || '₹';
@@ -514,7 +509,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   // Payment terms & due date calculation
   const handlePaymentTermsChange = (term: string) => {
     setValue('paymentTerms', term);
-    const currentDate = watch('date') ? new Date(watch('date')) : new Date();
+    const currentDate = getValues('date') ? new Date(getValues('date')) : new Date();
     if (isNaN(currentDate.getTime())) return;
     const option = PAYMENT_TERMS_LIST.find((o) => o.value === term);
     const daysToAdd = option ? option.days : 0;
@@ -981,7 +976,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       </label>
       <div className="flex-1 max-w-lg">
         <SearchableSelect
-          value={watch('customerId') || ''}
+          value={watchedValues.customerId || ''}
           onChange={(val) => setValue('customerId', val, { shouldValidate: true })}
           options={customers}
           mapOption={(c) => ({
@@ -1283,7 +1278,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                   </option>
                 ))}
               </select>
-              {watch('salesperson') && (
+              {watchedValues.salesperson && (
                 <button
                   type="button"
                   onClick={() => setValue('salesperson', '')}
@@ -1369,7 +1364,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                   Payment Terms
                 </label>
                 <select
-                  value={watch('paymentTerms')}
+                  value={watchedValues.paymentTerms}
                   onChange={(e) => handlePaymentTermsChange(e.target.value)}
                   className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB] cursor-pointer"
                 >
@@ -1445,7 +1440,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                   );
                 })}
               </select>
-              {watch('salesperson') && (
+              {watchedValues.salesperson && (
                 <button
                   type="button"
                   onClick={() => setValue('salesperson', '')}
@@ -1528,7 +1523,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                     </option>
                   ))}
                 </select>
-                {watch('salesperson') && (
+                {watchedValues.salesperson && (
                   <button
                     type="button"
                     onClick={() => setValue('salesperson', '')}
@@ -1628,7 +1623,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                     );
                   })}
                 </select>
-                {watch('salesperson') && (
+                {watchedValues.salesperson && (
                   <button
                     type="button"
                     onClick={() => setValue('salesperson', '')}
@@ -1730,11 +1725,11 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-medium text-[#2B2F36]">Terms & Due Date</label>
-                <span className="text-[11px] text-[#6B7280]">Due on: {watch('dueDate')}</span>
+                <span className="text-[11px] text-[#6B7280]">Due on: {watchedValues.dueDate}</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <select
-                  value={watch('paymentTerms')}
+                  value={watchedValues.paymentTerms}
                   onChange={(e) => handlePaymentTermsChange(e.target.value)}
                   className="h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB] cursor-pointer"
                 >

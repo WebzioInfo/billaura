@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { Vendor } from '../../../shared/types';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { apiClient as api, ensureArray } from '../../../core/api/apiClient';
@@ -13,27 +13,14 @@ interface VendorSelectorProps {
 }
 
 export const VendorSelector = ({ value, onChange, error, label = "Vendor", required = false }: VendorSelectorProps) => {
-  const navigate = useNavigate();
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isError, setIsError] = useState(false);
-
-  const fetchVendors = useCallback(() => {
-    setIsLoading(true);
-    setIsError(false);
-    api.get('/vendors')
-      .then((res: any) => {
-        setVendors(ensureArray<Vendor>(res));
-      })
-      .catch(() => {
-        setIsError(true);
-      })
-      .finally(() => setIsLoading(false));
-  }, []);
-
-  useEffect(() => {
-    fetchVendors();
-  }, [fetchVendors]);
+  const cache = useQueryClient();
+  const user = useSessionStore(state => state.user);
+  const { data: vendors = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['vendor-selector', user?.companyId, user?.id],
+    queryFn: async () => ensureArray<Vendor>(await api.get('/vendors')),
+    staleTime: 30_000,
+  });
+  const fetchVendors = () => { void refetch(); };
 
   return (
     <SearchableSelect
@@ -56,7 +43,8 @@ export const VendorSelector = ({ value, onChange, error, label = "Vendor", requi
       onRetry={fetchVendors}
       quickCreateEntity="vendor"
       onQuickCreated={(newVendor) => {
-        setVendors((prev) => [newVendor, ...prev]);
+        cache.setQueryData<Vendor[]>(['vendor-selector', user?.companyId, user?.id],
+          (prev = []) => [newVendor, ...prev.filter(item => item.id !== newVendor.id)]);
         fetchVendors();
       }}
       allowClear={!required}

@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconFileText as FileText, IconCreditCard as CreditCard, IconPrinter as Printer, IconTrash as Trash2, IconCurrencyDollar as DollarSign, IconPlus as Plus, IconArrowRight as ArrowRight, IconUpload as Upload } from '@tabler/icons-react';
-import apiClient, { ensureArray } from '@/core/api';
+import { IconCreditCard as CreditCard, IconPrinter as Printer, IconTrash as Trash2, IconCurrencyDollar as DollarSign } from '@tabler/icons-react';
+import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import {
   ZohoPageHeader,
@@ -60,7 +60,7 @@ export const VendorCreditsList: React.FC = () => {
     },
   });
 
-  const credits: VendorCredit[] = Array.isArray(creditsData) ? creditsData : [];
+  const credits: VendorCredit[] = React.useMemo(() => Array.isArray(creditsData) ? creditsData : [], [creditsData]);
 
   const selectedCredit = useMemo(() => {
     return credits.find((c) => c.id === selectedCreditId) || null;

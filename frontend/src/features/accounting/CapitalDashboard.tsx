@@ -1,11 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { apiClient as api } from '@/core/api/apiClient';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { SearchableSelect } from '@/shared/components/ui';
-import { IconInfoCircle as Info, IconLoader2 as Loader2, IconAlertTriangle as AlertTriangle, IconArrowUpRight as ArrowUpRight, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
+import { IconInfoCircle as Info, IconLoader2 as Loader2, IconAlertTriangle as AlertTriangle, IconArrowUpRight as ArrowUpRight } from '@tabler/icons-react';
 
 interface CapitalTransaction {
   id: string;
@@ -48,7 +48,6 @@ const formatDate = (dateStr: string | Date | undefined): string => {
 };
 
 export const CapitalDashboard: React.FC = () => {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   // Form State
@@ -69,7 +68,7 @@ export const CapitalDashboard: React.FC = () => {
   }>({});
 
   // 1. Fetch Bank & Cash Accounts
-  const { data: bankAccountsData, isLoading: bankLoading } = useQuery({
+  const { data: bankAccountsData } = useQuery({
     queryKey: ['bank-accounts'],
     queryFn: async () => {
       const res = await api.get('/finance/bank/accounts');

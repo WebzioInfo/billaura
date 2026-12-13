@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
@@ -184,7 +185,7 @@ export const DayBook: React.FC = () => {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
+
   const [pageSize, setPageSize] = useState(25);
 
   // Detail Drawer State
@@ -199,7 +200,7 @@ export const DayBook: React.FC = () => {
   }, [datePreset, customStartDate, customEndDate]);
 
   // Data Fetching
-  const { data: rawData = [], isLoading: loading, refetch } = useQuery({
+  const { data: rawData = [], isLoading: loading } = useQuery({
     queryKey: ['reports', 'day-book', effectiveDates.startDate, effectiveDates.endDate],
     queryFn: async () => {
       const params: any = {};
@@ -304,7 +305,7 @@ export const DayBook: React.FC = () => {
       // Real document number
       let voucherNo = rawItem.voucherNo || ref || ('JV-' + String(rawItem.journalEntryId || '').substring(0, 7).toUpperCase());
       if (refUpper.startsWith('DAYBOOK-') || !rawItem.voucherNo) {
-        const docMatch = desc.match(/\b(INV|REC|PAY|BIL|PUR|EXP|CN|DN|JV|B2B)[A-Za-z0-9\-\/]+\b/i);
+        const docMatch = desc.match(/\b(INV|REC|PAY|BIL|PUR|EXP|CN|DN|JV|B2B)[A-Za-z0-9/-]+\b/i);
         if (docMatch) {
           voucherNo = docMatch[0];
         }
@@ -415,9 +416,7 @@ export const DayBook: React.FC = () => {
   const totalVouchers = filteredVouchers.length;
   const totalPages = Math.max(1, Math.ceil(totalVouchers / pageSize));
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [datePreset, customStartDate, customEndDate, selectedVoucherType, selectedStatus, searchTerm, pageSize]);
+  const [currentPage, setCurrentPage] = useDraftValue(1, JSON.stringify([datePreset, customStartDate, customEndDate, selectedVoucherType, selectedStatus, searchTerm, pageSize]));
 
   const paginatedVouchers = useMemo(() => {
     const start = (currentPage - 1) * pageSize;

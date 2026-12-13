@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useSessionStore } from '@/features/auth/stores/sessionStore';
+import { saveLocalDrafts } from '@/shared/hooks/useLocalDrafts';
+import React, { useState } from 'react';
 import { IconX as X, IconPlus as Plus, IconTrash as Trash2, IconPackage as Package, IconCircle as Layers, IconUpload as Upload, IconPaperclip as Paperclip, IconCheck as Check, IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import { apiClient as api } from '@/core/api/apiClient';
 import notification from '@/core/services/NotificationService';
@@ -47,6 +49,8 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
   initialMode = 'QUANTITY',
 }) => {
   const queryClient = useQueryClient();
+  const companyId = useSessionStore(state => state.user?.companyId);
+  const draftsKey = companyId ? 'billaura_adjustment_drafts_' + companyId : null;
   const [mode, setMode] = useState<'QUANTITY' | 'VALUE'>(initialMode);
   const [referenceNumber, setReferenceNumber] = useState<string>(() => {
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
@@ -57,7 +61,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
   const [reason, setReason] = useState<string>(REASON_OPTIONS[0]);
   const [customReason, setCustomReason] = useState<string>('');
   const [description, setDescription] = useState<string>('');
-  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
+  const [warehouseChoice, setSelectedWarehouseId] = useState<string>();
   const [files, setFiles] = useState<Array<{ name: string; size?: number }>>([]);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [bulkModalOpen, setBulkModalOpen] = useState<boolean>(false);
@@ -117,12 +121,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
   });
 
   // Set default warehouse
-  useEffect(() => {
-    if (warehouses.length > 0 && !selectedWarehouseId) {
-      const def = warehouses.find((w: any) => w.isDefault) || warehouses[0];
-      setSelectedWarehouseId(def.id);
-    }
-  }, [warehouses, selectedWarehouseId]);
+  const selectedWarehouseId = warehouseChoice ?? (warehouses.find((w: any) => w.isDefault) || warehouses[0])?.id ?? '';
 
   // Rows of items
   const [rows, setRows] = useState<AdjustmentItemRow[]>([
@@ -160,7 +159,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
     if (rows.length === 1) {
       setRows([
         {
-          id: `row-${Date.now()}`,
+          id: 'row-1',
           productId: '',
           productName: '',
           availableQuantity: 0,
@@ -181,7 +180,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
     if (!prod) return;
 
     // Calculate available quantity
-    let avail = 0;
+    let avail: number;
     if (prod.stocks && Array.isArray(prod.stocks)) {
       if (selectedWarehouseId) {
         const whStock = prod.stocks.find((s: any) => s.warehouseId === selectedWarehouseId);
@@ -282,7 +281,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
     for (const pid of selectedIds) {
       const prod = products.find((p: any) => p.id === pid);
       if (!prod) continue;
-      let avail = 0;
+      let avail: number;
       if (prod.stocks && Array.isArray(prod.stocks)) {
         if (selectedWarehouseId) {
           const whStock = prod.stocks.find((s: any) => s.warehouseId === selectedWarehouseId);
@@ -297,7 +296,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
       const curVal = Number((avail * cost).toFixed(2));
 
       newItems.push({
-        id: `row-${Date.now()}-${pid}`,
+        id: crypto.randomUUID(),
         productId: prod.id,
         productName: prod.name,
         sku: prod.sku,
@@ -350,7 +349,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
     setIsSubmitting(true);
     try {
       if (isDraft) {
-        // Save draft locally
+        if (!draftsKey) throw new Error('Select a company before saving a draft');
         const draftKey = `billaura_adj_draft_${Date.now()}`;
         const draftData = {
           id: draftKey,
@@ -365,9 +364,9 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
           items: rows.filter((r) => r.productId),
           createdAt: new Date().toISOString(),
         };
-        const drafts = JSON.parse(localStorage.getItem('billaura_adjustment_drafts') || '[]');
+        const drafts = JSON.parse(localStorage.getItem(draftsKey) || '[]');
         drafts.unshift(draftData);
-        localStorage.setItem('billaura_adjustment_drafts', JSON.stringify(drafts));
+        saveLocalDrafts(draftsKey, drafts);
 
         notification.success(`Adjustment ${referenceNumber} saved as Draft.`);
         if (onSuccess) onSuccess();

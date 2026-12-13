@@ -1,4 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import apiClient from '@/core/api';
+import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { IconSearch as Search, IconFileText as FileText, IconUser as User, IconBox as Box, IconArrowRight as ArrowRight } from '@tabler/icons-react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageContainer } from '@/shared/components/ui/LayoutComponents';
@@ -8,35 +11,27 @@ import { useDebounce } from '@/shared/hooks/useDebounce';
 import { useNavigate } from 'react-router-dom';
 
 export const GlobalSearch = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const debouncedSearch = useDebounce(searchTerm, 300);
-  const [isSearching, setIsSearching] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const searchTerm = params.get('q') ?? '';
+  const setSearchTerm = (q: string) => setParams(q ? { q } : {}, { replace: true });
+  const query = useDebounce(searchTerm.trim(), 350);
+  const user = useSessionStore(state => state.user);
   const navigate = useNavigate();
-
-  // Simulated search results for demo purposes
-  const getSimulatedResults = (query: string) => {
-    if (!query) return [];
-    const q = query.toLowerCase();
-    const results = [];
-    
-    if ('invoice'.includes(q) || 'inv-'.includes(q)) {
-      results.push({ id: 1, type: 'Invoice', title: 'INV-2023-001', subtitle: 'Acme Corp - ₹50,000', icon: FileText, path: '/invoices/1' });
-    }
-    if ('customer'.includes(q) || 'acme'.includes(q)) {
-      results.push({ id: 2, type: 'Customer', title: 'Acme Corporation', subtitle: 'GST: 22AAAAA0000A1Z5', icon: User, path: '/customers/1' });
-    }
-    if ('product'.includes(q) || 'laptop'.includes(q)) {
-      results.push({ id: 3, type: 'Product', title: 'Dell XPS 15', subtitle: 'Stock: 45 units', icon: Box, path: '/products' });
-    }
-    return results;
-  };
-
-  const results = getSimulatedResults(debouncedSearch);
-
-  useEffect(() => {
-    if (searchTerm !== debouncedSearch) setIsSearching(true);
-    else setIsSearching(false);
-  }, [searchTerm, debouncedSearch]);
+  const { data, isFetching, isError } = useQuery({
+    queryKey: ['global-search', user?.companyId, user?.id, query],
+    enabled: query.length >= 2,
+    retry: false,
+    staleTime: 30_000,
+    queryFn: async ({ signal }) => {
+      const response = await apiClient.get('/search', { params: { q: query }, signal });
+      return (response.results ?? []) as Array<{ id: string; type: string; title: string; url: string }>;
+    },
+  });
+  const isSearching = query !== searchTerm.trim() || isFetching;
+  const results = (query === searchTerm.trim() && query.length >= 2 ? data ?? [] : []).map(result => ({
+    ...result,
+    icon: result.type === 'Invoice' ? FileText : result.type === 'Product' ? Box : User,
+  }));
 
   return (
     <PageContainer maxWidth="4xl">
@@ -58,7 +53,9 @@ export const GlobalSearch = () => {
         </div>
 
         <div className="mt-8">
-          {searchTerm && results.length === 0 && !isSearching && (
+          {searchTerm.trim().length === 1 && <p>Type at least two characters to search.</p>}
+          {isError && !isSearching && <p role="alert">Search failed. Please try again.</p>}
+          {!isError && searchTerm.trim().length >= 2 && results.length === 0 && !isSearching && (
             <div className="text-center py-12 text-muted-foreground">
               No results found for "{searchTerm}"
             </div>
@@ -69,9 +66,9 @@ export const GlobalSearch = () => {
               <h4 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Results</h4>
               {results.map((result) => (
                 <Card 
-                  key={result.id} 
+                  key={result.type + result.id}
                   className="p-4 flex items-center justify-between hover:border-primary/50 cursor-pointer transition-colors group bg-surface border-border shadow-sm"
-                  onClick={() => navigate(result.path)}
+                  onClick={() => navigate(result.url)}
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
@@ -79,7 +76,7 @@ export const GlobalSearch = () => {
                     </div>
                     <div>
                       <h4 className="font-medium text-foreground group-hover:text-primary transition-colors">{result.title}</h4>
-                      <p className="text-sm text-muted-foreground">{result.type} • {result.subtitle}</p>
+                      <p className="text-sm text-muted-foreground">{result.type}</p>
                     </div>
                   </div>
                   <ArrowRight className="w-5 h-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-all transform group-hover:translate-x-1" />
@@ -93,7 +90,7 @@ export const GlobalSearch = () => {
               {['Invoices', 'Customers', 'Products', 'Reports'].map(suggestion => (
                 <button 
                   key={suggestion}
-                  onClick={() => setSearchTerm(suggestion.toLowerCase())}
+                  onClick={() => navigate('/' + suggestion.toLowerCase())}
                   className="p-4 rounded-xl border border-border bg-surface text-center hover:bg-muted/50 transition-colors text-sm font-medium text-muted-foreground hover:text-foreground"
                 >
                   {suggestion}

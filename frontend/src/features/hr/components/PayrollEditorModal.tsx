@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { AttendanceCalendar } from './AttendanceCalendar';
 import { hrApi } from '../api/hr.api';
 import notification from '@/core/services/NotificationService';
-import { IconX as X, IconDeviceFloppy as Save, IconClock as Clock, IconCalculator as Calculator, IconArrowLeft as ArrowLeft } from '@tabler/icons-react';
+import { IconArrowLeft as ArrowLeft } from '@tabler/icons-react';
 
 interface PayrollEditorModalProps {
   salarySlipId: string;
@@ -39,13 +39,12 @@ export const PayrollEditorModal: React.FC<PayrollEditorModalProps> = ({
   const [activeTab, setActiveTab] = useState<'payroll' | 'attendance' | 'audit'>('payroll');
 
   useEffect(() => {
-    fetchSlipDetails();
-  }, [salarySlipId]);
-
-  const fetchSlipDetails = async () => {
+    let active = true;
+    const load = async () => {
     try {
-      setLoading(true);
+
       const data = await hrApi.getSalarySlipById(salarySlipId);
+      if (!active) return;
       setSlip(data);
 
       setBasicSalary(Number(data.basicSalary) || 0);
@@ -73,14 +72,17 @@ export const PayrollEditorModal: React.FC<PayrollEditorModalProps> = ({
           startDate: startStr,
           endDate: endStr,
         });
-        setAttendances(attLogs);
+        if (active) setAttendances(attLogs);
       }
     } catch (err: any) {
       notification.error(err.message || 'Failed to load salary slip details');
     } finally {
-      setLoading(false);
+      if (active) setLoading(false);
     }
-  };
+    };
+    void load();
+    return () => { active = false; };
+  }, [salarySlipId]);
 
   // Instant Live Recalculations
   const grossSalary = useMemo(() => {
@@ -95,12 +97,6 @@ export const PayrollEditorModal: React.FC<PayrollEditorModalProps> = ({
     return Math.max(0, grossSalary - totalDeductions);
   }, [grossSalary, totalDeductions]);
 
-  const origBasic = Number(slip?.basicSalary) || 0;
-  const origAllowances = Number(slip?.allowances) || 0;
-  const origBonus = Number(slip?.bonus) || 0;
-  const origIncentives = Number(slip?.incentives) || 0;
-  const origGross = origBasic + origAllowances + origBonus + origIncentives;
-  const origDeductions = Number(slip?.deductions) || 0;
   const origNet = Number(slip?.netSalary) || 0;
 
   const diffNet = netSalary - origNet;

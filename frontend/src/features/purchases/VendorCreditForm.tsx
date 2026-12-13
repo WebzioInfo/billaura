@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { IconCreditCard as CreditCard, IconSettings as Settings, IconX as X, IconRefresh as RefreshCw, IconHelpCircle as HelpCircle, IconPlus as Plus } from '@tabler/icons-react';
+import { IconCreditCard as CreditCard, IconRefresh as RefreshCw } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import {
@@ -85,7 +85,11 @@ export const VendorCreditForm: React.FC = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, setValue, formState: { errors } } = form;
+  const { register, control, handleSubmit, getValues, setValue } = form;
+  const [watchedAdjustment, watchedTdsTcsType, watchedTdsTcsAmount, watchedVendorId] = useWatch({
+    control,
+    name: ['adjustment', 'tdsTcsType', 'tdsTcsAmount', 'vendorId'],
+  });
   const { append } = useFieldArray({ control, name: 'items' });
 
   // Queries
@@ -118,20 +122,18 @@ export const VendorCreditForm: React.FC = () => {
   const accounts = useMemo(() => ensureArray(accountsData), [accountsData]);
 
   useEffect(() => {
-    if (!isEditMode && nextNoData?.nextNumber && !watch('creditNoteNo')) {
+    if (!isEditMode && nextNoData?.nextNumber && !getValues('creditNoteNo')) {
       setValue('creditNoteNo', nextNoData.nextNumber);
     }
-  }, [nextNoData, isEditMode, setValue, watch]);
+  }, [nextNoData, isEditMode, setValue, getValues]);
 
-  const vendorId = watch('vendorId');
-  const items = useWatch({ control, name: 'items' }) || [];
-  const adjustmentValue = watch('adjustment') || 0;
-  const tdsTcsType = watch('tdsTcsType') || 'NONE';
-  const tdsTcsAmount = watch('tdsTcsAmount') || 0;
 
-  const selectedVendor = useMemo(() => {
-    return vendors.find((v: any) => v.id === vendorId);
-  }, [vendorId, vendors]);
+  const watchedRows = useWatch({ control, name: 'items' });
+  const items = React.useMemo(() => watchedRows ?? [], [watchedRows]);
+  const adjustmentValue = watchedAdjustment || 0;
+  const tdsTcsType = watchedTdsTcsType || 'NONE';
+  const tdsTcsAmount = watchedTdsTcsAmount || 0;
+
 
   // Calculations
   const totals = useMemo(() => {
@@ -271,7 +273,7 @@ export const VendorCreditForm: React.FC = () => {
       </label>
       <div className="flex-1 max-w-lg">
         <SearchableSelect
-          value={watch('vendorId') || ''}
+          value={watchedVendorId || ''}
           onChange={(val) => setValue('vendorId', val, { shouldValidate: true })}
           options={vendors}
           mapOption={(v) => ({

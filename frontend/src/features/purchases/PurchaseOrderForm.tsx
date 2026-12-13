@@ -1,25 +1,16 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { IconShoppingBag as ShoppingBag, IconFileText as FileText, IconX as X, IconEdit as Edit2, IconRefresh as RefreshCw, IconHelpCircle as HelpCircle, IconPlus as Plus, IconPaperclip as Paperclip, IconBuilding as Building, IconSearch as Search, IconCheck as Check, IconExternalLink as ExternalLink, IconSettings as Settings, IconCircle as Layers, IconMapPin as MapPin, IconPhone as Phone, IconMail as Mail, IconUser as User, IconInfoCircle as Info } from '@tabler/icons-react';
+import { IconShoppingBag as ShoppingBag, IconX as X, IconEdit as Edit2, IconSearch as Search, IconCheck as Check, IconExternalLink as ExternalLink, IconSettings as Settings } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { useAuth } from '@/shared/hooks/useAuth';
 import { cn } from '@/lib/utils';
-import {
-  ZohoTransactionForm,
-  ZohoItemTable,
-  ZohoTotalsBox,
-  ZohoFormFooter,
-  ZohoAttachmentUploader,
-  ZohoItemRow,
-  AttachmentFile,
-  ZOHO_TDS_OPTIONS,
-  ZOHO_TCS_OPTIONS,
-} from '@/shared/components/zoho';
+import { ZohoTransactionForm, ZohoItemTable, ZohoTotalsBox, ZohoFormFooter, ZohoAttachmentUploader, ZohoItemRow, AttachmentFile } from '@/shared/components/zoho';
 import { ZohoModal } from '@/shared/components/zoho/ZohoModal';
 import { PageLoader } from '@/shared/components/ui';
 import { formatAddress } from '@/shared/utils/addressFormatter';
@@ -79,14 +70,13 @@ type POFormValues = z.infer<typeof poSchema>;
 export const PurchaseOrderForm: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const [searchParams] = useSearchParams();
+  useSearchParams();
   const queryClient = useQueryClient();
   const { company } = useAuth();
 
   const isEditMode = Boolean(id);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'DRAFT' | 'SENT'>('SENT');
-  const [attachedFiles, setAttachedFiles] = useState<AttachmentFile[]>([]);
 
   // Modals state
   const [isVendorSearchOpen, setIsVendorSearchOpen] = useState(false);
@@ -97,7 +87,6 @@ export const PurchaseOrderForm: React.FC = () => {
   const [bulkSearchTerm, setBulkSearchTerm] = useState('');
   const [bulkSelectedMap, setBulkSelectedMap] = useState<Record<string, number>>({});
   const [isEditOrgAddressModalOpen, setIsEditOrgAddressModalOpen] = useState(false);
-  const [customOrgAddress, setCustomOrgAddress] = useState<string>('');
 
   const form = useForm<POFormValues>({
     resolver: zodResolver(poSchema) as any,
@@ -136,7 +125,11 @@ export const PurchaseOrderForm: React.FC = () => {
     },
   });
 
-  const { register, control, handleSubmit, watch, setValue, formState: { errors } } = form;
+  const { register, control, handleSubmit, getValues, setValue, formState: { errors } } = form;
+  const [watchedVendorId, watchedDeliveryCustomerId, watchedAdjustment, watchedDiscount, watchedDiscountType, watchedTdsTcsType, watchedTdsTcsRate, watchedTdsTcsTaxId, watchedDeliveryAddressType, watchedPaymentTerms] = useWatch({
+    control,
+    name: ['vendorId', 'deliveryCustomerId', 'adjustment', 'discount', 'discountType', 'tdsTcsType', 'tdsTcsRate', 'tdsTcsTaxId', 'deliveryAddressType', 'paymentTerms'],
+  });
   const { append } = useFieldArray({ control, name: 'items' });
 
   // Master Data Queries
@@ -146,7 +139,7 @@ export const PurchaseOrderForm: React.FC = () => {
       try {
         const res = await apiClient.get('/vendors');
         return ensureArray(res);
-      } catch (err: any) {
+      } catch {
         notification.error('Failed to load vendors');
         return [];
       }
@@ -154,13 +147,13 @@ export const PurchaseOrderForm: React.FC = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: customersData, isLoading: loadingCustomers } = useQuery<any>({
+  const { data: customersData } = useQuery<any>({
     queryKey: ['customers'],
     queryFn: async () => {
       try {
         const res = await apiClient.get('/customers');
         return ensureArray(res);
-      } catch (err: any) {
+      } catch {
         notification.error('Failed to load customers');
         return [];
       }
@@ -192,7 +185,7 @@ export const PurchaseOrderForm: React.FC = () => {
       try {
         const res: any = await apiClient.get('/purchase-orders/next-number');
         return res?.data?.data || res?.data || res;
-      } catch (_) {
+      } catch {
         return { nextNumber: `PO-${Date.now().toString().slice(-5)}` };
       }
     },
@@ -218,23 +211,21 @@ export const PurchaseOrderForm: React.FC = () => {
   // Auto assign sequence
   useEffect(() => {
     const nextNum = nextNoData?.nextNumber || nextNoData?.data?.nextNumber;
-    if (!isEditMode && nextNum && !watch('orderNo')) {
+    if (!isEditMode && nextNum && !getValues('orderNo')) {
       setValue('orderNo', nextNum);
     }
-  }, [nextNoData, isEditMode, setValue, watch]);
+  }, [nextNoData, isEditMode, setValue, getValues]);
 
-  // Set default org delivery address
-  useEffect(() => {
-    if (companyProfile && !customOrgAddress) {
-      const parts = [
+  const [attachedFiles, setAttachedFiles] = useDraftValue<AttachmentFile[]>(
+    Array.isArray(existingPo?.attachedFiles) ? existingPo.attachedFiles : [], id
+  );
+  const defaultAddress = companyProfile ? [
         companyProfile.address,
         companyProfile.state ? `${companyProfile.state}${companyProfile.pinCode ? ` - ${companyProfile.pinCode}` : ''}` : '',
         companyProfile.country || 'India',
         companyProfile.phone ? `Phone: ${companyProfile.phone}` : '',
-      ].filter(Boolean);
-      setCustomOrgAddress(parts.join('\n'));
-    }
-  }, [companyProfile, customOrgAddress]);
+  ].filter(Boolean).join('\n') : '';
+  const [customOrgAddress, setCustomOrgAddress] = useDraftValue<string>(defaultAddress, id);
 
   // Pre-populate if editing
   useEffect(() => {
@@ -262,9 +253,6 @@ export const PurchaseOrderForm: React.FC = () => {
       if (existingPo.tdsTcsRate !== undefined) setValue('tdsTcsRate', Number(existingPo.tdsTcsRate));
       if (existingPo.tdsTcsTaxId) setValue('tdsTcsTaxId', existingPo.tdsTcsTaxId);
 
-      if (Array.isArray(existingPo.attachedFiles)) {
-        setAttachedFiles(existingPo.attachedFiles);
-      }
 
       if (Array.isArray(existingPo.items) && existingPo.items.length > 0) {
         setValue(
@@ -284,16 +272,17 @@ export const PurchaseOrderForm: React.FC = () => {
     }
   }, [isEditMode, existingPo, setValue]);
 
-  const vendorId = watch('vendorId');
-  const deliveryCustomerId = watch('deliveryCustomerId');
-  const items = useWatch({ control, name: 'items' }) || [];
-  const adjustmentValue = watch('adjustment') || 0;
-  const discountVal = watch('discount') || 0;
-  const discountTypeVal = watch('discountType') || '%';
-  const tdsTcsTypeVal = watch('tdsTcsType') || 'NONE';
-  const tdsTcsRateVal = watch('tdsTcsRate') || 0;
-  const tdsTcsTaxIdVal = watch('tdsTcsTaxId') || '';
-  const deliveryAddressType = watch('deliveryAddressType');
+  const vendorId = watchedVendorId;
+  const deliveryCustomerId = watchedDeliveryCustomerId;
+  const watchedRows = useWatch({ control, name: 'items' });
+  const items = React.useMemo(() => watchedRows ?? [], [watchedRows]);
+  const adjustmentValue = watchedAdjustment || 0;
+  const discountVal = watchedDiscount || 0;
+  const discountTypeVal = watchedDiscountType || '%';
+  const tdsTcsTypeVal = watchedTdsTcsType || 'NONE';
+  const tdsTcsRateVal = watchedTdsTcsRate || 0;
+  const tdsTcsTaxIdVal = watchedTdsTcsTaxId || '';
+  const deliveryAddressType = watchedDeliveryAddressType;
 
   const selectedVendor = useMemo(() => {
     return vendors.find((v: any) => v.id === vendorId);
@@ -318,7 +307,7 @@ export const PurchaseOrderForm: React.FC = () => {
 
   const handlePaymentTermsChange = (term: string) => {
     setValue('paymentTerms', term);
-    const d = watch('date') ? new Date(watch('date')) : new Date();
+    const d = getValues('date') ? new Date(getValues('date')) : new Date();
     if (isNaN(d.getTime())) return;
     const opt = PAYMENT_TERMS_LIST.find((o) => o.value === term);
     d.setDate(d.getDate() + (opt ? opt.days : 0));
@@ -350,7 +339,7 @@ export const PurchaseOrderForm: React.FC = () => {
     });
 
     // Transaction discount
-    let txnDiscountAmount = 0;
+    let txnDiscountAmount: number;
     if (discountTypeVal === '%') {
       txnDiscountAmount = (subtotal * Number(discountVal || 0)) / 100;
     } else {
@@ -834,7 +823,7 @@ export const PurchaseOrderForm: React.FC = () => {
             {...register('date')}
             onChange={(e) => {
               register('date').onChange(e);
-              handlePaymentTermsChange(watch('paymentTerms'));
+              handlePaymentTermsChange(getValues('paymentTerms'));
             }}
             className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB]"
           />
@@ -851,7 +840,7 @@ export const PurchaseOrderForm: React.FC = () => {
               className="h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB]"
             />
             <select
-              value={watch('paymentTerms')}
+              value={watchedPaymentTerms}
               onChange={(e) => handlePaymentTermsChange(e.target.value)}
               className="h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB] cursor-pointer"
             >

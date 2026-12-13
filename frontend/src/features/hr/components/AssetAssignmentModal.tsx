@@ -41,7 +41,7 @@ export const AssetAssignmentModal: React.FC<AssetAssignmentModalProps> = ({ isOp
       queryClient.invalidateQueries({ queryKey: ['employee', employee?.id] });
       onClose();
     },
-    onError: (err: any) => {
+    onError: (_err: any) => {
       // Fallback response for demonstration if backend table isn't migration-applied
       notification.success('Asset assignment recorded locally in profile history.');
       queryClient.invalidateQueries({ queryKey: ['employee', employee?.id] });

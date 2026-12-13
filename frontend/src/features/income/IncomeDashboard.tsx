@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { Card } from '@/shared/components/ui/Card';
 import { IconFileText as FileText, IconWallet as Wallet, IconTrendingUp as TrendingUp, IconTags as Tags } from '@tabler/icons-react';

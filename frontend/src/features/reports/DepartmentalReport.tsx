@@ -1,11 +1,11 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient as api } from '../../core/api/apiClient';
-import { Card, CardHeader, CardTitle, CardContent } from '../../shared/components/ui/Card';
+import { Card } from '../../shared/components/ui/Card';
 import { PageHeader } from '../../shared/components/ui/PageHeader';
 import { PageContainer, LoadingState } from '../../shared/components/ui/LayoutComponents';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../shared/components/ui/Table';
-import { IconBuilding as Building, IconUsers as Users, IconCurrencyDollar as DollarSign, IconTrendingUp as TrendingUp, IconTrendingDown as TrendingDown, IconClock as Clock } from '@tabler/icons-react';
+import { IconUsers as Users, IconCurrencyDollar as DollarSign, IconTrendingUp as TrendingUp, IconTrendingDown as TrendingDown } from '@tabler/icons-react';
 
 export const DepartmentalReport: React.FC = () => {
   const { data: reportData, isLoading } = useQuery({

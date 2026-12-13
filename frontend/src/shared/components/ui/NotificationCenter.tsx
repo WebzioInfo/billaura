@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { IconBell as Bell, IconCheck as Check, IconSettings as Settings, IconX as X, IconActivity as Activity, IconAlertTriangle as AlertTriangle, IconInfoCircle as Info } from '@tabler/icons-react';
+import { IconBell as Bell, IconCheck as Check, IconSettings as Settings, IconAlertTriangle as AlertTriangle, IconInfoCircle as Info } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
-import { useCommandPaletteStore } from '@/store/commandPaletteStore';
 
 interface Notification {
   id: string;

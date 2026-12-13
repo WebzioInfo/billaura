@@ -6,31 +6,13 @@ const DEFAULT_ORIGINS = [
   'https://billaura-sage.vercel.app'
 ];
 
-function applyCorsHeaders(req, res) {
-  const requestOrigin = req && req.headers ? req.headers.origin : undefined;
-  if (requestOrigin) {
-    res.setHeader('Access-Control-Allow-Origin', requestOrigin);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Vary', 'Origin');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'Content-Type,Authorization,Accept,x-company-id,x-tenant-id,x-request-id,Cache-Control,Pragma,Expires,X-CSRF-Token,X-Requested-With'
-  );
-  res.setHeader('Access-Control-Expose-Headers', 'x-request-id');
-}
-
 let isInitialized = false;
 let initPromise = null;
 let cachedExpressApp = null;
-let startupLogs = [];
+
 
 const log = (msg) => {
   const entry = `[${new Date().toISOString()}] ${msg}`;
-  startupLogs.push(entry);
   console.log(entry);
 };
 
@@ -102,7 +84,7 @@ async function bootstrap() {
     throw new Error(`Failed to load AppModule from ${resolvedBase}: ${err.message}\nStack: ${err.stack}`);
   }
 
-  const app = await NestFactory.create(AppModule, new ExpressAdapter(expressApp), { bufferLogs: true });
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(expressApp), { bufferLogs: true, abortOnError: false });
   log(`NestFactory created (${(performance.now() - bootstrapStart).toFixed(2)} ms)`);
 
   const logger = app.get(AppLogger);
@@ -121,6 +103,9 @@ async function bootstrap() {
     app.enableCors(corsOptions(allowedOrigins));
   }
 
+  app.use(express.json({ limit: '2mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+  expressApp.set('trust proxy', 1);
   const helmetMiddleware = helmet.default || helmet;
   app.use(helmetMiddleware());
 
@@ -136,7 +121,8 @@ async function bootstrap() {
     }),
   );
   app.useGlobalFilters(new AllExceptionsFilter(logger));
-  app.useGlobalInterceptors(new RequestContextInterceptor(), new ResponseEnvelopeInterceptor());
+  const { NoCacheInterceptor } = require(path.join(resolvedBase, 'common/interceptors/no-cache.interceptor.js'));
+  app.useGlobalInterceptors(new RequestContextInterceptor(), new ResponseEnvelopeInterceptor(), new NoCacheInterceptor());
 
   log("START app.init()");
   await app.init();
@@ -148,13 +134,6 @@ async function bootstrap() {
 }
 
 module.exports = async (req, res) => {
-  applyCorsHeaders(req, res);
-
-  if (req.method === 'OPTIONS') {
-    res.statusCode = 204;
-    return res.end();
-  }
-
   try {
     if (!isInitialized) {
       if (!initPromise) {
@@ -166,13 +145,12 @@ module.exports = async (req, res) => {
   } catch (err) {
     initPromise = null;
     console.error(`[CRITICAL HANDLER ERROR] ${err.message}`, err);
-    applyCorsHeaders(req, res);
+    if (res.headersSent) return res.end();
     res.setHeader('Content-Type', 'application/json');
     res.statusCode = 500;
     return res.end(JSON.stringify({
-      error: "Backend Startup Error",
-      message: err.message,
-      logs: startupLogs
+      error: "Service unavailable",
+      message: "Unable to start the API. Please try again shortly."
     }));
   }
 };

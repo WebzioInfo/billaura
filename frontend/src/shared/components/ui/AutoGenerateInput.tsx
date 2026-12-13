@@ -24,7 +24,7 @@ export const AutoGenerateInput = React.forwardRef<HTMLInputElement, AutoGenerate
         } else {
           throw new Error('Failed to fetch sequence');
         }
-      } catch (err) {
+      } catch {
         notification.error('Failed to auto-generate code');
       } finally {
         setLoading(false);

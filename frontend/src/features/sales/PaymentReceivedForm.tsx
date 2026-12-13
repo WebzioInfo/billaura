@@ -1,3 +1,4 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -71,20 +72,10 @@ export const PaymentReceivedForm: React.FC = () => {
   // Sync tab with URL query parameter
   const transactionTypeParam = searchParams.get('transaction_type');
   const isInitialAdvance = transactionTypeParam === 'customer_advance';
-  const [activeTab, setActiveTab] = useState<'INVOICE_PAYMENT' | 'CUSTOMER_ADVANCE'>(
-    isInitialAdvance ? 'CUSTOMER_ADVANCE' : 'INVOICE_PAYMENT'
-  );
-
-  useEffect(() => {
-    if (transactionTypeParam === 'customer_advance') {
-      setActiveTab('CUSTOMER_ADVANCE');
-    } else {
-      setActiveTab('INVOICE_PAYMENT');
-    }
-  }, [transactionTypeParam]);
+  const activeTab = isInitialAdvance ? 'CUSTOMER_ADVANCE' : 'INVOICE_PAYMENT';
 
   const handleTabSwitch = (tab: 'INVOICE_PAYMENT' | 'CUSTOMER_ADVANCE') => {
-    setActiveTab(tab);
+
     const newParams = new URLSearchParams(searchParams);
     if (tab === 'CUSTOMER_ADVANCE') {
       newParams.set('transaction_type', 'customer_advance');
@@ -114,7 +105,6 @@ export const PaymentReceivedForm: React.FC = () => {
   const [paymentDate, setPaymentDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [paymentNumber, setPaymentNumber] = useState<string>('');
   const [paymentMode, setPaymentMode] = useState<string>('Cash');
-  const [depositToId, setDepositToId] = useState<string>('');
   const [referenceNumber, setReferenceNumber] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [files, setFiles] = useState<Array<{ name: string; size?: number }>>([]);
@@ -123,13 +113,11 @@ export const PaymentReceivedForm: React.FC = () => {
   // Invoice Payment Specific Fields
   const [taxDeducted, setTaxDeducted] = useState<'NO' | 'YES_TDS'>('NO');
   const [tdsSection, setTdsSection] = useState<string>('194C-CORP');
-  const [tdsAmount, setTdsAmount] = useState<number>(0);
-  const [allocations, setAllocations] = useState<{ [invoiceId: string]: number }>({});
+  const [today] = useState(() => new Date());
   const [invoiceDateFilter, setInvoiceDateFilter] = useState<string>('ALL');
   const [isDateFilterOpen, setIsDateFilterOpen] = useState<boolean>(false);
 
   // Customer Advance Specific Fields
-  const [placeOfSupply, setPlaceOfSupply] = useState<string>('[KL] - Kerala');
   const [descriptionOfSupply, setDescriptionOfSupply] = useState<string>('');
   const [advanceTaxId, setAdvanceTaxId] = useState<string>('');
 
@@ -139,17 +127,13 @@ export const PaymentReceivedForm: React.FC = () => {
     apiClient.get('/receipts/next-number')
       .then((res: any) => {
         if (!isMounted) return;
-        const nextNo = res.data?.data || res.data || '';
+        const nextNo = res?.data?.data ?? res?.data ?? res;
         if (nextNo && typeof nextNo === 'string') {
-          setPaymentNumber(nextNo);
-        } else {
-          setPaymentNumber(`RCP-${Math.floor(1000 + Math.random() * 9000)}`);
+          setPaymentNumber(current => current || nextNo);
         }
       })
       .catch(() => {
-        if (isMounted) {
-          setPaymentNumber(`RCP-${Math.floor(1000 + Math.random() * 9000)}`);
-        }
+        // A blank number lets the backend assign it when the receipt posts.
       });
     return () => { isMounted = false; };
   }, []);
@@ -157,22 +141,25 @@ export const PaymentReceivedForm: React.FC = () => {
   // Auto-populate when invoiceId is passed in URL query
   useEffect(() => {
     if (queryInvoiceId) {
-      apiClient.get(`/sales/invoices/${queryInvoiceId}`)
+      const controller = new AbortController();
+      apiClient.get(`/sales/invoices/${queryInvoiceId}`, { signal: controller.signal })
         .then((res: any) => {
           const inv = res.data?.data || res.data;
           if (inv) {
-            if (inv.businessPartnerId && !customerId) {
-              setCustomerId(inv.businessPartnerId);
+            if (inv.businessPartnerId) {
+              setCustomerId(current => current || inv.businessPartnerId);
             }
             const unpaid = Math.max(0, Number(inv.grandTotal || 0) - Number(inv.amountPaid || 0));
             if (unpaid > 0) {
-              setAmountReceived(Number(unpaid.toFixed(2)));
-              setAllocations({ [inv.id]: Number(unpaid.toFixed(2)) });
+              setAmountReceived(current => current || Number(unpaid.toFixed(2)));
+
             }
           }
         })
-        .catch(() => {});
+        .catch(() => { if (!controller.signal.aborted) notification.error("Could not load the selected invoice"); });
+      return () => controller.abort();
     }
+    return undefined;
   }, [queryInvoiceId]);
 
   // Fetch Customers
@@ -189,17 +176,10 @@ export const PaymentReceivedForm: React.FC = () => {
   }, [customers, customerId]);
 
   // Set default place of supply when customer is chosen
-  useEffect(() => {
-    if (selectedCustomer) {
-      const stateName = selectedCustomer.state || selectedCustomer.billingState || 'Kerala';
-      const matched = INDIAN_STATES.find(
-        (s) => s.name.toLowerCase() === stateName.toLowerCase() || s.label.toLowerCase().includes(stateName.toLowerCase())
-      );
-      if (matched) {
-        setPlaceOfSupply(matched.label);
-      }
-    }
-  }, [selectedCustomer]);
+  const stateName = selectedCustomer?.state || selectedCustomer?.billingState || 'Kerala';
+  const defaultPlace = INDIAN_STATES.find(state =>
+    state.name.toLowerCase() === stateName.toLowerCase() || state.label.toLowerCase().includes(stateName.toLowerCase()));
+  const [placeOfSupply, setPlaceOfSupply] = useDraftValue(defaultPlace?.label ?? '[KL] - Kerala', customerId);
 
   // Fetch Cash & Bank Accounts
   const { data: accounts = [] } = useQuery({
@@ -210,17 +190,10 @@ export const PaymentReceivedForm: React.FC = () => {
     },
   });
 
-  useEffect(() => {
-    if (accounts.length > 0 && !depositToId) {
-      const petty = accounts.find((a: any) =>
-        a.accountType === 'CASH' ||
-        a.name?.toLowerCase().includes('petty') ||
-        a.name?.toLowerCase().includes('cash')
-      );
-      const chosen = petty || accounts[0];
-      setDepositToId(chosen.ledgerId || chosen.accountId || chosen.id);
-    }
-  }, [accounts, depositToId]);
+  const defaultAccount = accounts.find((account: any) => account.accountType === 'CASH' ||
+    account.name?.toLowerCase().includes('cash')) ?? accounts[0];
+  const [depositToId, setDepositToId] = useDraftValue<string>(
+    defaultAccount?.ledgerId ?? defaultAccount?.accountId ?? defaultAccount?.id ?? '', null);
 
   // Fetch Invoices for Selected Customer (only relevant for Invoice Payment)
   const { data: customerInvoices = [] } = useQuery<Invoice[]>({
@@ -241,7 +214,7 @@ export const PaymentReceivedForm: React.FC = () => {
     );
 
     if (invoiceDateFilter === 'THIS_MONTH') {
-      const now = new Date();
+      const now = today;
       return valid.filter((inv) => {
         const d = new Date(inv.date);
         return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
@@ -249,45 +222,39 @@ export const PaymentReceivedForm: React.FC = () => {
     }
 
     if (invoiceDateFilter === 'LAST_30_DAYS') {
-      const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const cutoff = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
       return valid.filter((inv) => new Date(inv.date) >= cutoff);
     }
 
     return valid;
-  }, [customerInvoices, invoiceDateFilter]);
+  }, [customerInvoices, invoiceDateFilter, today]);
 
-  // FIFO auto allocation for Invoice Payment
-  useEffect(() => {
-    if (activeTab === 'CUSTOMER_ADVANCE') {
-      return;
+  const withholdingRate = TDS_SECTIONS.find(section => section.code === tdsSection)?.rate ?? 2;
+  const autoTds = taxDeducted === 'YES_TDS' && !isInitialAdvance
+    ? Number((amountReceived * withholdingRate / 100).toFixed(2)) : 0;
+  const [tdsAmount, setTdsAmount] = useDraftValue(autoTds, [customerId, activeTab, taxDeducted, tdsSection, amountReceived].join('|'));
+  const credit = amountReceived + tdsAmount;
+
+  // Apply credit to the requested invoice before falling back to FIFO.
+  const defaults = useMemo(() => {
+    const result: Record<string, number> = {};
+    let remaining = Math.round(credit * 100);
+    if (isInitialAdvance) return result;
+    const ordered = [...unpaidInvoices].sort((a, b) =>
+      Number(b.id === queryInvoiceId) - Number(a.id === queryInvoiceId) ||
+      new Date(a.date).getTime() - new Date(b.date).getTime());
+    for (const invoice of ordered) {
+      if (remaining <= 0) break;
+      const due = Math.round((Number(invoice.grandTotal) - Number(invoice.amountPaid || 0)) * 100);
+      if (due <= 0) continue;
+      const applied = Math.min(remaining, due);
+      result[invoice.id] = applied / 100;
+      remaining -= applied;
     }
-
-    let remaining = amountReceived;
-    const newAllocations: { [invoiceId: string]: number } = {};
-    const sorted = [...unpaidInvoices].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-    sorted.forEach((inv) => {
-      if (remaining <= 0) return;
-      const unpaid = Number(inv.grandTotal) - Number(inv.amountPaid || 0);
-      const alloc = Math.min(remaining, unpaid);
-      newAllocations[inv.id] = Number(alloc.toFixed(2));
-      remaining -= alloc;
-    });
-
-    setAllocations(newAllocations);
-  }, [amountReceived, unpaidInvoices, activeTab]);
-
-  // Dynamic TDS calculation for Invoice Payment
-  useEffect(() => {
-    if (taxDeducted === 'YES_TDS' && activeTab === 'INVOICE_PAYMENT') {
-      const selectedSec = TDS_SECTIONS.find((s) => s.code === tdsSection);
-      const rate = selectedSec ? selectedSec.rate : 2.0;
-      const calc = Number(((amountReceived * rate) / 100).toFixed(2));
-      setTdsAmount(calc);
-    } else {
-      setTdsAmount(0);
-    }
-  }, [taxDeducted, tdsSection, amountReceived, activeTab]);
+    return result;
+  }, [credit, isInitialAdvance, unpaidInvoices, queryInvoiceId]);
+  const [allocations, setAllocations] = useDraftValue(defaults,
+    [customerId, activeTab, credit, invoiceDateFilter, queryInvoiceId].join('|'));
 
   const totalAllocated = useMemo(() => {
     if (activeTab === 'CUSTOMER_ADVANCE') return 0;
@@ -296,8 +263,8 @@ export const PaymentReceivedForm: React.FC = () => {
 
   const excessAmount = useMemo(() => {
     if (activeTab === 'CUSTOMER_ADVANCE') return 0;
-    return Math.max(0, amountReceived - totalAllocated);
-  }, [amountReceived, totalAllocated, activeTab]);
+    return Math.max(0, credit - totalAllocated);
+  }, [credit, totalAllocated, activeTab]);
 
   const handleClearAllocations = () => {
     setAllocations({});

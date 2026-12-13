@@ -1,7 +1,8 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { IconSearch as Search, IconBook as BookOpen, IconPrinter as Printer, IconDownload as Download, IconArrowsSort as ArrowUpDown, IconChevronRight as ChevronRight, IconArrowLeft as ArrowLeft, IconX as X, IconAlertCircle as AlertCircle, IconFileSpreadsheet as FileSpreadsheet } from '@tabler/icons-react';
+import { IconSearch as Search, IconBook as BookOpen, IconPrinter as Printer, IconDownload as Download, IconArrowsSort as ArrowUpDown, IconArrowLeft as ArrowLeft, IconX as X, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import { useDynamicTitle } from '@/shared/hooks/useDynamicTitle';
 import notification from '@/core/services/NotificationService';
@@ -48,7 +49,8 @@ export function LedgerInquiry() {
   // Search query state for switching accounts
   const [searchVal, setSearchVal] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [lookup, setLookup] = useState<{ term: string; results: any[] }>();
+  const searchResults = lookup?.term === searchVal ? lookup.results : [];
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   // Filter states
@@ -63,7 +65,7 @@ export function LedgerInquiry() {
   // Table sorting states
   const [sortField, setSortField] = useState<string>('date');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
-  const [page, setPage] = useState<number>(1);
+
   const [pageSize, setPageSize] = useState<number>(100);
 
   // Invoice / source doc slide drawer preview
@@ -73,30 +75,7 @@ export function LedgerInquiry() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Hotkeys binding
-  useEffect(() => {
-    const handleGlobalKeys = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
-        e.preventDefault();
-        handlePrint();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
-        e.preventDefault();
-        handleExportExcel();
-      }
-      if (e.key === 'Escape') {
-        setPreviewDoc(null);
-        setIsSearching(false);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeys);
-    return () => window.removeEventListener('keydown', handleGlobalKeys);
-  }, [ledgerId]);
+
 
   // Click outside listener for search popup
   useEffect(() => {
@@ -112,27 +91,27 @@ export function LedgerInquiry() {
   // Dynamic Ledger Lookup Search query
   useEffect(() => {
     if (!searchVal.trim()) {
-      setSearchResults([]);
       return;
     }
+    const controller = new AbortController();
     const delay = setTimeout(async () => {
       try {
         const res = await apiClient.get('/accounts/lookup', {
-          params: { search: searchVal, limit: 8 },
+          params: { search: searchVal, limit: 8 }, signal: controller.signal,
         });
-        setSearchResults(res.data?.data || res.data || []);
+        if (controller.signal.aborted) return;
+        const results = res?.data?.data ?? res?.data ?? res;
+        setLookup({ term: searchVal, results: Array.isArray(results) ? results : [] });
         setSelectedIndex(0);
       } catch {
-        setSearchResults([]);
+        if (!controller.signal.aborted) setLookup(undefined);
       }
     }, 120);
-    return () => clearTimeout(delay);
+    return () => { controller.abort(); clearTimeout(delay); };
   }, [searchVal]);
 
   // Reset page when filters or ledger change
-  useEffect(() => {
-    setPage(1);
-  }, [ledgerId, startDate, endDate, voucherType, minAmount, maxAmount, textSearch, pageSize]);
+  const [page, setPage] = useDraftValue(1, JSON.stringify([ledgerId, startDate, endDate, voucherType, minAmount, maxAmount, textSearch, pageSize]));
 
   // Main ledger inquiry details query
   const { data: inquiryData, isLoading } = useQuery({
@@ -158,8 +137,8 @@ export function LedgerInquiry() {
 
   useDynamicTitle(inquiryData?.ledger?.name || 'Ledger Inquiry');
 
-  // Calculate Date Ranges
-  useEffect(() => {
+  const changeDateRange = (dateRange: string) => {
+    setDateRange(dateRange);
     const today = new Date().toISOString().split('T')[0];
     if (dateRange === 'ALL') {
       setStartDate('');
@@ -202,11 +181,12 @@ export function LedgerInquiry() {
       setStartDate(startOfMonth.toISOString().split('T')[0]);
       setEndDate(today);
     } else if (dateRange === 'FY') {
-      const currentYear = new Date().getFullYear();
+      const now = new Date();
+      const currentYear = now.getFullYear() - (now.getMonth() < 3 ? 1 : 0);
       setStartDate(`${currentYear}-04-01`);
       setEndDate(`${currentYear + 1}-03-31`);
     }
-  }, [dateRange]);
+  };
 
   // Search input keyboard navigation
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -236,12 +216,30 @@ export function LedgerInquiry() {
 
   // Reset filters
   const handleClearFilters = () => {
-    setDateRange('FY');
+    changeDateRange('ALL');
     setVoucherType('');
     setMinAmount('');
     setMaxAmount('');
     setTextSearch('');
   };
+
+  // Sort transactions
+  const sortedTransactions = useMemo(() => {
+    const items = [...(inquiryData?.transactions || inquiryData?.allTransactions || [])];
+    return items.sort((a: any, b: any) => {
+      let valA = a[sortField];
+      let valB = b[sortField];
+
+      if (sortField === 'date') {
+        valA = new Date(valA).getTime();
+        valB = new Date(valB).getTime();
+      }
+
+      if (valA < valB) return sortAsc ? -1 : 1;
+      if (valA > valB) return sortAsc ? 1 : -1;
+      return 0;
+    });
+  }, [inquiryData, sortField, sortAsc]);
 
   // Export handlers
   const handleExportExcel = () => {
@@ -304,23 +302,30 @@ export function LedgerInquiry() {
     });
   };
 
-  // Sort transactions
-  const sortedTransactions = useMemo(() => {
-    const items = [...(inquiryData?.transactions || inquiryData?.allTransactions || [])];
-    return items.sort((a: any, b: any) => {
-      let valA = a[sortField];
-      let valB = b[sortField];
-
-      if (sortField === 'date') {
-        valA = new Date(valA).getTime();
-        valB = new Date(valB).getTime();
+  // Hotkeys binding
+  useEffect(() => {
+    const handleGlobalKeys = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
       }
-
-      if (valA < valB) return sortAsc ? -1 : 1;
-      if (valA > valB) return sortAsc ? 1 : -1;
-      return 0;
-    });
-  }, [inquiryData, sortField, sortAsc]);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        handlePrint();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        handleExportExcel();
+      }
+      if (e.key === 'Escape') {
+        setPreviewDoc(null);
+        setIsSearching(false);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeys);
+    return () => window.removeEventListener('keydown', handleGlobalKeys);
+  });
 
   // Construct meta information line
   const metaLine = useMemo(() => {
@@ -583,7 +588,7 @@ export function LedgerInquiry() {
               {/* Date Range Dropdown */}
               <select
                 value={dateRange}
-                onChange={(e) => setDateRange(e.target.value)}
+                onChange={(e) => changeDateRange(e.target.value)}
                 className="h-[32px] px-2.5 bg-white border border-[#d9dce3] rounded-[4px] text-[13px] text-[#333] focus:border-[#408dfb] outline-none cursor-pointer"
               >
                 <option value="ALL">All Time (All History)</option>

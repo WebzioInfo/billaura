@@ -1,6 +1,7 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useRef, KeyboardEvent } from 'react';
 import { IconSearch as Search, IconLoader2 as Loader2, IconCheck as Check, IconChevronDown as ChevronDown, IconCirclePlus as PlusCircle } from '@tabler/icons-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 
@@ -8,7 +9,7 @@ const HighlightMatch = ({ text, match }: { text: string; match: string }) => {
   if (!text) return null;
   if (!match.trim()) return <>{text}</>;
 
-  const escapedMatch = match.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+  const escapedMatch = match.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
   const regex = new RegExp(`(${escapedMatch})`, 'gi');
   const parts = text.split(regex);
 
@@ -53,11 +54,10 @@ export const LedgerLookup = ({
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [activeIndex, setActiveIndex] = useState(-1);
+
   const [showCreateModal, setShowCreateModal] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const queryClient = useQueryClient();
 
   // Debounce search input
   useEffect(() => {
@@ -87,10 +87,8 @@ export const LedgerLookup = ({
 
   const options = Array.isArray(response) ? response : (Array.isArray(response?.data) ? response.data : []);
 
-  // Reset active index when options change
-  useEffect(() => {
-    setActiveIndex(-1);
-  }, [options]);
+  const [activeIndex, setActiveIndex] = useDraftValue(-1, response);
+
 
   // Close when clicking outside
   useEffect(() => {
@@ -104,18 +102,8 @@ export const LedgerLookup = ({
   }, []);
 
   // Sync selected item label
-  const [selectedLabel, setSelectedLabel] = useState('');
-  const [selectedDetail, setSelectedDetail] = useState<any>(null);
 
-  useEffect(() => {
-    if (value && options.length > 0) {
-      const found = options.find((opt: any) => opt.id === value);
-      if (found) {
-        setSelectedLabel(found.name);
-        setSelectedDetail(found);
-      }
-    }
-  }, [value, options]);
+  const found = options.find((option: any) => option.id === value);
 
   // If initial value isn't loaded/found in options, fetch it specifically
   const { data: singleAccount } = useQuery({
@@ -124,15 +112,10 @@ export const LedgerLookup = ({
       const res = await apiClient.get(`/accounts/${value}`);
       return res.data;
     },
-    enabled: !!value && !selectedDetail,
+    enabled: !!value && !found,
   });
 
-  useEffect(() => {
-    if (singleAccount) {
-      setSelectedLabel(singleAccount.name);
-      setSelectedDetail(singleAccount);
-    }
-  }, [singleAccount]);
+  const selectedLabel = value ? (found?.name ?? singleAccount?.name ?? '') : '';
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -160,8 +143,6 @@ export const LedgerLookup = ({
         if (activeIndex >= 0 && activeIndex < options.length) {
           const selected = options[activeIndex];
           onChange(selected.id, selected);
-          setSelectedLabel(selected.name);
-          setSelectedDetail(selected);
           setIsOpen(false);
           setSearchTerm('');
         } else if (options.length === 0 && searchTerm) {
@@ -182,8 +163,6 @@ export const LedgerLookup = ({
 
   const handleSelect = (opt: any) => {
     onChange(opt.id, opt);
-    setSelectedLabel(opt.name);
-    setSelectedDetail(opt);
     setIsOpen(false);
     setSearchTerm('');
   };

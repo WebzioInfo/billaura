@@ -1,3 +1,4 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useIsFetching } from '@tanstack/react-query';
@@ -8,14 +9,14 @@ import { TopProgressBar, PageLoader } from '@/shared/components/ui';
 import { CommandPalette } from '@/shared/components/workspace/CommandPalette';
 import { useWorkspaceStore } from '@/shared/stores/workspaceStore';
 import { useGlobalShortcuts } from '@/shared/hooks/useGlobalShortcuts';
-import { cn } from '@/lib/utils';
 
 export function WorkspaceLayout() {
   const hasTabs = useWorkspaceStore(state => state.tabs.length > 0);
   const location = useLocation();
   useGlobalShortcuts();
 
-  const [isNavigating, setIsNavigating] = React.useState(false);
+  const [finishedRoute, setFinishedRoute] = React.useState(location.key);
+  const isNavigating = finishedRoute !== location.key;
   const isFetching = useIsFetching();
 
   // Persistent sidebar collapse state (default for first-time user: expanded)
@@ -25,7 +26,7 @@ export function WorkspaceLayout() {
       localStorage.getItem('billaura_sidebar_collapsed') === 'true'
     );
   });
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useDraftValue(false, location.pathname);
 
   const toggleSidebarCollapse = () => {
     setIsCollapsed(prev => {
@@ -37,18 +38,16 @@ export function WorkspaceLayout() {
   };
 
   // Close mobile sidebar on route change
-  useEffect(() => {
-    setIsMobileOpen(false);
-  }, [location.pathname]);
+
 
   // Trigger top progress animation on route transition
   useEffect(() => {
-    setIsNavigating(true);
+
     const timer = setTimeout(() => {
-      setIsNavigating(false);
+      setFinishedRoute(location.key);
     }, 180);
     return () => clearTimeout(timer);
-  }, [location.pathname, location.search]);
+  }, [location.key]);
 
   // Keep tabs list in sync when the browser URL pathname or search changes directly (clicks, page loads)
   useEffect(() => {

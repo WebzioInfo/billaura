@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconClock as Clock, IconCalendar as CalendarIcon, IconCheckbox as CheckSquare, IconLock as Lock, IconDeviceFloppy as Save, IconLoader2 as Loader2, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
+import { IconCalendar as CalendarIcon } from '@tabler/icons-react';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { PageContainer, EmptyState } from '@/shared/components/ui/LayoutComponents';
 import { TableLoader } from '@/shared/components/ui/LoadingSystem';
@@ -25,7 +25,7 @@ export const AttendanceList = () => {
   });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
-  const [sheetState, setSheetState] = useState<'NEW' | 'DIRTY' | 'SAVING' | 'SAVED' | 'APPROVED' | 'LOCKED'>('NEW');
+  const [savedState, setSheetState] = useState<'NEW' | 'DIRTY' | 'SAVING' | 'SAVED' | 'APPROVED' | 'LOCKED'>('NEW');
   const [originalAttendances, setOriginalAttendances] = useState<any[]>([]);
   const [showHolidayDialog, setShowHolidayDialog] = useState(false);
 
@@ -57,14 +57,43 @@ export const AttendanceList = () => {
     staleTime: 1000 * 60 * 5,
   });
 
-  const attendanceData = fetchResult?.sheet || [];
+  const attendanceData = fetchResult?.sheet;
   const holidayInfo = fetchResult?.holidayInfo || { isHoliday: false };
   const attendanceLoading = isSheetLoading;
 
   const [localAttendances, setLocalAttendances] = useState<any[]>([]);
 
-  useEffect(() => {
-    if (attendanceData && Array.isArray(attendanceData)) {
+  // Deep Change Detection
+  const modifiedRecords = useMemo(() => {
+    return localAttendances.filter(local => {
+      const original = originalAttendances.find(o => (o.employeeId || o.employee.id) === (local.employeeId || local.employee.id));
+      if (!original) return true;
+      return (
+        local.type !== original.type ||
+        local.checkIn !== original.checkIn ||
+        local.checkOut !== original.checkOut ||
+        local.notes !== original.notes ||
+        local.workingHours !== original.workingHours
+      );
+    });
+  }, [localAttendances, originalAttendances]);
+
+  const sheetState = savedState === 'SAVING' ? savedState :
+    modifiedRecords.length > 0 ? 'DIRTY' : savedState;
+
+  const filterKey = JSON.stringify(filters);
+  const [sheetFilter, setSheetFilter] = useState(filterKey);
+  const sheetKey = fetchResult ?? null;
+  const [previousSheet, setPreviousSheet] = useState<unknown>(undefined);
+  if (previousSheet !== sheetKey || filterKey !== sheetFilter) {
+    setSheetFilter(filterKey);
+    setPreviousSheet(sheetKey);
+    if (sheetFilter !== filterKey && !attendanceData) {
+      setLocalAttendances([]);
+      setOriginalAttendances([]);
+      setSheetState('NEW');
+    }
+    if (Array.isArray(attendanceData) && (sheetFilter !== filterKey || sheetState !== 'DIRTY')) {
       const mapped = attendanceData.map((row: any) => ({
         ...row.attendance,
         employee: row.employee
@@ -84,34 +113,7 @@ export const AttendanceList = () => {
         }
       }
     }
-  }, [attendanceData]);
-
-  // Deep Change Detection
-  const modifiedRecords = useMemo(() => {
-    return localAttendances.filter(local => {
-      const original = originalAttendances.find(o => (o.employeeId || o.employee.id) === (local.employeeId || local.employee.id));
-      if (!original) return true;
-      return (
-        local.type !== original.type ||
-        local.checkIn !== original.checkIn ||
-        local.checkOut !== original.checkOut ||
-        local.notes !== original.notes ||
-        local.workingHours !== original.workingHours
-      );
-    });
-  }, [localAttendances, originalAttendances]);
-
-  useEffect(() => {
-    if (sheetState === 'SAVING') return; // Don't interrupt saving state
-    
-    if (modifiedRecords.length > 0) {
-      setSheetState('DIRTY');
-    } else if (originalAttendances.length > 0 && originalAttendances.some(r => r.id)) {
-      setSheetState('SAVED');
-    } else {
-      setSheetState('NEW');
-    }
-  }, [modifiedRecords, originalAttendances, sheetState]);
+  }
 
   // BeforeUnload Guard
   useEffect(() => {
@@ -159,6 +161,7 @@ export const AttendanceList = () => {
       setSheetState('SAVING');
     },
     onSuccess: () => {
+      setOriginalAttendances(localAttendances);
       setSheetState('SAVED');
       queryClient.invalidateQueries({ queryKey: ['attendances-advanced'] });
       queryClient.invalidateQueries({ queryKey: ['hr'] });

@@ -64,6 +64,7 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
         create: jest.fn().mockResolvedValue(mockLedger),
       },
       purchase: {
+        findMany: jest.fn(),
         findFirst: jest.fn(),
         update: jest.fn(),
       },
@@ -76,6 +77,7 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
         delete: jest.fn(),
       },
       paymentAllocation: {
+        createMany: jest.fn(),
         create: jest.fn(),
         deleteMany: jest.fn(),
       },
@@ -181,9 +183,7 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
       const mockBill1 = { id: 'bill-1', purchaseNo: 'BILL-001', grandTotal: 2000, amountPaid: 1000 };
       const mockBill2 = { id: 'bill-2', purchaseNo: 'BILL-002', grandTotal: 3000, amountPaid: 0 };
 
-      prisma.purchase.findFirst
-        .mockResolvedValueOnce(mockBill1)
-        .mockResolvedValueOnce(mockBill2);
+      prisma.purchase.findMany.mockResolvedValue([mockBill1, mockBill2]);
 
       prisma.transactionPayment.create.mockResolvedValue({
         id: 'pay-multi-1',
@@ -207,22 +207,22 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
       });
 
       expect(res.status).toBe('PAID');
+      expect(prisma.purchase.findMany).toHaveBeenCalledTimes(1);
+      expect(prisma.paymentAllocation.createMany).toHaveBeenCalledTimes(1);
       expect(prisma.purchase.update).toHaveBeenCalledWith({
-        where: { id: 'bill-1' },
+        where: expect.objectContaining({ id: 'bill-1', amountPaid: 1000 }),
         data: { amountPaid: 2000, status: 'PAID' },
       });
       expect(prisma.purchase.update).toHaveBeenCalledWith({
-        where: { id: 'bill-2' },
+        where: expect.objectContaining({ id: 'bill-2', amountPaid: 0 }),
         data: { amountPaid: 1500, status: 'PARTIAL' },
       });
       expect(prisma.businessPartner.update).toHaveBeenCalledWith({
         where: { id: mockVendorId },
         data: { payableBalance: { decrement: 2500 } },
       });
-      expect(prisma.bankAccount.update).toHaveBeenCalledWith({
-        where: { id: mockBankAccountId },
-        data: { currentBalance: { decrement: 2500 } },
-      });
+      // The linked bank is updated by the accounting engine.
+      expect(prisma.bankAccount.update).not.toHaveBeenCalled();
       expect(accountingEngine.postTransaction).toHaveBeenCalledWith(
         expect.objectContaining({
           lines: [
@@ -240,7 +240,7 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
       prisma.account.findFirst.mockResolvedValue(mockLedger);
 
       const mockBill = { id: 'bill-1', purchaseNo: 'BILL-001', grandTotal: 2000, amountPaid: 1500 }; // remaining due 500
-      prisma.purchase.findFirst.mockResolvedValue(mockBill);
+      prisma.purchase.findMany.mockResolvedValue([mockBill]);
       prisma.transactionPayment.create.mockResolvedValue({ id: 'p1' });
 
       await expect(
@@ -263,7 +263,7 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
         .mockResolvedValueOnce({ id: 'acc-adv', name: 'Vendor Advances' }); // Advance
 
       const mockBill = { id: 'bill-1', purchaseNo: 'BILL-001', grandTotal: 2000, amountPaid: 1000 }; // due 1000
-      prisma.purchase.findFirst.mockResolvedValue(mockBill);
+      prisma.purchase.findMany.mockResolvedValue([mockBill]);
       prisma.transactionPayment.create.mockResolvedValue({
         id: 'pay-excess-1',
         companyId: mockCompanyId,
@@ -327,10 +327,8 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
       expect(res.type).toBe('VENDOR_ADVANCE');
       expect(res.unusedAmount).toBe(10000);
       // Net payout from bank = 10000 - 200 = 9800
-      expect(prisma.bankAccount.update).toHaveBeenCalledWith({
-        where: { id: mockBankAccountId },
-        data: { currentBalance: { decrement: 9800 } },
-      });
+      // The linked bank is updated by the accounting engine.
+      expect(prisma.bankAccount.update).not.toHaveBeenCalled();
       // GL: Debit Advance 10000 = Credit TDS 200 + Credit Bank 9800
       expect(accountingEngine.postTransaction).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -343,6 +341,27 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
         expect.anything()
       );
     });
+  });
+
+  it.each([
+    ['bill-1', 50, 'only appear once'],
+    ['bill-2', 50.01, 'exceed the payment'],
+  ] as const)('rejects invalid allocations for %s', async (purchaseId, amount, message) => {
+    await expect(service.create({
+      vendorId: mockVendorId, date: '2026-10-16', method: PaymentMethod.CASH, amount: 100,
+      allocations: [{ purchaseId: 'bill-1', amount: 50 }, { purchaseId, amount }],
+    })).rejects.toThrow(message);
+    expect(prisma.transactionPayment.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps reversal and replacement in the same transaction on edit failure', async () => {
+    prisma.transactionPayment.findFirst.mockResolvedValue({ id: 'draft', notes: '{"status":"DRAFT"}' });
+    const replacement = jest.spyOn(service, 'create').mockRejectedValueOnce(new Error('invalid replacement'));
+    await expect(service.update('draft', {
+      vendorId: mockVendorId, date: '2026-10-16', method: PaymentMethod.CASH, amount: 100,
+    })).rejects.toThrow('invalid replacement');
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(replacement).toHaveBeenCalledWith(expect.anything(), prisma);
   });
 
   describe('5. Payment Reversal / Deletion', () => {
@@ -370,7 +389,7 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
 
       // Bill status reverted to SENT and amountPaid to 0
       expect(prisma.purchase.update).toHaveBeenCalledWith({
-        where: { id: 'bill-1' },
+        where: { id: 'bill-1', amountPaid: 1500 },
         data: { amountPaid: 0, status: 'SENT' },
       });
       // Payable balance restored
@@ -385,7 +404,7 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
       });
       // Soft-deleted
       expect(prisma.transactionPayment.update).toHaveBeenCalledWith({
-        where: { id: 'pay-to-delete' },
+        where: { id: 'pay-to-delete', deletedAt: null },
         data: expect.objectContaining({ deletedAt: expect.any(Date) }),
       });
     });

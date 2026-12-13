@@ -1,7 +1,8 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconFileText as FileText, IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconCurrencyDollar as DollarSign, IconChevronRight as ChevronRight, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconArrowUpRight as ArrowUpRight, IconLayoutGrid as LayoutGrid, IconList as List, IconEye as Eye, IconAlertCircle as AlertCircle, IconX as X } from '@tabler/icons-react';
+import { IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconCurrencyDollar as DollarSign, IconChevronRight as ChevronRight, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconArrowUpRight as ArrowUpRight, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
@@ -69,21 +70,17 @@ export const BillsList: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [activeView, setActiveView] = useState('ALL');
-  const [selectedBillId, setSelectedBillId] = useState<string | null>(searchParams.get('id') || null);
+  const [selectedBillId, setSelectedBillId] = useDraftValue<string | null>(searchParams.get('id'), searchParams.get('id'));
   const [viewMode, setViewMode] = useState<'list' | 'card'>('list');
   const [isKpiVisible, setIsKpiVisible] = useState(true);
   const [isPaymentsCollapsed, setIsPaymentsCollapsed] = useState(false);
   const [journalEntries, setJournalEntries] = useState<any[]>([]);
-  const [isLoadingJournals, setIsLoadingJournals] = useState(false);
+  const [, setIsLoadingJournals] = useState(false);
   const [billToDelete, setBillToDelete] = useState<Purchase | null>(null);
 
   // Sync selectedBillId with ?id= query param
-  const queryBillId = searchParams.get('id');
-  useEffect(() => {
-    if (queryBillId && queryBillId !== selectedBillId) {
-      setSelectedBillId(queryBillId);
-    }
-  }, [queryBillId]);
+
+
 
   // Queries
   const { data: bills = [], isLoading, isError, error, refetch } = useQuery<Purchase[]>({
@@ -95,13 +92,12 @@ export const BillsList: React.FC = () => {
     },
   });
 
-  const { data: meData } = useQuery<any>({
+  useQuery<any>({
     queryKey: ['auth', 'me'],
     queryFn: () => apiClient.get('/auth/me'),
     staleTime: 5 * 60 * 1000,
   });
 
-  const companyProfile = meData?.data?.company || meData?.company || null;
 
   // Selected bill
   const selectedBill = useMemo(() => {
@@ -119,7 +115,7 @@ export const BillsList: React.FC = () => {
         });
         const list = res.data?.data || res.data || [];
         setJournalEntries(Array.isArray(list) ? list : []);
-      } catch (err) {
+      } catch {
         setJournalEntries([]);
       } finally {
         setIsLoadingJournals(false);

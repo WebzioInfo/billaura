@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { IconX as X, IconSearch as Search, IconPlus as Plus, IconTrash as Trash2, IconSettings as Settings, IconHelpCircle as HelpCircle, IconCalculator as Calculator, IconGripVertical as GripVertical, IconChevronDown as ChevronDown } from '@tabler/icons-react';
+import { IconX as X, IconSearch as Search, IconPlus as Plus, IconTrash as Trash2, IconSettings as Settings, IconHelpCircle as HelpCircle, IconCalculator as Calculator, IconGripVertical as GripVertical } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
@@ -134,9 +134,6 @@ export const CreditNoteForm: React.FC = () => {
     },
   });
 
-  const selectedCustomer = useMemo(() => {
-    return customers.find((c: any) => c.id === customerId) || null;
-  }, [customers, customerId]);
 
   // Fetch Products
   const { data: products = [] } = useQuery({
@@ -214,7 +211,7 @@ export const CreditNoteForm: React.FC = () => {
           );
         }
       })
-      .catch((err) => {
+      .catch((_err) => {
         notification.error('Failed to load credit note details');
       });
   }, [isEditMode, id]);

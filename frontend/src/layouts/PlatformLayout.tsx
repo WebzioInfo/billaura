@@ -16,8 +16,7 @@ export default function PlatformLayout() {
   const handleLogout = async () => {
     try {
       await authService.logout();
-    } catch {
-    } finally {
+    } catch { console.warn('Remote logout failed. Clearing local session.'); } finally {
       clearSession();
       navigate('/login');
     }

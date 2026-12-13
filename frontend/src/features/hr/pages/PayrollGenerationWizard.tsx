@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IconCalculator as Calculator, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconArrowLeft as ArrowLeft, IconLoader2 as Loader2, IconDeviceFloppy as Save } from '@tabler/icons-react';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
+import { Card, CardContent } from '@/shared/components/ui/Card';
 import { Select } from '@/shared/components/ui/Select';
 import apiClient from '@/core/api';
 

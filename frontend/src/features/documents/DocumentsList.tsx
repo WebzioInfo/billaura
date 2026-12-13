@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { IconUpload as Upload, IconFolder as Folder, IconFolderPlus as FolderPlus, IconFileText as FileText, IconFileSpreadsheet as FileSpreadsheet, IconPhoto as ImageIcon, IconDownload as Download, IconTrash as Trash2, IconSearch as Search, IconDotsVertical as MoreVertical, IconX as X, IconLoader2 as Loader2, IconPaperclip as Paperclip, IconCheck as Check } from '@tabler/icons-react';
+import { IconUpload as Upload, IconFolder as Folder, IconFolderPlus as FolderPlus, IconFileText as FileText, IconFileSpreadsheet as FileSpreadsheet, IconPhoto as ImageIcon, IconDownload as Download, IconTrash as Trash2, IconX as X, IconPaperclip as Paperclip } from '@tabler/icons-react';
 import notification from '@/core/services/NotificationService';
 import {
   ZohoPageHeader,
@@ -86,7 +86,7 @@ export const DocumentsList: React.FC = () => {
     }
   });
 
-  const [search, setSearch] = useState<string>('');
+  const [search] = useState<string>('');
   const [isUploadModalOpen, setIsUploadModalOpen] = useState<boolean>(false);
   const [isNewFolderOpen, setIsNewFolderOpen] = useState<boolean>(false);
   const [folderList, setFolderList] = useState<string[]>(FOLDERS);
@@ -99,7 +99,7 @@ export const DocumentsList: React.FC = () => {
     setDocuments(items);
     try {
       localStorage.setItem('billaura_documents', JSON.stringify(items));
-    } catch {}
+    } catch { console.warn('Unable to save local preferences.'); }
   };
 
   const filteredDocuments = useMemo(() => {

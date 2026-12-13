@@ -4,10 +4,8 @@ import { PageContainer } from '@/shared/components/ui/LayoutComponents';
 import { Card, CardHeader, CardTitle, CardContent } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { IconCircleCheck as CheckCircle2, IconBolt as Zap, IconShield as Shield, IconCrown as Crown } from '@tabler/icons-react';
-import { useCurrentUser } from '../auth/hooks/useCurrentUser';
 
 export const SubscriptionManager = () => {
-  const user = useCurrentUser();
   
   // Default to Enterprise for demo/dev if not set
   const currentPlan = 'Enterprise';

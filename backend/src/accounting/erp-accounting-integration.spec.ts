@@ -96,6 +96,8 @@ describe('BILL AURA — GOD-LEVEL ERP-WIDE ACCOUNTING INTEGRATION TEST SUITE', (
       }),
     },
     bankAccount: {
+      findMany: jest.fn(async ({ where }: any) => bankAccounts.filter(b =>
+        b.companyId === where.companyId && where.accountId.in.includes(b.accountId))),
       findFirst: jest.fn(async ({ where }: any) => {
         return (
           bankAccounts.find((b) => {
@@ -118,6 +120,7 @@ describe('BILL AURA — GOD-LEVEL ERP-WIDE ACCOUNTING INTEGRATION TEST SUITE', (
       }),
     },
     cashAccount: {
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(async () => null),
     },
     bankTransaction: {

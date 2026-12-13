@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconFileText as FileText, IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconMail as Mail, IconEye as Eye, IconCircleCheck as CheckCircle, IconBuilding as Building, IconCreditCard as CreditCard, IconSearch as Search, IconFilter as Filter, IconAlertCircle as AlertCircle, IconRotate as RotateCcw } from '@tabler/icons-react';
+import { IconEdit as Edit, IconPrinter as Printer, IconTrash as Trash2, IconMail as Mail, IconSearch as Search, IconFilter as Filter, IconAlertCircle as AlertCircle, IconRotate as RotateCcw } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import {
@@ -91,7 +91,7 @@ export const PaymentsMadeList: React.FC = () => {
     },
   });
 
-  const payments: VendorPayment[] = Array.isArray(paymentsData) ? paymentsData : [];
+  const payments: VendorPayment[] = React.useMemo(() => Array.isArray(paymentsData) ? paymentsData : [], [paymentsData]);
 
   const selectedPayment = useMemo(() => {
     return payments.find((p) => p.id === selectedPaymentId) || null;

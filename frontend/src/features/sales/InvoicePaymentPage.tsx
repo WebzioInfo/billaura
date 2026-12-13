@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { IconArrowLeft as ArrowLeft, IconRefresh as RefreshCw, IconInfoCircle as Info, IconCalendar as Calendar, IconCreditCard as CreditCard, IconPlus as Plus, IconTrash as Trash2, IconCircleCheck as CheckCircle2, IconDownload as Download, IconFileText as FileText, IconUser as User, IconBuilding as Building2, IconMail as Mail, IconPhone as Phone, IconMapPin as MapPin, IconX as X, IconAlertCircle as AlertCircle, IconHelpCircle as HelpCircle, IconCircle as Layers, IconCurrencyRupee as IndianRupee } from '@tabler/icons-react';
+import { IconArrowLeft as ArrowLeft, IconRefresh as RefreshCw, IconPlus as Plus, IconTrash as Trash2, IconCircleCheck as CheckCircle2, IconUser as User, IconBuilding as Building2, IconMail as Mail, IconPhone as Phone, IconMapPin as MapPin, IconX as X, IconAlertCircle as AlertCircle, IconCurrencyRupee as IndianRupee } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
@@ -40,12 +40,7 @@ export const InvoicePaymentPage: React.FC = () => {
   const queryClient = useQueryClient();
 
   // 1. Fetch Invoice Details
-  const {
-    data: invoice,
-    isLoading: loadingInvoice,
-    error: invoiceError,
-    refetch: refetchInvoice,
-  } = useQuery({
+  const { data: invoice, isLoading: loadingInvoice, error: invoiceError } = useQuery({
     queryKey: ['invoice', id],
     queryFn: async () => {
       const res = await apiClient.get<any>(`/sales/invoices/${id}`);
@@ -91,7 +86,8 @@ export const InvoicePaymentPage: React.FC = () => {
   }, [invoice]);
 
   // Form State
-  const [receiptNo, setReceiptNo] = useState('');
+  const [customNumber, setReceiptNo] = useState<string>();
+  const receiptNo = customNumber ?? nextNumberData ?? '';
   const [amountReceived, setAmountReceived] = useState<number>(0);
   const [bankCharges, setBankCharges] = useState<number>(0);
   const [taxDeductedType, setTaxDeductedType] = useState<'NONE' | 'TDS'>('NONE');
@@ -115,10 +111,13 @@ export const InvoicePaymentPage: React.FC = () => {
   // Modals & submission state
   const [showCustomerDrawer, setShowCustomerDrawer] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [createdReceipt, setCreatedReceipt] = useState<any | null>(null);
+  const [, setCreatedReceipt] = useState<any | null>(null);
 
   // Initialize form when invoice and next sequence load
-  useEffect(() => {
+  const recordKey = invoice?.id ?? null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (invoice) {
       const initAmount = Number(invoice.outstandingAmount) || Math.max(0, Number(invoice.grandTotal || 0) - Number(invoice.amountPaid || 0));
       setAmountReceived(initAmount);
@@ -127,7 +126,7 @@ export const InvoicePaymentPage: React.FC = () => {
       // Initialize split mode rows
       setSplits([
         {
-          id: Date.now().toString(),
+          id: 'initial-split',
           paymentMethod: 'BANK_TRANSFER',
           amount: initAmount,
           accountId: depositToAccountId || '',
@@ -135,16 +134,15 @@ export const InvoicePaymentPage: React.FC = () => {
         },
       ]);
     }
-  }, [invoice]);
+  }
 
-  useEffect(() => {
-    if (nextNumberData && !receiptNo) {
-      setReceiptNo(nextNumberData);
-    }
-  }, [nextNumberData]);
+
 
   // Default first account if none selected
-  useEffect(() => {
+  const defaultAccountKey = accounts[0]?.id ?? null;
+  const [previousDefaultAccount, setPreviousDefaultAccount] = useState<unknown>(undefined);
+  if (previousDefaultAccount !== defaultAccountKey) {
+    setPreviousDefaultAccount(defaultAccountKey);
     if (accounts.length > 0 && !depositToAccountId) {
       const defaultAcc = accounts.find((a: any) => a.isDefault) || accounts[0];
       const accId = defaultAcc?.accountId || defaultAcc?.id || '';
@@ -153,7 +151,7 @@ export const InvoicePaymentPage: React.FC = () => {
         prev.map((s, idx) => (idx === 0 && !s.accountId ? { ...s, accountId: accId } : s))
       );
     }
-  }, [accounts]);
+  }
 
   // Handle TDS changes
   const handleTdsSectionChange = (sectionCode: string) => {
@@ -336,24 +334,6 @@ export const InvoicePaymentPage: React.FC = () => {
     }
   };
 
-  const handleDownloadReceiptPdf = async (receiptId: string, receiptNum: string) => {
-    try {
-      notification.info('Downloading receipt PDF...');
-      const response = await apiClient.get(`/sales/receipts/${receiptId}/pdf`, { responseType: 'blob' });
-      const blob = response instanceof Blob ? response : new Blob([(response as any).data || response], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${receiptNum || 'Receipt'}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      notification.success('Receipt PDF downloaded successfully.');
-    } catch (err: any) {
-      notification.error(err.response?.data?.message || 'Failed to download receipt PDF');
-    }
-  };
 
   // Loading State
   if (loadingInvoice) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
@@ -33,7 +33,10 @@ export const EmployeeModal: React.FC<EmployeeModalProps> = ({ isOpen, onClose, i
     status: 'ACTIVE',
   });
 
-  useEffect(() => {
+  const recordKey = isOpen ? initialData?.id ?? "new" : null;
+  const [previousRecord, setPreviousRecord] = useState<unknown>(undefined);
+  if (previousRecord !== recordKey) {
+    setPreviousRecord(recordKey);
     if (initialData && isOpen) {
       const names = initialData.name ? initialData.name.split(' ') : ['', ''];
       const firstName = names[0] || '';
@@ -73,11 +76,11 @@ export const EmployeeModal: React.FC<EmployeeModalProps> = ({ isOpen, onClose, i
         status: 'ACTIVE',
       });
     }
-  }, [initialData, isOpen]);
+  }
 
-  const { data: departments = [], isLoading: depsLoading } = useQuery({ queryKey: ['departments'], queryFn: async () => { const res = await apiClient.get('/hr-masters/departments'); return Array.isArray(res) ? res : res.data || []; }});
+  const { data: departments = [] } = useQuery({ queryKey: ['departments'], queryFn: async () => { const res = await apiClient.get('/hr-masters/departments'); return Array.isArray(res) ? res : res.data || []; }});
   
-  const { data: designations = [], isLoading: desgsLoading } = useQuery({ 
+  const { data: designations = [] } = useQuery({
     queryKey: ['designations', formData.departmentId], 
     queryFn: async () => { 
       const res = await apiClient.get(`/hr-masters/designations?departmentId=${formData.departmentId}`); 

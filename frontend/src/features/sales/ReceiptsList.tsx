@@ -2,19 +2,10 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/shared/hooks/useDebounce';
-import { IconPlus as Plus, IconSearch as Search, IconRefresh as RefreshCw, IconTrash as Trash2, IconEdit as Edit, IconMail as Mail, IconPrinter as Printer, IconFileText as FileText, IconCreditCard as CreditCard, IconBan as Ban, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
+import { IconPlus as Plus, IconSearch as Search, IconRefresh as RefreshCw, IconTrash as Trash2, IconEdit as Edit, IconPrinter as Printer, IconBan as Ban } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
-import {
-  ZohoListTable,
-  ZohoColumn,
-  ZohoSplitDetail,
-  ZohoSplitListItem,
-  ZohoStatusText,
-  ZohoPDFPreview,
-  ZohoViewOption,
-  ZohoEmptyState
-} from '@/shared/components/zoho';
+import { ZohoListTable, ZohoColumn, ZohoSplitDetail, ZohoSplitListItem, ZohoStatusText, ZohoViewOption, ZohoEmptyState } from '@/shared/components/zoho';
 import { ConfirmDialog } from '@/shared/components/ui';
 
 const PAYMENT_VIEWS: ZohoViewOption[] = [

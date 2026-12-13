@@ -14,25 +14,24 @@ export class TokenService {
     return token;
   }
 
-  static getRefreshToken(): string | null {
-    // Refresh tokens are stored in HttpOnly cookies only, never in JS-accessible storage.
-    return null;
-  }
-
   static getCsrfToken(): string | null {
-    return readCookie("ba_csrf");
+    // The API cookie can be host-only on a sibling domain.
+    return localStorage.getItem("billaura_csrf") || readCookie("ba_csrf");
   }
 
   static setAccessToken(token: string): void {
     localStorage.setItem(ACCESS_TOKEN_KEY, token);
   }
 
-  static setTokens(accessToken: string, _refreshToken?: string | null): void {
+  static setTokens(accessToken: string, csrfToken?: string | null): void {
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    if (csrfToken) localStorage.setItem("billaura_csrf", csrfToken);
+    else localStorage.removeItem("billaura_csrf");
     localStorage.removeItem(REFRESH_TOKEN_KEY);
   }
 
   static clearTokens(): void {
+    localStorage.removeItem("billaura_csrf");
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     

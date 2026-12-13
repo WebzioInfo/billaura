@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
-import { Card, CardHeader, CardTitle, CardContent } from '@/shared/components/ui/Card';
+import { Card, CardContent } from '@/shared/components/ui/Card';
 import { Button } from '@/shared/components/ui/Button';
 import { Input } from '@/shared/components/ui/Input';
-import { Select } from '@/shared/components/ui/Select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableLoader, CurrencyCell, DateCell, SearchableSelect } from '@/shared/components/ui';
 import { formatCurrency, formatDate } from '@/shared/utils/formatters';
 import { PageHeader } from '@/shared/components/ui/PageHeader';

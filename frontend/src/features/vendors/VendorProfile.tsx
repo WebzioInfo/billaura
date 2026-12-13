@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { IconEdit as Edit, IconTrash as Trash2, IconPlus as Plus, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconDotsVertical as MoreVertical, IconPaperclip as Paperclip, IconPrinter as Printer, IconDownload as Download, IconMail as Mail, IconPhone as Phone, IconBuilding as Building2, IconClock as Clock, IconShoppingCart as ShoppingCart, IconCreditCard as CreditCard, IconFileText as FileText } from '@tabler/icons-react';
+import { IconEdit as Edit, IconPlus as Plus, IconChevronDown as ChevronDown, IconDotsVertical as MoreVertical, IconPrinter as Printer, IconDownload as Download, IconMail as Mail, IconPhone as Phone } from '@tabler/icons-react';
 import apiClient from '@/core/api';
 import notification from '@/core/services/NotificationService';
 import { dialog } from '@/core/services/DialogService';
@@ -21,7 +21,6 @@ export const VendorProfile: React.FC = () => {
   // Collapsible section toggles
   const [addressOpen, setAddressOpen] = useState(true);
   const [detailsOpen, setDetailsOpen] = useState(true);
-  const [contactsOpen, setContactsOpen] = useState(true);
 
   // Dropdown states
   const [newTxnOpen, setNewTxnOpen] = useState(false);
@@ -36,7 +35,7 @@ export const VendorProfile: React.FC = () => {
       return Array.isArray(items) ? items : [];
     },
   });
-  const allVendors = Array.isArray(vendorsData) ? vendorsData : [];
+  const allVendors = React.useMemo(() => Array.isArray(vendorsData) ? vendorsData : [], [vendorsData]);
 
   // 2. Fetch Selected Vendor Detail
   const { data: vendor, isLoading } = useQuery({
@@ -60,15 +59,6 @@ export const VendorProfile: React.FC = () => {
   const purchases = Array.isArray(purchasesData) ? purchasesData : [];
 
   // 4. Fetch Vendor Payments
-  const { data: paymentsData } = useQuery({
-    queryKey: ['vendor-payments', id],
-    queryFn: async () => {
-      const res = await apiClient.get('/purchases/payments', { params: { vendorId: id, limit: 50 } });
-      return res.data?.data?.items || res.data?.data || [];
-    },
-    enabled: Boolean(id),
-  });
-  const payments = Array.isArray(paymentsData) ? paymentsData : [];
 
   // 5. Fetch Vendor Ledger
   const { data: ledger } = useQuery({

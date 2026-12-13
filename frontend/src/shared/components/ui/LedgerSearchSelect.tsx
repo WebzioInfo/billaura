@@ -1,15 +1,15 @@
+import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useRef, useLayoutEffect, KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { IconSearch as Search, IconLoader2 as Loader2, IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/core/api';
-import { FormErrorDisplay } from './FormErrorDisplay';
 
 const HighlightMatch = ({ text, match }: { text: string; match: string }) => {
   if (!text) return null;
   if (!match.trim()) return <>{text}</>;
 
-  const escapedMatch = match.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+  const escapedMatch = match.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
   const regex = new RegExp(`(${escapedMatch})`, 'gi');
   const parts = text.split(regex);
 
@@ -58,7 +58,7 @@ export const LedgerSearchSelect = ({
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [activeIndex, setActiveIndex] = useState(-1);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -94,10 +94,8 @@ export const LedgerSearchSelect = ({
 
   const options = Array.isArray(response) ? response : (Array.isArray(response?.data) ? response.data : []);
 
-  // Reset active index when options change
-  useEffect(() => {
-    setActiveIndex(-1);
-  }, [options]);
+  const [activeIndex, setActiveIndex] = useDraftValue(-1, response);
+
 
   // Close when clicking outside
   useEffect(() => {
@@ -111,11 +109,9 @@ export const LedgerSearchSelect = ({
   }, []);
 
   // Sync selected item details
-  const [selectedLabel, setSelectedLabel] = useState('');
-  const [selectedDetail, setSelectedDetail] = useState<any>(null);
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
 
-  const updatePosition = () => {
+  const updatePosition = React.useCallback(() => {
     if (isOpen && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
@@ -133,11 +129,11 @@ export const LedgerSearchSelect = ({
         maxHeight: `${dropdownHeight}px`,
       });
     }
-  };
+  }, [isOpen]);
 
   useLayoutEffect(() => {
     updatePosition();
-  }, [isOpen]);
+  }, [updatePosition]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -147,17 +143,9 @@ export const LedgerSearchSelect = ({
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
     };
-  }, [isOpen]);
+  }, [isOpen, updatePosition]);
 
-  useEffect(() => {
-    if (value && options.length > 0) {
-      const found = options.find((opt: any) => opt.id === value);
-      if (found) {
-        setSelectedLabel(found.name);
-        setSelectedDetail(found);
-      }
-    }
-  }, [value, options]);
+  const found = options.find((option: any) => option.id === value);
 
   // Fetch initial details if not loaded/found in search options
   const { data: singleDetail } = useQuery({
@@ -167,22 +155,17 @@ export const LedgerSearchSelect = ({
       // If we are looking up bank/cash accounts, fetch all and search
       if (allowedTypes && (allowedTypes.toLowerCase().includes('bank') || allowedTypes.toLowerCase().includes('cash'))) {
         const res = await apiClient.get('/bank-accounts');
-        const list = res.data?.items || res.items || [];
+        const list = Array.isArray(res) ? res : res.data?.items || res.items || [];
         return list.find((b: any) => b.id === value) || null;
       } else {
         const res = await apiClient.get(`/accounts/${value}`);
         return res.data || res;
       }
     },
-    enabled: !!value && !selectedDetail,
+    enabled: !!value && !found,
   });
 
-  useEffect(() => {
-    if (singleDetail) {
-      setSelectedLabel(singleDetail.name);
-      setSelectedDetail(singleDetail);
-    }
-  }, [singleDetail]);
+  const selectedLabel = value ? (found?.name ?? singleDetail?.name ?? '') : '';
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -210,8 +193,6 @@ export const LedgerSearchSelect = ({
         if (activeIndex >= 0 && activeIndex < options.length) {
           const selected = options[activeIndex];
           onChange(selected.id, selected);
-          setSelectedLabel(selected.name);
-          setSelectedDetail(selected);
           setIsOpen(false);
           setSearchTerm('');
         }
@@ -230,8 +211,6 @@ export const LedgerSearchSelect = ({
 
   const handleSelect = (opt: any) => {
     onChange(opt.id, opt);
-    setSelectedLabel(opt.name);
-    setSelectedDetail(opt);
     setIsOpen(false);
     setSearchTerm('');
   };

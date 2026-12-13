@@ -37,7 +37,7 @@ export const VendorsList: React.FC = () => {
     },
   });
 
-  const vendors = Array.isArray(vendorsData) ? vendorsData : [];
+  const vendors = React.useMemo(() => Array.isArray(vendorsData) ? vendorsData : [], [vendorsData]);
 
   const deleteMutation = useMutation({
     mutationFn: async (ids: string[]) => {

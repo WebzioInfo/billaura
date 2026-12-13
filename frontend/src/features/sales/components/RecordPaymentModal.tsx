@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { erpInvalidate } from '@/core/query/erpConsistency';
-import { IconX as X, IconPlus as Plus, IconTrash as Trash2, IconCurrencyRupee as IndianRupee, IconCircleCheck as CheckCircle2, IconDownload as Download, IconFileText as FileText } from '@tabler/icons-react';
+import { IconX as X, IconPlus as Plus, IconTrash as Trash2, IconCurrencyRupee as IndianRupee, IconCircleCheck as CheckCircle2, IconDownload as Download } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
 import { Button, SearchableSelect } from '@/shared/components/ui';
 import notification from '@/core/services/NotificationService';
@@ -28,7 +28,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ isOpen, 
   const [notes, setNotes] = useState('');
   const [createdReceipt, setCreatedReceipt] = useState<any | null>(null);
 
-  const [splits, setSplits] = useState<PaymentSplit[]>([{
+  const [splits, setSplits] = useState<PaymentSplit[]>(() => [{
     id: Date.now().toString(),
     paymentMethod: 'BANK_TRANSFER',
     amount: invoice ? Number(invoice.outstandingAmount) || (Number(invoice.grandTotal) - Number(invoice.amountPaid)) : 0,

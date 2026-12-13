@@ -2,7 +2,6 @@ import React from 'react';
 import { Column } from '@tanstack/react-table';
 import { IconArrowDown as ArrowDown, IconArrowUp as ArrowUp, IconSelector as ChevronsUpDown } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
-import { Button } from '../Button';
 
 interface DataTableColumnHeaderProps<TData, TValue>
   extends React.HTMLAttributes<HTMLDivElement> {

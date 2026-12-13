@@ -1,17 +1,26 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useSessionStore } from '../../auth/stores/sessionStore';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../core/api/apiClient';
 import toast from 'react-hot-toast';
 import { IconCircle as Paintbrush, IconFileText as FileText, IconUpload as Upload } from '@tabler/icons-react';
 
 export function InvoiceBrandingSettings() {
-  const { user, setSession } = useSessionStore();
-  const companyData = (user as any)?.company;
-  const settings = companyData?.settings || {};
-  const invoiceConfig = settings.invoiceConfig || {};
+  const profile = useQuery({
+    queryKey: ['company-profile'],
+    queryFn: () => apiClient.get<any>('/auth/me'),
+  });
+  const company = profile.data?.data?.company ?? profile.data?.company;
+  if (profile.isLoading) return <p role="status">Loading invoice settings…</p>;
+  if (!company) return <button type="button" onClick={() => void profile.refetch()}>Retry loading invoice settings</button>;
+  return <BrandingForm key={company.id} settings={company.settings ?? {}} />;
+}
 
-  const { register, handleSubmit, setValue } = useForm({
+function BrandingForm({ settings }: { settings: Record<string, any> }) {
+  const queryClient = useQueryClient();
+  const invoiceConfig = settings.invoiceSettings ?? settings.invoiceConfig ?? {};
+
+  const { register, handleSubmit } = useForm({
     defaultValues: {
       primaryColor: invoiceConfig.primaryColor || '#000000',
       secondaryColor: invoiceConfig.secondaryColor || '#555555',
@@ -23,8 +32,8 @@ export function InvoiceBrandingSettings() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
-  const [digitalSignature, setDigitalSignature] = useState<string | null>(settings.digitalSignatureUrl || null);
-  const [companySeal, setCompanySeal] = useState<string | null>(settings.companySealUrl || null);
+  const [digitalSignature, setDigitalSignature] = useState<string | null>(invoiceConfig.digitalSignatureUrl ?? settings.digitalSignatureUrl ?? null);
+  const [companySeal, setCompanySeal] = useState<string | null>(invoiceConfig.companySealUrl ?? settings.companySealUrl ?? null);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, setter: React.Dispatch<React.SetStateAction<string | null>>) => {
     const file = e.target.files?.[0];
@@ -34,7 +43,8 @@ export function InvoiceBrandingSettings() {
         return;
       }
       const reader = new FileReader();
-      reader.onloadend = () => {
+      reader.onerror = () => toast.error('Unable to read the selected image');
+      reader.onload = () => {
         setter(reader.result as string);
       };
       reader.readAsDataURL(file);
@@ -46,18 +56,21 @@ export function InvoiceBrandingSettings() {
     try {
       const payload = {
         invoiceConfig: {
+          ...invoiceConfig,
           ...data,
+          digitalSignatureUrl: digitalSignature,
+          companySealUrl: companySeal,
         },
-        digitalSignatureUrl: digitalSignature,
-        companySealUrl: companySeal,
       };
-
-      const res = await apiClient.patch('/auth/company', payload);
-      if (res.data) {
-        setSession({ ...useSessionStore.getState(), user: { ...user, company: res.data } } as any);
-        toast.success('Invoice branding updated');
+      // Base64 expands image bytes before they reach the API's JSON parser.
+      if (new Blob([JSON.stringify(payload)]).size > 2 * 1024 * 1024) {
+        toast.error('Branding exceeds the 2 MB request limit. Use smaller signature or seal images.');
+        return;
       }
-    } catch (error) {
+      await apiClient.patch('/auth/company', payload);
+      await queryClient.invalidateQueries({ queryKey: ['company-profile'] });
+      toast.success('Invoice branding updated');
+    } catch {
       toast.error('Failed to update settings');
     } finally {
       setIsLoading(false);

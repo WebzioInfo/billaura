@@ -21,21 +21,7 @@ interface AttendanceCommandBarProps {
   onLock: () => void;
 }
 
-export const AttendanceCommandBar: React.FC<AttendanceCommandBarProps> = ({
-  searchTerm,
-  setSearchTerm,
-  filters,
-  setFilters,
-  departments,
-  designations,
-  onActionClick = () => {},
-  isLoading,
-  sheetState,
-  isFutureDate,
-  onSave,
-  onApprove,
-  onLock
-}) => {
+export const AttendanceCommandBar: React.FC<AttendanceCommandBarProps> = ({ searchTerm, setSearchTerm, filters, setFilters, departments, designations, onActionClick = () => {}, sheetState, isFutureDate, onSave, onApprove, onLock }) => {
   const dateInputRef = useRef<HTMLInputElement>(null);
   const [showMoreActions, setShowMoreActions] = useState(false);
   const [showBulkActions, setShowBulkActions] = useState(false);

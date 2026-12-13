@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '@/shared/components/ui/Modal';
 import { Button } from '@/shared/components/ui/Button';
 import notification from '@/core/services/NotificationService';
-import { IconCalculator as Calculator, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconDownload as Download, IconPrinter as Printer, IconMail as Mail, IconCurrencyDollar as DollarSign } from '@tabler/icons-react';
+import { IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconDownload as Download, IconPrinter as Printer, IconMail as Mail } from '@tabler/icons-react';
 import { formatCurrency } from '@/shared/utils/formatters';
 
 interface GeneratePayslipModalProps {
