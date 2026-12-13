@@ -1,4 +1,6 @@
 -- UNAPPLIED MIGRATION / INDEX PROPOSALS FOR SUPABASE FREE PLAN
+-- STATUS: HEURISTIC, UNVERIFIED (EXPLAIN ANALYZE BUFFERS not yet run on live DB).
+-- Location: scripts/sql/ (outside prisma/migrations and any auto-applied folder).
 -- Apply ONLY after taking a backup and testing on a restored copy.
 -- Run with DIRECT_URL (session pooler / port 5432), NEVER inside a transaction block.
 
