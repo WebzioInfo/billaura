@@ -103,7 +103,9 @@ export const PaymentReceivedForm: React.FC = () => {
   const [amountReceived, setAmountReceived] = useState<number>(0);
   const [bankCharges, setBankCharges] = useState<number>(0);
   const [paymentDate, setPaymentDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
-  const [paymentNumber, setPaymentNumber] = useState<string>('');
+  const [suggestedNumber, setSuggestedNumber] = useState('');
+  const [customNumber, setPaymentNumber] = useState<string>();
+  const paymentNumber = customNumber ?? suggestedNumber;
   const [paymentMode, setPaymentMode] = useState<string>('Cash');
   const [referenceNumber, setReferenceNumber] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
@@ -129,7 +131,7 @@ export const PaymentReceivedForm: React.FC = () => {
         if (!isMounted) return;
         const nextNo = res?.data?.data ?? res?.data ?? res;
         if (nextNo && typeof nextNo === 'string') {
-          setPaymentNumber(current => current || nextNo);
+          setSuggestedNumber(nextNo);
         }
       })
       .catch(() => {
@@ -315,7 +317,7 @@ export const PaymentReceivedForm: React.FC = () => {
           businessPartnerId: customerId,
           paymentMethod: paymentMode.toUpperCase().replace(/\s+/g, '_'),
           amount: amountReceived,
-          receiptNo: paymentNumber.trim() || undefined,
+          receiptNo: customNumber?.trim() || undefined,
           accountId: depositToId || undefined,
           referenceNo: referenceNumber.trim() || undefined,
           bankCharges: bankCharges > 0 ? bankCharges : undefined,
@@ -343,7 +345,7 @@ export const PaymentReceivedForm: React.FC = () => {
           businessPartnerId: customerId,
           paymentMethod: paymentMode.toUpperCase().replace(/\s+/g, '_'),
           amount: amountReceived,
-          receiptNo: paymentNumber.trim() || undefined,
+          receiptNo: customNumber?.trim() || undefined,
           accountId: depositToId || undefined,
           referenceNo: referenceNumber.trim() || undefined,
           bankCharges: bankCharges > 0 ? bankCharges : undefined,

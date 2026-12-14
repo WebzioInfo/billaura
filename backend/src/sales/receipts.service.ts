@@ -324,27 +324,7 @@ export class ReceiptsService {
     }
 
     const execute = async (tx: Prisma.TransactionClient) => {
-      // 1. Generate receipt number
-      let receiptNo = dto.receiptNo?.trim();
-      if (!receiptNo) {
-        for (let attempt = 0; attempt < 25; attempt++) {
-          const candidate = await this.sequenceService.generateNextSequence(companyId, 'RECEIPT', tx);
-          const exists =
-            typeof tx.receipt?.findFirst === 'function'
-              ? await tx.receipt.findFirst({
-                  where: { companyId, receiptNo: candidate },
-                  select: { id: true },
-                })
-              : null;
-          if (!exists) {
-            receiptNo = candidate;
-            break;
-          }
-        }
-        if (!receiptNo) {
-          receiptNo = `RCP-${Date.now()}`;
-        }
-      }
+      const receiptNo = await this.sequenceService.receiptNumber(companyId, tx, dto.receiptNo?.trim());
       const isDraft = dto.status === 'DRAFT';
 
       // 2. Create Receipt record and Payments
@@ -978,8 +958,7 @@ export class ReceiptsService {
       docType = 'ADVANCE';
       prefix = 'ADV';
     } else {
-      docType = 'PAYMENT_RECEIPT';
-      prefix = 'RCP';
+      return this.sequenceService.receiptNumber(companyId);
     }
 
     // Generate receipt number preview without actually consuming it

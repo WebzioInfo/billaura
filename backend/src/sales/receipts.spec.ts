@@ -190,7 +190,7 @@ describe('Receipts Module - Production Test Suite', () => {
     };
 
     mockSequenceService = {
-      generateNextSequence: jest.fn().mockResolvedValue('REC/01/26-27'),
+      receiptNumber: jest.fn().mockResolvedValue('REC/01/26-27'),
     };
 
     mockPdfEngine = {

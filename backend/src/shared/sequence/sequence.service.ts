@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import type { DocumentSequence, Prisma } from '@prisma/client';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 
 export interface UniversalSequenceOptions {
@@ -106,18 +107,7 @@ export class SequenceService {
       throw new Error(`Failed to generate sequence for document type: ${documentType}`);
     }
 
-    let shouldReset = false;
-    if (seq.resetLogic === 'YEARLY' && seq.lastGeneratedAt) {
-      const seqYear = new Date(seq.lastGeneratedAt).getFullYear();
-      if (now.getFullYear() > seqYear) {
-        shouldReset = true;
-      }
-    } else if (seq.resetLogic === 'MONTHLY' && seq.lastGeneratedAt) {
-      const seqDate = new Date(seq.lastGeneratedAt);
-      if (now.getFullYear() > seqDate.getFullYear() || now.getMonth() > seqDate.getMonth()) {
-        shouldReset = true;
-      }
-    }
+    const shouldReset = this.shouldReset(seq, now);
 
     const updated = await db.documentSequence.update({
       where: { id: seq.id },
@@ -135,6 +125,79 @@ export class SequenceService {
       updated.sequenceType,
       now
     );
+  }
+
+  private shouldReset(seq: DocumentSequence, now: Date): boolean {
+    let shouldReset = false;
+    if (seq.resetLogic === 'YEARLY' && seq.lastGeneratedAt) {
+      const seqYear = new Date(seq.lastGeneratedAt).getFullYear();
+      if (now.getFullYear() > seqYear) {
+        shouldReset = true;
+      }
+    } else if (seq.resetLogic === 'MONTHLY' && seq.lastGeneratedAt) {
+      const seqDate = new Date(seq.lastGeneratedAt);
+      if (now.getFullYear() > seqDate.getFullYear() || now.getMonth() > seqDate.getMonth()) {
+        shouldReset = true;
+      }
+    }
+    return shouldReset;
+  }
+
+  // A preview is read-only. On save, serialize manual and automatic numbers
+  // for this company until the receipt and its accounting entries commit.
+  async receiptNumber(companyId: string, tx?: Prisma.TransactionClient, manual?: string): Promise<string> {
+    const db = tx ?? this.prisma;
+    if (tx) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'receipt:' + companyId}, 0))`;
+    }
+    if (manual) {
+      const existing = await db.receipt.findFirst({
+        where: { companyId, receiptNo: manual }, select: { id: true },
+      });
+      if (existing) {
+        throw new ConflictException(`Receipt number ${manual} is already in use. Clear Payment # for automatic numbering or enter a different number.`);
+      }
+      return manual;
+    }
+
+    const configs = await db.documentSequence.findMany({
+      where: { companyId, documentType: { in: ['RECEIPT', 'PAYMENT_RECEIPT'] } },
+    });
+    const seq = configs.find(item => item.documentType === 'RECEIPT') ?? configs[0];
+    const now = new Date();
+    const start = seq ? (this.shouldReset(seq, now) ? 1 : seq.currentNumber + 1) : 1001;
+    const prefix = seq ? seq.prefix : 'RCP-';
+    const padding = seq?.padding ?? 4;
+    const type = seq?.sequenceType ?? 'SEQUENTIAL';
+
+    // Check whole batches when imports or manual entries are ahead of the counter.
+    for (let offset = 0; ; offset += 100) {
+      const candidates = Array.from({ length: 100 }, (_, i) =>
+        this.formatSequence(start + offset + i, prefix, seq?.suffix ?? null, padding, type, now),
+      );
+      const used = await db.receipt.findMany({
+        where: { companyId, receiptNo: { in: candidates } }, select: { receiptNo: true },
+      });
+      const taken = new Set(used.map(row => row.receiptNo));
+      const index = candidates.findIndex(number => !taken.has(number));
+      if (index < 0) {
+        if (type === 'RANDOM' && offset >= 900) {
+          throw new ConflictException('No free receipt number found. Increase the numbering length in settings.');
+        }
+        continue;
+      }
+      if (tx) {
+        const data = { currentNumber: start + offset + index, lastGeneratedAt: now };
+        if (seq) {
+          await tx.documentSequence.update({ where: { id: seq.id }, data });
+        } else {
+          await tx.documentSequence.create({
+            data: { companyId, documentType: 'RECEIPT', prefix, padding, ...data },
+          });
+        }
+      }
+      return candidates[index];
+    }
   }
 
   async generateNextSequence(companyId: string, documentType: string, tx?: any): Promise<string> {

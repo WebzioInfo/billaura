@@ -61,7 +61,7 @@ export const InvoicePaymentPage: React.FC = () => {
     queryFn: async () => {
       const res = await apiClient.get<any>('/sales/receipts/next-number');
       const val = res?.data?.data || res?.data || res;
-      return typeof val === 'string' ? val : val?.receiptNo || 'REC-00001';
+      return typeof val === 'string' ? val : val?.receiptNo || '';
     },
   });
 
@@ -296,7 +296,7 @@ export const InvoicePaymentPage: React.FC = () => {
 
       const payload = {
         date,
-        receiptNo: receiptNo.trim() || undefined,
+        receiptNo: customNumber?.trim() || undefined,
         businessPartnerId: invoice.businessPartnerId,
         amount: Number(amountReceived),
         bankCharges: Number(bankCharges || 0),
@@ -508,15 +508,14 @@ export const InvoicePaymentPage: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <input
                     type="text"
-                    required
                     value={receiptNo}
                     onChange={(e) => setReceiptNo(e.target.value)}
-                    placeholder="e.g. REC-00001"
+                    placeholder="Assigned on save"
                     className="flex-1 h-9 px-3 bg-white border border-[#CBD5E1] rounded-[4px] text-xs font-mono font-medium text-[#1E2540] focus:border-[#408DFB] focus:ring-1 focus:ring-[#408DFB] outline-none"
                   />
                   <button
                     type="button"
-                    onClick={() => refetchNextNumber()}
+                    onClick={() => { setReceiptNo(undefined); void refetchNextNumber(); }}
                     title="Generate Next Sequence Number"
                     className="h-9 px-2.5 bg-white border border-[#CBD5E1] hover:bg-[#F8F9FB] rounded-[4px] text-[#6B7280] hover:text-[#408DFB] transition-colors"
                   >
