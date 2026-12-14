@@ -218,6 +218,10 @@ model User {
   globalRole           UserRole               @default(ACCOUNTANT)
   isActive             Boolean                @default(true)
   phone                String?
+  avatarUrl            String?
+  platformAdminEmails  Boolean                @default(true)
+  promotionalEmails    Boolean                @default(true)
+  supportUpdateEmails  Boolean                @default(true)
   departmentId         String?
   department           Department?            @relation(fields: [departmentId], references: [id])
   createdBy            String?

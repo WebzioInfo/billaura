@@ -143,4 +143,56 @@ export class UsersService {
 
     return { success: true };
   }
+
+  async updateAvatar(userId: string, file: Express.Multer.File) {
+    if (!userId) throw new BadRequestException('User ID is required');
+    if (!file || !file.buffer) throw new BadRequestException('Avatar image file is required');
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowed.includes(file.mimetype)) {
+      throw new BadRequestException('Only JPEG, PNG, WebP, and GIF images are supported');
+    }
+    const avatarUrl = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { avatarUrl } as any,
+      select: { id: true, avatarUrl: true } as any,
+    });
+    return { success: true, data: updated };
+  }
+
+  async getNotificationPreferences(userId: string) {
+    if (!userId) throw new BadRequestException('User ID is required');
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        platformAdminEmails: true,
+        promotionalEmails: true,
+        supportUpdateEmails: true,
+      } as any,
+    });
+    if (!user) throw new NotFoundException('User not found');
+    return { success: true, data: user };
+  }
+
+  async updateNotificationPreferences(
+    userId: string,
+    dto: { platformAdminEmails?: boolean; promotionalEmails?: boolean; supportUpdateEmails?: boolean },
+  ) {
+    if (!userId) throw new BadRequestException('User ID is required');
+    const data: Record<string, boolean> = {};
+    if (typeof dto.platformAdminEmails === 'boolean') data.platformAdminEmails = dto.platformAdminEmails;
+    if (typeof dto.promotionalEmails === 'boolean') data.promotionalEmails = dto.promotionalEmails;
+    if (typeof dto.supportUpdateEmails === 'boolean') data.supportUpdateEmails = dto.supportUpdateEmails;
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: data as any,
+      select: {
+        platformAdminEmails: true,
+        promotionalEmails: true,
+        supportUpdateEmails: true,
+      } as any,
+    });
+    return { success: true, data: updated };
+  }
 }

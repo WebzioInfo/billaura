@@ -9,6 +9,7 @@ export interface SessionUser extends BaseSessionUser {
   globalRole: UserRole;
   companyName?: string | null;
   logoBase64?: string | null;
+  avatarUrl?: string | null;
 }
 
 export interface SessionState {

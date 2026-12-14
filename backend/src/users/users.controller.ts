@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Param, Delete, Put, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, Put, UseGuards, UseInterceptors, UploadedFile, Req } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TenantGuard } from '../common/guards/tenant.guard';
@@ -10,6 +11,25 @@ import { Permissions } from '../auth/permissions.decorator';
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  @Post('me/avatar')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
+  async uploadMyAvatar(@Req() req: any, @UploadedFile() file: Express.Multer.File) {
+    return this.usersService.updateAvatar(req.user.id, file);
+  }
+
+  @Get('me/notifications')
+  async getMyNotifications(@Req() req: any) {
+    return this.usersService.getNotificationPreferences(req.user.id);
+  }
+
+  @Put('me/notifications')
+  async updateMyNotifications(
+    @Req() req: any,
+    @Body() dto: { platformAdminEmails?: boolean; promotionalEmails?: boolean; supportUpdateEmails?: boolean },
+  ) {
+    return this.usersService.updateNotificationPreferences(req.user.id, dto);
+  }
 
   @Permissions('users:read')
   @Get()
