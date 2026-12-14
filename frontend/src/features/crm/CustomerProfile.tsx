@@ -493,7 +493,7 @@ export const CustomerProfile: React.FC = () => {
                     <div className="flex justify-between py-1">
                       <span className="text-[#6B7280]">Place of Supply</span>
                       <span className="font-medium text-[#2B2F36]">
-                        {customer.placeOfSupply || customer.state || companyProfile?.state || '—'}
+                        {customer.placeOfSupply || customer.state || companyProfile?.state || 'Kerala'}
                       </span>
                     </div>
 

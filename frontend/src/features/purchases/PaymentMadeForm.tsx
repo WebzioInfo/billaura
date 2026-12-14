@@ -1,3 +1,4 @@
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -23,37 +24,7 @@ interface UnpaidBill {
   amountPaid: number;
 }
 
-const INDIAN_STATES = [
-  { code: '37', name: 'Andhra Pradesh', short: 'AP' },
-  { code: '12', name: 'Arunachal Pradesh', short: 'AR' },
-  { code: '18', name: 'Assam', short: 'AS' },
-  { code: '10', name: 'Bihar', short: 'BR' },
-  { code: '22', name: 'Chhattisgarh', short: 'CG' },
-  { code: '30', name: 'Goa', short: 'GA' },
-  { code: '24', name: 'Gujarat', short: 'GJ' },
-  { code: '06', name: 'Haryana', short: 'HR' },
-  { code: '02', name: 'Himachal Pradesh', short: 'HP' },
-  { code: '20', name: 'Jharkhand', short: 'JH' },
-  { code: '29', name: 'Karnataka', short: 'KA' },
-  { code: '32', name: 'Kerala', short: 'KL' },
-  { code: '23', name: 'Madhya Pradesh', short: 'MP' },
-  { code: '27', name: 'Maharashtra', short: 'MH' },
-  { code: '14', name: 'Manipur', short: 'MN' },
-  { code: '17', name: 'Meghalaya', short: 'ML' },
-  { code: '15', name: 'Mizoram', short: 'MZ' },
-  { code: '13', name: 'Nagaland', short: 'NL' },
-  { code: '21', name: 'Odisha', short: 'OR' },
-  { code: '03', name: 'Punjab', short: 'PB' },
-  { code: '08', name: 'Rajasthan', short: 'RJ' },
-  { code: '11', name: 'Sikkim', short: 'SK' },
-  { code: '33', name: 'Tamil Nadu', short: 'TN' },
-  { code: '36', name: 'Telangana', short: 'TS' },
-  { code: '16', name: 'Tripura', short: 'TR' },
-  { code: '09', name: 'Uttar Pradesh', short: 'UP' },
-  { code: '05', name: 'Uttarakhand', short: 'UK' },
-  { code: '19', name: 'West Bengal', short: 'WB' },
-  { code: '07', name: 'Delhi', short: 'DL' },
-];
+import { INDIAN_STATES, supplyState } from '@/shared/indianStates';
 
 const TDS_OPTIONS = [
   { id: '', name: 'Select a Tax', rate: 0 },
@@ -91,8 +62,10 @@ export const PaymentMadeForm: React.FC = () => {
   const [showPartnerBanner, setShowPartnerBanner] = useState(true);
 
   // Vendor Advance Specific Fields
-  const [sourceOfSupply, setSourceOfSupply] = useState('Karnataka');
-  const [destinationOfSupply, setDestinationOfSupply] = useState('Karnataka');
+  const { data: tenant } = useCompanyProfile();
+  const [sourceOverride, setSourceOfSupply] = useState<string>();
+  const [destinationOverride, setDestinationOfSupply] = useState<string>();
+  const destinationOfSupply = destinationOverride ?? supplyState(tenant?.state);
   const [descriptionOfSupply, setDescriptionOfSupply] = useState('');
   const [isRcm, setIsRcm] = useState(false);
   const [selectedTdsId, setSelectedTdsId] = useState('');
@@ -217,18 +190,8 @@ export const PaymentMadeForm: React.FC = () => {
   // Set auto sequence number
   const paymentNumber = customNumber ?? (isEditMode ? '' : nextNoData?.nextNumber ?? '');
 
-  // Prepopulate vendor details when selected
-  const vendorKey = selectedVendor?.id ?? null;
-  const [previousVendor, setPreviousVendor] = useState<unknown>(undefined);
-  if (previousVendor !== vendorKey) {
-    setPreviousVendor(vendorKey);
-    if (selectedVendor && !isEditMode) {
-      if (selectedVendor.state) {
-        setSourceOfSupply(selectedVendor.state);
-        setDestinationOfSupply(selectedVendor.state);
-      }
-    }
-  }
+  const sourceOfSupply = sourceOverride ?? supplyState(selectedVendor?.sourceOfSupply,
+    selectedVendor?.placeOfSupply, selectedVendor?.state, tenant?.state);
 
   // Pre-populate if editing
   const recordKey = existingPaymentData && isEditMode ? editId : null;
@@ -365,11 +328,7 @@ export const PaymentMadeForm: React.FC = () => {
   const handleVendorSelect = (id: string) => {
     setVendorId(id);
     setBillAllocations({});
-    const found = vendors.find((v: any) => v.id === id);
-    if (found?.state) {
-      setSourceOfSupply(found.state);
-      setDestinationOfSupply(found.state);
-    }
+    setSourceOfSupply(undefined);
   };
 
   const handleSubmit = async (submitStatus: 'DRAFT' | 'PAID') => {
@@ -1374,7 +1333,7 @@ export const PaymentMadeForm: React.FC = () => {
                     <div className="py-1.5 flex justify-between">
                       <span className="text-gray-500">Source of Supply</span>
                       <span className="font-semibold text-gray-800">
-                        {selectedVendor.state || 'Karnataka'}
+                        {selectedVendor.state || sourceOfSupply}
                       </span>
                     </div>
                     <div className="py-1.5 flex justify-between">

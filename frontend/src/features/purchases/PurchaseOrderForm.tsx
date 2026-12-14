@@ -692,7 +692,7 @@ export const PurchaseOrderForm: React.FC = () => {
                 </button>
               </div>
               <p className="text-[11px] text-[#6B7280] leading-relaxed whitespace-pre-wrap font-mono">
-                {customOrgAddress || companyProfile?.address || 'MC BUILDING\nBYPASS ROAD, KONDOTTY\nMALAPPURAM, Kerala\nIndia, 673638\n91-7510510947'}
+                {customOrgAddress || defaultAddress || companyProfile?.state || 'Kerala'}
               </p>
               <button
                 type="button"

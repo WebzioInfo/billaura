@@ -29,6 +29,7 @@ describe('VendorsService - Zoho Vendor Management Integrity', () => {
     invoicesStore = [];
 
     const mockTx = {
+      company: { findUnique: jest.fn().mockResolvedValue({ state: 'Kerala' }) },
       businessPartner: {
         create: jest.fn().mockImplementation(({ data }) => {
           const rec = { id: `bp-${Date.now()}-${Math.random()}`, deletedAt: null, ...data };
@@ -81,6 +82,7 @@ describe('VendorsService - Zoho Vendor Management Integrity', () => {
         }
         return Promise.all(cb);
       }),
+      company: { findUnique: jest.fn().mockResolvedValue({ state: 'Kerala' }) },
       businessPartner: {
         findMany: jest.fn().mockImplementation(({ where }) => {
           return Promise.resolve(

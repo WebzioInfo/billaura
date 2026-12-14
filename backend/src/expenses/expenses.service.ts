@@ -1,3 +1,4 @@
+import { supplyLocation, tenantLocation } from '../common/utils/supply-state';
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreateExpenseDto, UpdateExpenseApprovalDto, UpdateExpenseDto, ExpenseQueryDto } from './dto/expense.dto';
@@ -535,6 +536,7 @@ export class ExpensesService {
       }
 
       // 3. Generate expense sequence number
+      const defaultState = dto.sourceOfSupply?.trim() && dto.destinationOfSupply?.trim() ? undefined : await tenantLocation(tx, companyId);
       const expenseNo = await this.sequenceService.generateNextSequence(companyId, 'EXPENSE', tx);
 
       // 4. Compute Tax and Total amounts
@@ -574,7 +576,7 @@ export class ExpensesService {
         dto.gstTreatment === 'Special Economic Zone (SEZ)' ||
         dto.gstTreatment === 'Deemed Export' ||
         dto.gstTreatment === 'Overseas' ||
-        (dto.sourceOfSupply && dto.destinationOfSupply && dto.sourceOfSupply.trim() !== dto.destinationOfSupply.trim());
+        supplyLocation(dto.sourceOfSupply, defaultState).toLowerCase() !== supplyLocation(dto.destinationOfSupply, defaultState).toLowerCase();
 
       const taxType = taxApplicable && taxAmount > 0 ? (isInterState ? 'IGST' : 'GST') : null;
       const igstAmount = isInterState ? taxAmount : 0;
@@ -589,8 +591,8 @@ export class ExpensesService {
         hsnSac: dto.expenseType && dto.expenseType !== 'NONE' ? (dto.hsnSac || dto.sacCode || dto.hsnCode || null) : null,
         gstTreatment: dto.gstTreatment || null,
         vendorGstin: dto.vendorGstin || null,
-        sourceOfSupply: dto.sourceOfSupply || null,
-        destinationOfSupply: dto.destinationOfSupply || null,
+        sourceOfSupply: dto.sourceOfSupply?.trim() || defaultState,
+        destinationOfSupply: dto.destinationOfSupply?.trim() || defaultState,
         reverseCharge: Boolean(dto.reverseCharge),
         amountIs,
         invoiceNumber: dto.invoiceNumber || dto.billNumber || null,

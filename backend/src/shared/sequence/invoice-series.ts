@@ -1,9 +1,9 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
-export type InvoiceSeries = 'TAX_INVOICE' | 'RETAIL_INVOICE';
+export type InvoiceSeries = 'TAX_INVOICE' | 'RETAIL_INVOICE' | `INTERNAL:${string}`;
 export function isInvoiceSeries(type: string): type is InvoiceSeries {
-  return type === 'TAX_INVOICE' || type === 'RETAIL_INVOICE';
+  return type === 'TAX_INVOICE' || type === 'RETAIL_INVOICE' || /^INTERNAL:[a-zA-Z0-9_-]{1,100}$/.test(type);
 }
 
 type Rules = {
@@ -29,12 +29,21 @@ function expand(value: string, now: Date) {
 }
 
 async function readRules(db: Prisma.TransactionClient, companyId: string, documentType: InvoiceSeries, now: Date): Promise<Rules> {
+  let standard = documentType === 'TAX_INVOICE' ? 'B2BF/' : 'B2CF/';
+  if (documentType.startsWith('INTERNAL:')) {
+    if (!isInvoiceSeries(documentType)) throw new BadRequestException('Invalid department.');
+    const department = await db.department.findFirst({
+      where: { companyId, id: documentType.slice(9), isActive: true, deletedAt: null },
+      select: { id: true, code: true },
+    });
+    if (!department) throw new BadRequestException('Select an active department in this organization.');
+    standard = 'INT-' + (department.code?.trim() || department.id.slice(-6)).toUpperCase() + '/';
+  }
   const saved = await db.documentSequence.findUnique({
     where: { companyId_documentType: { companyId, documentType } },
   });
-  const standard = documentType === 'TAX_INVOICE' ? 'B2BF/' : 'B2CF/';
   // The old trailing-digit parser stored e.g. B2BF/85/26- as the prefix and 27 as the counter.
-  if (!saved || /^B2[BC]F\/\d+\/\d{2}-$/.test(saved.prefix ?? '')) {
+  if (!saved || (!documentType.startsWith('INTERNAL:') && /^B2[BC]F\/\d+\/\d{2}-$/.test(saved.prefix ?? ''))) {
     return { prefix: standard, suffix: '/{FY}', currentNumber: 0, padding: 1, resetLogic: 'FINANCIAL_YEAR' };
   }
   const last = period(saved.lastGeneratedAt);
@@ -67,10 +76,16 @@ export async function invoiceSeries(db: Prisma.TransactionClient, companyId: str
   }
   const prefix = expand(rules.prefix, now);
   const suffix = expand(rules.suffix, now);
-  if (mode === 'configure') {
-    const other = await readRules(db, companyId, documentType === 'TAX_INVOICE' ? 'RETAIL_INVOICE' : 'TAX_INVOICE', now);
-    if (prefix === expand(other.prefix, now) && suffix === expand(other.suffix, now)) {
-      throw new ConflictException('Use a different prefix or suffix for B2B and B2C invoices.');
+  if (mode === 'configure' || (mode === 'allocate' && documentType.startsWith('INTERNAL:'))) {
+    const peers = await db.documentSequence.findMany({
+      where: { companyId, documentType: { startsWith: 'INTERNAL:', not: documentType } },
+      select: { prefix: true, suffix: true },
+    });
+    for (const type of ['TAX_INVOICE', 'RETAIL_INVOICE'] as const) {
+      if (type !== documentType) peers.push(await readRules(db, companyId, type, now));
+    }
+    if (peers.some(peer => prefix === expand(peer.prefix ?? '', now) && suffix === expand(peer.suffix ?? '', now))) {
+      throw new ConflictException('Use a different prefix or suffix for each invoice series.');
     }
   }
   const existing = await db.invoice.findMany({

@@ -18,6 +18,7 @@ describe('PurchaseOrdersService - Zoho Purchase Order Functionality', () => {
       }
       return cb;
     }),
+    company: { findUnique: jest.fn().mockResolvedValue({ state: 'Kerala' }) },
     purchaseOrder: {
       findMany: jest.fn(),
       count: jest.fn(),

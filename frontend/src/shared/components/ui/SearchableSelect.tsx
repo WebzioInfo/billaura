@@ -408,7 +408,7 @@ export const SearchableSelect = ({
       {isOpen && createPortal(
         <div
           ref={dropdownRef}
-          className="bg-white text-[#21263C] border border-[#E9EAF5] rounded-[8px] shadow-xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+          className="dropdown-panel bg-white text-[#21263C] border border-[#E9EAF5] rounded-[8px] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
           style={dropdownStyle}
         >
           {/* Search Header */}
@@ -522,10 +522,10 @@ export const SearchableSelect = ({
                     >
                       <div
                         className={`group/opt flex items-center gap-2.5 px-3 h-[44px] cursor-pointer rounded-[6px] transition-colors select-none ${isActive
-                          ? 'bg-[#408DFB] text-white'
+                          ? 'bg-[#E8F1FF] text-[#164DA5]'
                           : isSelected
                             ? 'bg-[#F2F5FE] text-[#1567E8] font-medium'
-                            : 'text-[#222536] hover:bg-[#408DFB] hover:text-white'
+                            : 'text-[#222536] hover:bg-[#F1F6FD] hover:text-[#164DA5]'
                           }`}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -552,14 +552,14 @@ export const SearchableSelect = ({
                             </span>
                             {isSelected && (
                               <Check
-                                className={`w-4 h-4 shrink-0 ml-2 ${isActive ? 'text-white' : 'text-[#408DFB] group-hover/opt:text-white'
+                                className={`w-4 h-4 shrink-0 ml-2 ${isActive ? 'text-blue-800' : 'text-blue-700'
                                   }`}
                               />
                             )}
                           </div>
                           {description && (
                             <span
-                              className={`text-[11px] truncate leading-tight ${isActive ? 'text-white/90' : 'text-[#64697D] group-hover/opt:text-white/90'
+                              className={`text-[11px] truncate leading-tight ${isActive ? 'text-blue-800' : 'text-[#58647A]'
                                 }`}
                             >
                               <HighlightMatch text={description} match={searchTerm} />

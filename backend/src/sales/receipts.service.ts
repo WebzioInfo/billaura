@@ -1,3 +1,4 @@
+import { tenantLocation } from '../common/utils/supply-state';
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreateReceiptDto, UpdateReceiptDto, ReceiptQueryDto } from './dto/receipt.dto';
@@ -625,6 +626,9 @@ export class ReceiptsService {
         lines: journalLines,
       }, tx);
 
+      const placeOfSupply = dto.placeOfSupply || (isAdvance
+        ? customer.placeOfSupply || customer.state || await tenantLocation(tx, companyId)
+        : undefined);
       // Create Audit Log
       await tx.receiptAudit.create({
         data: {
@@ -635,7 +639,7 @@ export class ReceiptsService {
             JSON.stringify({
               isAdvance,
               cashier: dto.cashier,
-              placeOfSupply: dto.placeOfSupply,
+              placeOfSupply,
               descriptionOfSupply: dto.descriptionOfSupply,
               taxRate: dto.taxRate,
               taxAmount: dto.taxAmount,

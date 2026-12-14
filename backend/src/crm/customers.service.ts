@@ -1,3 +1,4 @@
+import { tenantLocation } from '../common/utils/supply-state';
 import { Injectable, BadRequestException, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../database/prisma.service";
 import { SequenceService } from "../shared/sequence/sequence.service";
@@ -280,6 +281,7 @@ export class CustomersService {
       ? 'B2C'
       : toCustomerType(customerType);
 
+    const customerState = state?.trim() || placeOfSupply?.trim() || await tenantLocation(this.prisma, companyId);
     const item = await this.prisma.businessPartner.create({
       data: {
         name,
@@ -296,9 +298,9 @@ export class CustomersService {
         tradeName: tradeName?.trim() || null,
         address,
         pinCode,
-        state,
+        state: customerState,
         stateCode,
-        placeOfSupply,
+        placeOfSupply: placeOfSupply?.trim() || customerState,
         creditLimit: creditLimit ? Number(creditLimit) : 0,
         customerSegmentId: customerSegmentId && customerSegmentId.trim() ? customerSegmentId.trim() : null,
         customerDepartmentId: customerDepartmentId && customerDepartmentId.trim() ? customerDepartmentId.trim() : null,

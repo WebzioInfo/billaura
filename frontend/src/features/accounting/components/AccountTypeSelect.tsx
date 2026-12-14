@@ -139,7 +139,7 @@ export const AccountTypeSelect: React.FC<AccountTypeSelectProps> = ({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 w-full z-50 bg-white border border-gray-200 rounded-md shadow-xl overflow-hidden flex flex-col max-h-[320px]">
+        <div className="dropdown-panel absolute left-0 top-full mt-1 w-full z-50 bg-white border border-gray-200 rounded-md overflow-hidden flex flex-col max-h-[320px]">
           {/* Search Header */}
           <div className="p-2 border-b border-gray-100 bg-gray-50 flex items-center gap-1.5 shrink-0">
             <Search className="w-3.5 h-3.5 text-gray-400 shrink-0" />

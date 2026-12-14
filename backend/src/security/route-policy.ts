@@ -331,6 +331,7 @@ export const ROUTE_POLICY: Record<string, RoutePolicyEntry> = {
   "PATCH /delivery-notes/:id": { tier: "module", permission: "sales:write", confidentialLevel: 'NONE', stepUp: "policy", protectedEntity: true, scoping: 'company' },
   "DELETE /delivery-notes/:id": { tier: "sensitive", permission: "documents:cancel", confidentialLevel: 'NONE', stepUp: "policy", protectedEntity: true, scoping: 'company' },
   "GET /sales/invoices": { tier: "module", permission: "sales:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
+  "GET /sales/invoices/filter-options": { tier: "module", permission: "sales:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
   "GET /sales/invoices/summary": { tier: "module", permission: "sales:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
   "GET /sales/invoices/export": { tier: "sensitive", permission: "data:export", confidentialLevel: 'NONE', stepUp: "policy", protectedEntity: true, scoping: 'company' },
   "POST /sales/invoices/bulk-pdf": { tier: "sensitive", permission: "data:export", confidentialLevel: 'NONE', stepUp: "policy", protectedEntity: true, scoping: 'company' },

@@ -1,3 +1,5 @@
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
+import { supplyState } from '@/shared/indianStates';
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -116,6 +118,8 @@ interface Activity {
 export const CrmDashboard = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { data: tenantProfile } = useCompanyProfile();
+  const tenantState = supplyState(tenantProfile?.state);
   
   // Derive active tab from URL path
   const path = location.pathname;
@@ -178,6 +182,8 @@ export const CrmDashboard = () => {
   const handleOpenAddModal = () => {
     setEditingId(null);
     customerForm.reset();
+    customerForm.setValue('state', tenantState);
+    customerForm.setValue('placeOfSupply', tenantState);
     leadForm.reset();
     contactForm.reset();
     activityForm.reset();
@@ -779,7 +785,7 @@ export const CrmDashboard = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Place of Supply</label>
-                    <input type="text" {...customerForm.register('placeOfSupply')} placeholder="e.g. Maharashtra" className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent" />
+                    <input type="text" {...customerForm.register('placeOfSupply')} placeholder={tenantState} className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent" />
                   </div>
 
                   <div>
@@ -794,7 +800,7 @@ export const CrmDashboard = () => {
 
                   <div className="col-span-2">
                     <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">State</label>
-                    <input type="text" {...customerForm.register('state')} placeholder="e.g. Maharashtra" className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent" />
+                    <input type="text" {...customerForm.register('state')} placeholder={tenantState} className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent" />
                   </div>
 
                   <div className="col-span-2">

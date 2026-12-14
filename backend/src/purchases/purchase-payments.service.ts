@@ -1,3 +1,4 @@
+import { tenantLocation } from '../common/utils/supply-state';
 import {
   Injectable,
   NotFoundException,
@@ -413,12 +414,13 @@ export class PurchasePaymentsService {
         );
       }
 
+      const destination = dto.destinationOfSupply?.trim() || (isVendorAdvance ? await tenantLocation(tx, companyId) : undefined);
       // Metadata packing into notes JSON
       const metadataPayload: PaymentMetadata = {
         status: isDraft ? 'DRAFT' : 'PAID',
         type: isVendorAdvance ? 'VENDOR_ADVANCE' : 'BILL_PAYMENT',
-        sourceOfSupply: dto.sourceOfSupply,
-        destinationOfSupply: dto.destinationOfSupply,
+        sourceOfSupply: dto.sourceOfSupply || (isVendorAdvance ? vendor.placeOfSupply || vendor.state || destination : undefined),
+        destinationOfSupply: destination,
         descriptionOfSupply: dto.descriptionOfSupply,
         isRcm: dto.isRcm,
         tdsTaxId: dto.tdsTaxId,

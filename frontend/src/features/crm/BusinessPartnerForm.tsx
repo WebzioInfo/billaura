@@ -11,14 +11,7 @@ import { cn } from '@/lib/utils';
 import { ZohoFormFooter } from '@/shared/components/zoho';
 import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 
-const INDIAN_STATES = [
-  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
-  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
-  'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
-  'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
-  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-  'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Puducherry', 'Chandigarh'
-];
+import { STATE_NAMES as INDIAN_STATES, supplyState } from '@/shared/indianStates';
 
 interface ContactPerson {
   salutation: string;
@@ -43,7 +36,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   const preferenceKey = useContactPreferenceKey();
   const [preferences] = useState(() => readContactPreferences(preferenceKey));
   const { data: companyProfile } = useCompanyProfile();
-  const tenantState = companyProfile?.state?.trim() || '';
+  const tenantState = supplyState(companyProfile?.state);
 
   const isVendor = window.location.pathname.includes('/vendors');
   const entityPath = isVendor ? 'vendors' : 'customers';
@@ -95,9 +88,9 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   if (previousTenantState !== tenantState) {
     setPreviousTenantState(tenantState);
     if (!isEditMode && tenantState) {
-      if (!placeOfSupply) setPlaceOfSupply(tenantState);
-      if (!billingState) setBillingState(tenantState);
-      if (!shippingState) setShippingState(tenantState);
+      if (!placeOfSupply || placeOfSupply === previousTenantState) setPlaceOfSupply(tenantState);
+      if (!billingState || billingState === previousTenantState) setBillingState(tenantState);
+      if (!shippingState || shippingState === previousTenantState) setShippingState(tenantState);
     }
   }
   const [shippingPin, setShippingPin] = useState('');

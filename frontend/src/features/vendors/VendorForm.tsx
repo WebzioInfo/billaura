@@ -10,44 +10,8 @@ import { isValidGstin, isValidPan, extractPanFromGstin } from '@/shared/utils/bu
 import { cn } from '@/lib/utils';
 import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 
-export const INDIAN_STATES: { code: string; name: string }[] = [
-  { code: '01', name: 'Jammu and Kashmir' },
-  { code: '02', name: 'Himachal Pradesh' },
-  { code: '03', name: 'Punjab' },
-  { code: '04', name: 'Chandigarh' },
-  { code: '05', name: 'Uttarakhand' },
-  { code: '06', name: 'Haryana' },
-  { code: '07', name: 'Delhi' },
-  { code: '08', name: 'Rajasthan' },
-  { code: '09', name: 'Uttar Pradesh' },
-  { code: '10', name: 'Bihar' },
-  { code: '11', name: 'Sikkim' },
-  { code: '12', name: 'Arunachal Pradesh' },
-  { code: '13', name: 'Nagaland' },
-  { code: '14', name: 'Manipur' },
-  { code: '15', name: 'Mizoram' },
-  { code: '16', name: 'Tripura' },
-  { code: '17', name: 'Meghalaya' },
-  { code: '18', name: 'Assam' },
-  { code: '19', name: 'West Bengal' },
-  { code: '20', name: 'Jharkhand' },
-  { code: '21', name: 'Odisha' },
-  { code: '22', name: 'Chhattisgarh' },
-  { code: '23', name: 'Madhya Pradesh' },
-  { code: '24', name: 'Gujarat' },
-  { code: '26', name: 'Dadra and Nagar Haveli and Daman and Diu' },
-  { code: '27', name: 'Maharashtra' },
-  { code: '29', name: 'Karnataka' },
-  { code: '30', name: 'Goa' },
-  { code: '31', name: 'Lakshadweep' },
-  { code: '32', name: 'Kerala' },
-  { code: '33', name: 'Tamil Nadu' },
-  { code: '34', name: 'Puducherry' },
-  { code: '35', name: 'Andaman and Nicobar Islands' },
-  { code: '36', name: 'Telangana' },
-  { code: '37', name: 'Andhra Pradesh' },
-  { code: '38', name: 'Ladakh' },
-];
+import { INDIAN_STATES, supplyState } from '@/shared/indianStates';
+export { INDIAN_STATES };
 
 export const GST_TREATMENTS = [
   'Registered Business - Regular',
@@ -118,7 +82,7 @@ export const VendorForm: React.FC = () => {
   const [preferences] = useState(() => readContactPreferences(preferenceKey));
   const isEditMode = Boolean(id);
   const { data: companyProfile } = useCompanyProfile();
-  const tenantState = companyProfile?.state?.trim() || '';
+  const tenantState = supplyState(companyProfile?.state);
 
   // Active Tab: 1. Other Details, 2. Address, 3. Contact Persons, 4. Bank Details, 5. Custom Fields, 6. Reporting Tags, 7. Remarks
   const [activeTab, setActiveTab] = useState<
@@ -181,9 +145,9 @@ export const VendorForm: React.FC = () => {
   if (previousTenantState !== tenantState) {
     setPreviousTenantState(tenantState);
     if (!isEditMode && tenantState) {
-      if (!sourceOfSupply) setSourceOfSupply(tenantState);
-      setBillingAddress((prev) => (prev.state ? prev : { ...prev, state: tenantState }));
-      setShippingAddress((prev) => (prev.state ? prev : { ...prev, state: tenantState }));
+      if (!sourceOfSupply || sourceOfSupply === previousTenantState) setSourceOfSupply(tenantState);
+      setBillingAddress((prev) => (prev.state && prev.state !== previousTenantState ? prev : { ...prev, state: tenantState }));
+      setShippingAddress((prev) => (prev.state && prev.state !== previousTenantState ? prev : { ...prev, state: tenantState }));
     }
   }
 

@@ -1,3 +1,5 @@
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
+import { supplyState } from '@/shared/indianStates';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { IconFileText as FileText, IconX as X, IconSearch as Search, IconSettings as Settings, IconPlus as Plus, IconTrash as Trash2, IconPackage as Package, IconUpload as Upload, IconPaperclip as Paperclip, IconChevronDown as ChevronDown, IconInfoCircle as Info } from '@tabler/icons-react';
@@ -46,6 +48,7 @@ const TCS_TAX_OPTIONS = [
 
 export const QuotationForm: React.FC = () => {
   const navigate = useNavigate();
+  const { data: tenant } = useCompanyProfile();
   const queryClient = useQueryClient();
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
@@ -501,7 +504,7 @@ export const QuotationForm: React.FC = () => {
         subject: subject.trim() || undefined,
         templateId: templateId || undefined,
         status: isDraft ? 'DRAFT' : 'SENT',
-        placeOfSupply: selectedCustomer?.state || selectedCustomer?.placeOfSupply || undefined,
+        placeOfSupply: supplyState(selectedCustomer?.placeOfSupply, selectedCustomer?.state, tenant?.state),
         notes: customerNotes,
         termsConditions,
         adjustment: Number(adjustment || 0),

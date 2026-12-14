@@ -1,3 +1,4 @@
+import { supplyLocation } from '../common/utils/supply-state';
 import { invoiceSeries, isInvoiceSeries } from '../shared/sequence/invoice-series';
 import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 import { Response } from 'express';
@@ -24,6 +25,30 @@ export class InvoicesService {
     private readonly sequenceService: SequenceService,
     private readonly pdfEngineService: PdfEngineService,
   ) { }
+
+  async getFilterOptions() {
+    const companyId = CompanyContext.getCompanyId();
+    if (!companyId) throw new ConflictException('Company context is required');
+    const invoiceTypes = this.prisma.invoice.groupBy({
+      by: ['invoiceType'],
+      where: { companyId, deletedAt: null },
+      orderBy: { invoiceType: 'asc' },
+    });
+    const [categories, customers, types] = await this.prisma.$transaction([
+      this.prisma.invoiceCategory.findMany({
+        where: { companyId },
+        select: { id: true, code: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.businessPartner.findMany({
+        where: { companyId, invoices: { some: { companyId, deletedAt: null } } },
+        select: { id: true, name: true, bpCode: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      }),
+      invoiceTypes,
+    ]);
+    return { categories, customers, types: types.map(row => row.invoiceType).sort() };
+  }
 
   private buildInvoiceWhere(companyId: string, query: InvoiceQueryDto): Prisma.InvoiceWhereInput {
     const isArchived = query.status === 'ARCHIVED' || query.archived === 'true' || query.archived === '1';
@@ -62,6 +87,24 @@ export class InvoicesService {
     // 4. Tax mode filter
     if (query.taxMode && query.taxMode.trim()) {
       where.taxMode = query.taxMode.trim() as any;
+    }
+
+    // An explicit category wins. Legacy invoices without a category use their issued series.
+    const cat = query.invoiceCategoryId?.trim();
+    if (cat === 'B2B' || cat === 'B2C') {
+      where.AND = [{ OR: [
+        { invoiceCategory: { code: { equals: cat, mode: 'insensitive' } } },
+        { invoiceCategoryId: null, invoiceType: cat === 'B2B' ? 'TAX_INVOICE' : 'RETAIL_INVOICE' },
+      ] }];
+    } else if (cat === 'OTHER') {
+      where.AND = [{ OR: [
+        { invoiceCategory: { code: { notIn: ['B2B', 'B2C'], mode: 'insensitive' } } },
+        { invoiceCategoryId: null, invoiceType: { notIn: ['TAX_INVOICE', 'RETAIL_INVOICE'] } },
+      ] }];
+    } else if (cat === 'UNCATEGORIZED') {
+      where.invoiceCategoryId = null;
+    } else if (cat) {
+      where.invoiceCategoryId = cat;
     }
 
     // 5. Document status filter
@@ -127,6 +170,8 @@ export class InvoicesService {
       case 'customer':
       case 'customerName':
         return { businessPartner: { name: sortOrder } };
+      case 'category':
+        return { invoiceCategory: { name: sortOrder } };
       case 'subTotal':
         return { subTotal: sortOrder };
       case 'taxTotal':
@@ -153,7 +198,7 @@ export class InvoicesService {
 
     const { skip, take } = getPagination(query);
     const where = this.buildInvoiceWhere(companyId, query);
-    const orderBy = this.buildInvoiceOrderBy(query);
+    const orderBy: Prisma.InvoiceOrderByWithRelationInput[] = [this.buildInvoiceOrderBy(query), { id: 'asc' }];
 
     const [data, total] = await this.prisma.$transaction([
       this.prisma.invoice.findMany({
@@ -305,7 +350,7 @@ export class InvoicesService {
     }
 
     const where = this.buildInvoiceWhere(companyId, query);
-    const orderBy = this.buildInvoiceOrderBy(query);
+    const orderBy: Prisma.InvoiceOrderByWithRelationInput[] = [this.buildInvoiceOrderBy(query), { id: 'asc' }];
 
     const invoices = await this.prisma.invoice.findMany({
       where,
@@ -1163,7 +1208,10 @@ export class InvoicesService {
 
       // 1. Concurrency-Safe Document Sequence Allocation
       let invoiceNo = (dto.invoiceNo || dto.documentNo || dto.docNo)?.trim();
-      if (!invoiceNo && isInvoiceSeries(docType)) {
+      if (dto.internalDepartmentId) {
+        if (invoiceNo) throw new BadRequestException('Department numbers are assigned automatically.');
+        invoiceNo = (await invoiceSeries(tx, companyId, `INTERNAL:${dto.internalDepartmentId}`, 'allocate')).nextNumber;
+      } else if (!invoiceNo && isInvoiceSeries(docType)) {
         invoiceNo = (await invoiceSeries(tx, companyId, docType, 'allocate')).nextNumber;
       } else if (!invoiceNo) {
         const nextResult = await this.getNextInvoiceNumber(
@@ -1189,7 +1237,7 @@ export class InvoicesService {
 
       // Synchronize documentSequence currentNumber for next invoice auto-increment
       const seqMatch = invoiceNo.match(/^(.*?)(\d+)$/);
-      if (seqMatch && !isInvoiceSeries(docType)) {
+      if (seqMatch && !dto.internalDepartmentId && !isInvoiceSeries(docType)) {
         const numPart = parseInt(seqMatch[2], 10);
         if (!isNaN(numPart)) {
           await tx.documentSequence.upsert({
@@ -1245,8 +1293,8 @@ export class InvoicesService {
       const company = await tx.company.findUnique({
         where: { id: companyId },
       });
-      const companyState = company?.state?.trim().toLowerCase() || '';
-      const supplyState = dto.placeOfSupply?.trim().toLowerCase() || companyState;
+      const companyState = supplyLocation(company?.state).toLowerCase();
+      const supplyState = supplyLocation(dto.placeOfSupply, customer.placeOfSupply, customer.state, companyState).toLowerCase();
       const isInterState = Boolean(supplyState && companyState && supplyState !== companyState);
 
       const bpTaxPreference = customer?.taxPreference || 'TAXABLE';
@@ -1442,7 +1490,7 @@ export class InvoicesService {
             templateId: dto.templateId || undefined,
             invoiceNo: invoiceNo || '',
             invoiceType: docType,
-            placeOfSupply: dto.placeOfSupply || company?.state || '',
+            placeOfSupply: supplyLocation(dto.placeOfSupply, customer.placeOfSupply, customer.state, company?.state),
             date: invoiceDate,
             dueDate: dueDate,
             status: invoiceStatus,
@@ -2154,9 +2202,9 @@ export class InvoicesService {
       }
 
       const company = await tx.company.findUnique({ where: { id: companyId } });
-      const companyState = company?.state?.trim().toLowerCase() || '';
-      const supplyState = (dto.placeOfSupply || invoice.placeOfSupply || companyState).trim().toLowerCase();
-      const isInterState = supplyState && companyState && supplyState !== companyState;
+      const companyState = supplyLocation(company?.state).toLowerCase();
+      const supplyState = supplyLocation(dto.placeOfSupply, invoice.placeOfSupply, companyState).toLowerCase();
+      const isInterState = supplyState !== companyState;
       const bpTaxPreference = customer?.taxPreference || 'TAXABLE';
 
       // Process Items

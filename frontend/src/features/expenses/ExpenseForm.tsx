@@ -1,3 +1,4 @@
+import { supplyState } from '@/shared/indianStates';
 import { expenseOptions, type ExpenseOption } from './expenseOptions';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -7,7 +8,7 @@ import { IconCloudUpload as UploadCloud, IconFileText as FileText, IconSearch as
 import apiClient, { ensureArray } from '@/core/api';
 import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import notification from '@/core/services/NotificationService';
-import { useAuth } from '@/shared/hooks/useAuth';
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import { cn } from '@/lib/utils';
 import { INDIAN_STATES, GST_TREATMENTS } from '@/features/vendors/VendorForm';
 import { ZohoModal } from '@/shared/components/zoho/ZohoModal';
@@ -434,7 +435,7 @@ export const ExpenseForm: React.FC = () => {
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { company } = useAuth();
+  const { data: company } = useCompanyProfile();
   useSearchParams();
 
   // Tab state: Record Expense or Record Mileage
@@ -452,8 +453,8 @@ export const ExpenseForm: React.FC = () => {
   const [vendorGstin, setVendorGstin] = useState<string>('');
   const [isGstApplicable, setIsGstApplicable] = useState<boolean>(false);
   const [gstTreatment, setGstTreatment] = useState<string>('Registered Business - Regular');
-  const [sourceOfSupply, setSourceOfSupply] = useState<string>('');
-  const [destinationOfSupply, setDestinationOfSupply] = useState<string>('');
+  const [sourceOverride, setSourceOfSupply] = useState<string>('');
+  const [destinationOverride, setDestinationOfSupply] = useState<string>('');
   const [reverseCharge, setReverseCharge] = useState<boolean>(false);
   const [selectedTaxId, setSelectedTaxId] = useState<string>('GST0');
   const [amountIs, setAmountIs] = useState<'TAX_EXCLUSIVE' | 'TAX_INCLUSIVE'>('TAX_EXCLUSIVE');
@@ -620,29 +621,11 @@ export const ExpenseForm: React.FC = () => {
   }, [bankAccounts]);
 
   // Set default Destination of Supply based on company state
-  const companyStateKey = company?.state ?? null;
-  const [previousCompanyState, setPreviousCompanyState] = useState<unknown>(undefined);
-  if (previousCompanyState !== companyStateKey) {
-    setPreviousCompanyState(companyStateKey);
-    if (!destinationOfSupply && company?.state) {
-      const matched = INDIAN_STATES.find(
-        (s) => s.name.toLowerCase() === company.state?.toLowerCase() || s.code === company.state
-      );
-      if (matched) {
-        setDestinationOfSupply(`[${matched.code}] - ${matched.name}`);
-        if (!sourceOfSupply) setSourceOfSupply(`[${matched.code}] - ${matched.name}`);
-      } else {
-        setDestinationOfSupply(company.state);
-        if (!sourceOfSupply) setSourceOfSupply(company.state);
-      }
-    } else if (!destinationOfSupply) {
-      const kl = INDIAN_STATES.find((s) => s.name === 'Kerala');
-      if (kl) {
-        setDestinationOfSupply(`[${kl.code}] - ${kl.name}`);
-        if (!sourceOfSupply) setSourceOfSupply(`[${kl.code}] - ${kl.name}`);
-      }
-    }
-  }
+  const tenantState = supplyState(company?.state);
+  const stateOption = INDIAN_STATES.find(s => s.name === tenantState);
+  const defaultState = stateOption ? '[' + stateOption.code + '] - ' + stateOption.name : tenantState;
+  const destinationOfSupply = destinationOverride || defaultState;
+  const sourceOfSupply = sourceOverride || defaultState;
 
   // Require an explicit expense choice so a refresh cannot change the ledger.
   const paidThroughId = selectedPayment ?? (isEditMode ? '' : paidThroughAccounts[0]?.id ?? '');
@@ -748,6 +731,7 @@ export const ExpenseForm: React.FC = () => {
   const handleVendorChange = (vId: string) => {
     setVendorId(vId);
     markDirty();
+    setSourceOfSupply('');
     if (!vId) {
       setVendorGstin('');
       return;
@@ -761,7 +745,7 @@ export const ExpenseForm: React.FC = () => {
         handleGstTreatmentChange(selectedVendor.gstTreatment, gstinVal);
       }
       if (selectedVendor.placeOfSupply || selectedVendor.state) {
-        const stateName = selectedVendor.placeOfSupply || selectedVendor.state;
+        const stateName = supplyState(selectedVendor.placeOfSupply, selectedVendor.state);
         const matched = INDIAN_STATES.find(
           (s) => s.name.toLowerCase() === stateName.toLowerCase() || s.code === stateName
         );

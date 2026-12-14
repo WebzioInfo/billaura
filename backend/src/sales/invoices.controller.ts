@@ -45,6 +45,11 @@ export class InvoicesController {
     return this.invoicesService.findAll(query);
   }
 
+  @Get("filter-options")
+  filterOptions() {
+    return this.invoicesService.getFilterOptions();
+  }
+
   @Get("summary")
   async getSummary(@Query() query: InvoiceQueryDto) {
     return this.invoicesService.getSummary(query);

@@ -1,3 +1,4 @@
+import { tenantLocation } from '../common/utils/supply-state';
 import { Injectable, BadRequestException, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../database/prisma.service";
 import { SequenceService } from "../shared/sequence/sequence.service";
@@ -255,8 +256,8 @@ export class VendorsService {
 
     const effectiveCompanyName = (companyName || tradeName)?.trim() || null;
     const effectivePhone = (workPhone || mobile || phone)?.trim() || null;
-    const effectivePlaceOfSupply = (placeOfSupply || sourceOfSupply || state || billingAddress?.state)?.trim() || null;
-    const effectiveState = (state || billingAddress?.state)?.trim() || null;
+    const effectivePlaceOfSupply = (placeOfSupply || sourceOfSupply || state || billingAddress?.state)?.trim() || await tenantLocation(this.prisma, companyId);
+    const effectiveState = (state || billingAddress?.state)?.trim() || effectivePlaceOfSupply;
     const effectiveAddress = (address || (billingAddress?.street1 ? `${billingAddress.street1}${billingAddress.street2 ? ', ' + billingAddress.street2 : ''}` : null))?.trim() || null;
 
     const obAmount = openingBalanceAmount ? Number(openingBalanceAmount) : 0;

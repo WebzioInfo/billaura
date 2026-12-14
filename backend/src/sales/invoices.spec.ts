@@ -377,6 +377,25 @@ describe('InvoicesService - Production Test Matrix (Phase 15)', () => {
     jest.clearAllMocks();
   });
 
+  it('combines an invoice series with search and customer without inspecting current GSTIN', async () => {
+    prisma.invoice.findMany = jest.fn().mockResolvedValue([]);
+    prisma.invoice.count = jest.fn().mockResolvedValue(0);
+    prisma.$transaction = jest.fn((queries) => Promise.all(queries));
+    for (const [category, type] of [['B2B', 'TAX_INVOICE'], ['B2C', 'RETAIL_INVOICE']]) {
+      await service.findAll({ page: 2, limit: 25, search: 'INV', customerId: 'customer',
+        invoiceCategoryId: category, sortBy: 'invoiceNo', sortOrder: 'asc' });
+      const query = prisma.invoice.findMany.mock.calls.at(-1)[0];
+      expect(query.where).toMatchObject({ companyId: mockCompanyId, businessPartnerId: 'customer' });
+      expect(query.where.OR).toBeDefined();
+      expect(query.where.AND[0].OR[1]).toEqual({ invoiceCategoryId: null, invoiceType: type });
+      expect(query.orderBy).toEqual([{ invoiceNo: 'asc' }, { id: 'asc' }]);
+      expect(query.skip).toBe(25);
+      expect(prisma.invoice.count).toHaveBeenLastCalledWith({ where: query.where });
+    }
+    await service.findAll({ page: 1, limit: 25, invoiceCategoryId: 'custom-id', sortOrder: 'desc' });
+    expect(prisma.invoice.findMany.mock.calls.at(-1)[0].where.invoiceCategoryId).toBe('custom-id');
+  });
+
   // TEST 1: Basic B2C invoice, 1 item, no tax
   it('TEST 1: Basic B2C invoice (1 item, no tax)', async () => {
     const dto: CreateInvoiceDto = {

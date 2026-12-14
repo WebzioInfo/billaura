@@ -9,10 +9,12 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ className = '', label, error, helperText, options, ...props }, ref) => {
+    const generatedId = React.useId();
+    const id = props.id ?? generatedId;
     return (
       <div className="w-full">
         {label && (
-          <label className="block text-[10px] font-bold text-muted-foreground uppercase mb-0.5">
+          <label htmlFor={id} className="block text-[10px] font-bold text-muted-foreground uppercase mb-0.5">
             {label}
             {props.required && <span className="text-red-500 ml-1">*</span>}
           </label>
@@ -23,6 +25,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             error ? 'border-[#E54B4B]' : 'border-[#D1D5DB] dark:border-border hover:border-[#9CA3AF]'
           } ${className}`}
           {...props}
+          id={id}
+          aria-invalid={error ? true : props['aria-invalid']}
         >
           {options.map((opt) => (
             <option key={opt.value} value={opt.value}>

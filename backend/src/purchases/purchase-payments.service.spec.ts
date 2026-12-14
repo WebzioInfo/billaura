@@ -68,6 +68,7 @@ describe('PurchasePaymentsService - Payments Made & Vendor Advance', () => {
         findFirst: jest.fn(),
         update: jest.fn(),
       },
+      company: { findUnique: jest.fn().mockResolvedValue({ state: 'Kerala' }) },
       transactionPayment: {
         findFirst: jest.fn(),
         findMany: jest.fn(),

@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 @import "./print.css";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
@@ -341,12 +341,6 @@ a:focus-visible,
   outline: none !important;
 }
 
-/* Ensure all native select boxes and options use clean light background */
-select,
-select option {
-  background-color: #ffffff;
-  color: #21263C;
-}
 
 html,
 body,

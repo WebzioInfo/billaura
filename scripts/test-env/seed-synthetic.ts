@@ -9,7 +9,7 @@ export const SYNTHETIC_COMPANIES = [
     id: '00000000-0000-4000-a000-000000000001',
     name: 'Alpha Synthetic Traders Pvt Ltd',
     gstin: '27AABCS0001A1Z5',
-    state: 'Maharashtra',
+    state: 'Kerala',
     stateCode: '27',
     prefix: 'A',
   },

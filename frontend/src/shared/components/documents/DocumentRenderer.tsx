@@ -21,7 +21,7 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
       date: data.date || '2026-04-13',
       expiryDate: data.expiryDate || '2026-04-20',
       status: data.status || 'INVOICED',
-      placeOfSupply: data.placeOfSupply || 'Kerala (32)',
+      placeOfSupply: data.placeOfSupply || data.company?.state || 'Kerala (32)',
       salesperson: data.salesperson || 'PAVITHRA',
       subTotal: 1035.0,
       cgstAmount: 93.15,
@@ -286,7 +286,7 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
             {config.showPlaceOfSupply !== false && (
               <div>
                 <span className="font-semibold text-[#1e293b]">Place of Supply: </span>
-                <span>Maharashtra (27)</span>
+                <span>{data.placeOfSupply || data.company?.state || 'Kerala (32)'}</span>
               </div>
             )}
             {config.showPoNumber !== false && (
@@ -311,7 +311,7 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
                 {data.customerName || 'Global Enterprises Inc.'}
               </p>
               <p className="text-[#475569] mt-0.5">456 Corporate Towers, Nariman Point</p>
-              <p className="text-[#475569]">Mumbai, Maharashtra 400021</p>
+              <p className="text-[#475569]">Kochi, Kerala 682001</p>
               <p className="text-[#475569] mt-1">
                 <span className="font-semibold text-[#1e293b]">GSTIN: </span>27XYZDE9876K1Z3
               </p>
@@ -326,7 +326,7 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
                 {data.customerName || 'Global Enterprises Inc.'}
               </p>
               <p className="text-[#475569] mt-0.5">Plot 12, MIDC Industrial Area</p>
-              <p className="text-[#475569]">Navi Mumbai, Maharashtra 400705</p>
+              <p className="text-[#475569]">Kakkanad, Kerala 682030</p>
             </div>
           )}
         </div>

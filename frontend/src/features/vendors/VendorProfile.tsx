@@ -475,7 +475,7 @@ export const VendorProfile: React.FC = () => {
                     <div className="flex justify-between py-1">
                       <span className="text-[#6B7280]">Source of Supply</span>
                       <span className="font-medium text-[#2B2F36]">
-                        {vendor.placeOfSupply || vendor.state || companyProfile?.state || '—'}
+                        {vendor.placeOfSupply || vendor.state || companyProfile?.state || 'Kerala'}
                       </span>
                     </div>
 

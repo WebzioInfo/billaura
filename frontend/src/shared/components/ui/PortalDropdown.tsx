@@ -99,7 +99,7 @@ export const PortalDropdown: React.FC<PortalDropdownProps> = ({
         maxHeight: `${maxHeight}px`,
         zIndex: 99999,
       }}
-      className="bg-white rounded-xl shadow-xl border border-[#E5E7EB] py-1.5 overflow-y-auto text-xs font-sans text-[#111827] animate-in fade-in zoom-in-95 duration-100"
+      className="dropdown-panel bg-white rounded-xl border border-[#E5E7EB] py-1.5 overflow-y-auto text-xs font-sans text-[#111827] animate-in fade-in zoom-in-95 duration-100"
     >
       {children}
     </div>,

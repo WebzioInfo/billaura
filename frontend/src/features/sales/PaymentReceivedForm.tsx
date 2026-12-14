@@ -1,3 +1,4 @@
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -19,33 +20,8 @@ interface Invoice {
   status: string;
 }
 
-const INDIAN_STATES = [
-  { code: 'KL', name: 'Kerala', label: '[KL] - Kerala' },
-  { code: 'MH', name: 'Maharashtra', label: '[MH] - Maharashtra' },
-  { code: 'DL', name: 'Delhi', label: '[DL] - Delhi' },
-  { code: 'KA', name: 'Karnataka', label: '[KA] - Karnataka' },
-  { code: 'TN', name: 'Tamil Nadu', label: '[TN] - Tamil Nadu' },
-  { code: 'AP', name: 'Andhra Pradesh', label: '[AP] - Andhra Pradesh' },
-  { code: 'GJ', name: 'Gujarat', label: '[GJ] - Gujarat' },
-  { code: 'HR', name: 'Haryana', label: '[HR] - Haryana' },
-  { code: 'UP', name: 'Uttar Pradesh', label: '[UP] - Uttar Pradesh' },
-  { code: 'WB', name: 'West Bengal', label: '[WB] - West Bengal' },
-  { code: 'RJ', name: 'Rajasthan', label: '[RJ] - Rajasthan' },
-  { code: 'MP', name: 'Madhya Pradesh', label: '[MP] - Madhya Pradesh' },
-  { code: 'PB', name: 'Punjab', label: '[PB] - Punjab' },
-  { code: 'BR', name: 'Bihar', label: '[BR] - Bihar' },
-  { code: 'OD', name: 'Odisha', label: '[OD] - Odisha' },
-  { code: 'TS', name: 'Telangana', label: '[TS] - Telangana' },
-  { code: 'AS', name: 'Assam', label: '[AS] - Assam' },
-  { code: 'JH', name: 'Jharkhand', label: '[JH] - Jharkhand' },
-  { code: 'CT', name: 'Chhattisgarh', label: '[CT] - Chhattisgarh' },
-  { code: 'UT', name: 'Uttarakhand', label: '[UT] - Uttarakhand' },
-  { code: 'HP', name: 'Himachal Pradesh', label: '[HP] - Himachal Pradesh' },
-  { code: 'GA', name: 'Goa', label: '[GA] - Goa' },
-  { code: 'JK', name: 'Jammu and Kashmir', label: '[JK] - Jammu and Kashmir' },
-  { code: 'CH', name: 'Chandigarh', label: '[CH] - Chandigarh' },
-  { code: 'PY', name: 'Puducherry', label: '[PY] - Puducherry' },
-];
+import { INDIAN_STATES as states, supplyState } from '@/shared/indianStates';
+const INDIAN_STATES = states.map(s => ({ code: s.short, name: s.name, label: '[' + s.short + '] - ' + s.name }));
 
 const ADVANCE_TAX_RATES = [
   { id: '', label: 'Select a Tax', rate: 0 },
@@ -176,10 +152,10 @@ export const PaymentReceivedForm: React.FC = () => {
   }, [customers, customerId]);
 
   // Set default place of supply when customer is chosen
-  const stateName = selectedCustomer?.state || selectedCustomer?.billingState || 'Kerala';
-  const defaultPlace = INDIAN_STATES.find(state =>
-    state.name.toLowerCase() === stateName.toLowerCase() || state.label.toLowerCase().includes(stateName.toLowerCase()));
-  const [placeOfSupply, setPlaceOfSupply] = useDraftValue(defaultPlace?.label ?? '[KL] - Kerala', customerId);
+  const { data: tenant } = useCompanyProfile();
+  const stateName = supplyState(selectedCustomer?.placeOfSupply, selectedCustomer?.state, selectedCustomer?.billingState, tenant?.state);
+  const defaultPlace = INDIAN_STATES.find(state => state.name === stateName);
+  const [placeOfSupply, setPlaceOfSupply] = useDraftValue(defaultPlace?.label ?? stateName, [customerId, stateName].join(':'));
 
   // Fetch Cash & Bank Accounts
   const { data: accounts = [] } = useQuery({

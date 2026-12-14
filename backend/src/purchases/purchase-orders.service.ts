@@ -1,3 +1,4 @@
+import { tenantLocation } from '../common/utils/supply-state';
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreatePurchaseOrderDto, UpdatePurchaseOrderDto } from './dto/purchase-order.dto';
@@ -243,7 +244,7 @@ export class PurchaseOrdersService {
           orderNo,
           date: new Date(dto.date),
           taxMode: dto.taxMode || 'CGST_SGST',
-          placeOfSupply: dto.placeOfSupply,
+          placeOfSupply: dto.placeOfSupply?.trim() || await tenantLocation(tx, companyId),
           billingAddress: dto.billingAddress,
           shippingAddress: dto.shippingAddress,
           subTotal,

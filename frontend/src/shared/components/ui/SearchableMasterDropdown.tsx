@@ -235,7 +235,7 @@ export const SearchableMasterDropdown = ({
       {isOpen && createPortal(
         <div 
           ref={dropdownRef}
-          className="bg-surface border border-border rounded-xl shadow-xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+          className="dropdown-panel bg-surface border border-border rounded-xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-100"
           style={dropdownStyle}
         >
           <div className="p-2 border-b border-border relative shrink-0">
@@ -287,7 +287,7 @@ export const SearchableMasterDropdown = ({
                     >
                       <div
                         className={`flex flex-col px-3 h-[44px] justify-center cursor-pointer rounded-lg transition-colors ${
-                          isSelected ? 'bg-accent/10 text-accent font-semibold' : 'hover:bg-muted text-foreground'
+                          isSelected ? 'bg-blue-50 text-blue-800 font-semibold' : 'hover:bg-slate-50 text-slate-800'
                         }`}
                         onClick={(e) => {
                           e.stopPropagation();

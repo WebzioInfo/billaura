@@ -1,3 +1,4 @@
+import { supplyLocation } from '../common/utils/supply-state';
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreateQuotationDto, UpdateQuotationDto, QuotationQueryDto } from './dto/quotation.dto';
@@ -208,8 +209,8 @@ export class QuotationsService {
       const company = await tx.company.findUnique({
         where: { id: companyId },
       });
-      const companyState = company?.state?.trim().toLowerCase() || '';
-      const supplyState = (dto.placeOfSupply || customer.state)?.trim().toLowerCase() || companyState;
+      const companyState = supplyLocation(company?.state).toLowerCase();
+      const supplyState = supplyLocation(dto.placeOfSupply, customer.placeOfSupply, customer.state, companyState).toLowerCase();
       const bpTaxPreference = customer.taxPreference || 'TAXABLE';
 
       // 2. Fetch items and calculate subtotal
@@ -275,7 +276,7 @@ export class QuotationsService {
           quotationNo,
           date: new Date(dto.date),
           status: quotationStatus as any,
-          placeOfSupply: dto.placeOfSupply || customer.state || null,
+          placeOfSupply: supplyLocation(dto.placeOfSupply, customer.placeOfSupply, customer.state, company?.state),
           companyStateCode: companyState || null,
           customerStateCode: supplyState || null,
           subTotal,
@@ -328,8 +329,8 @@ export class QuotationsService {
         const company = await tx.company.findUnique({
           where: { id: companyId },
         });
-        const companyState = company?.state?.trim().toLowerCase() || '';
-        const supplyState = (dto.placeOfSupply || customer.state)?.trim().toLowerCase() || companyState;
+        const companyState = supplyLocation(company?.state).toLowerCase();
+        const supplyState = supplyLocation(dto.placeOfSupply, quotation.placeOfSupply, customer.placeOfSupply, customer.state, companyState).toLowerCase();
         const bpTaxPreference = customer.taxPreference || 'TAXABLE';
 
         let subTotal = 0;

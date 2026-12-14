@@ -14,6 +14,11 @@ export class SequenceController {
     return { success: true, data: { nextSequence: nextSeq } };
   }
 
+  @Get('invoice-departments')
+  async invoiceDepartments(@Request() req: any) {
+    return this.sequenceService.invoiceDepartments(req.user.companyId);
+  }
+
   @Get('config/:documentType')
   async getConfig(@Request() req: any, @Param('documentType') documentType: string) {
     const config = await this.sequenceService.getConfig(req.user.companyId, documentType);

@@ -673,7 +673,7 @@ export const QuotationDetails: React.FC = () => {
                     <div className="flex items-center">
                       <span className="w-36 text-[#6c7380]">Place of Supply</span>
                       <span className="text-[#333333]">
-                        {formatPlaceOfSupply(quotation?.placeOfSupply || 'Kerala')}
+                        {formatPlaceOfSupply(quotation?.placeOfSupply || bp.placeOfSupply || bp.state || quotation?.company?.state || 'Kerala')}
                       </span>
                     </div>
                     <div className="flex items-center">
@@ -723,17 +723,7 @@ export const QuotationDetails: React.FC = () => {
                       <div className="flex items-start">
                         <span className="w-36 text-[#6c7380] pt-0.5">Billing Address</span>
                         <div className="text-[#333333] leading-relaxed whitespace-pre-line">
-                          {formatAddress(quotation?.billingAddress || bp.address) || (
-                            <>
-                              DOOR NO 54/26<br />
-                              KAYALAM,PERUVAYAL PO<br />
-                              KOZHIKKODE<br />
-                              Kerala<br />
-                              India<br />
-                              673661<br />
-                              8037472527
-                            </>
-                          )}
+                          {formatAddress(quotation?.billingAddress || bp.address) || bp.state || '—'}
                         </div>
                       </div>
 
@@ -741,17 +731,7 @@ export const QuotationDetails: React.FC = () => {
                       <div className="flex items-start">
                         <span className="w-36 text-[#6c7380] pt-0.5">Shipping Address</span>
                         <div className="text-[#333333] leading-relaxed whitespace-pre-line">
-                          {formatAddress(quotation?.shippingAddress || quotation?.billingAddress || bp.shippingAddress || bp.address) || (
-                            <>
-                              DOOR NO 54/26<br />
-                              KAYALAM,PERUVAYAL PO<br />
-                              KOZHIKKODE<br />
-                              Kerala<br />
-                              India<br />
-                              673661<br />
-                              8037472527
-                            </>
-                          )}
+                          {formatAddress(quotation?.shippingAddress || quotation?.billingAddress || bp.shippingAddress || bp.address) || bp.state || '—'}
                         </div>
                       </div>
                     </div>

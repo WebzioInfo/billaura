@@ -1,3 +1,4 @@
+import { supplyLocation } from '../common/utils/supply-state';
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { CreatePurchaseDto, PurchaseQueryDto } from './dto/purchase.dto';
@@ -305,8 +306,9 @@ export class PurchasesService {
       const company = await tx.company.findUnique({
         where: { id: companyId },
       });
-      const companyState = company?.state?.trim().toLowerCase() || '';
-      const supplyState = dto.placeOfSupply?.trim().toLowerCase() || vendor.state?.trim().toLowerCase() || '';
+      const companyState = supplyLocation(company?.state).toLowerCase();
+      const supplyLocationName = supplyLocation(dto.placeOfSupply, vendor.placeOfSupply, vendor.state, company?.state);
+      const supplyState = supplyLocationName.toLowerCase();
       const isInterState = supplyState && companyState && supplyState !== companyState;
 
       // 2. Fetch products and calculate totals
@@ -483,7 +485,7 @@ export class PurchasesService {
           reference: dto.orderNumber || dto.reference || null,
           billingAddress: dto.billingAddress || null,
           shippingAddress: dto.shippingAddress || null,
-          placeOfSupply: dto.placeOfSupply || null,
+          placeOfSupply: supplyLocationName,
           taxMode: (dto.taxMode as any) || 'CGST_SGST',
           isRcm: dto.isRcm || false,
           tdsAmount,
@@ -785,8 +787,9 @@ export class PurchasesService {
       const company = await tx.company.findUnique({
         where: { id: companyId },
       });
-      const companyState = company?.state?.trim().toLowerCase() || '';
-      const supplyState = dto.placeOfSupply?.trim().toLowerCase() || vendor.state?.trim().toLowerCase() || '';
+      const companyState = supplyLocation(company?.state).toLowerCase();
+      const supplyLocationName = supplyLocation(dto.placeOfSupply, purchase.placeOfSupply, vendor.placeOfSupply, vendor.state, company?.state);
+      const supplyState = supplyLocationName.toLowerCase();
       const isInterState = supplyState && companyState && supplyState !== companyState;
 
       // 3. Calculate new totals
@@ -961,7 +964,7 @@ export class PurchasesService {
           reference: dto.orderNumber || dto.reference || purchase.reference,
           billingAddress: dto.billingAddress || null,
           shippingAddress: dto.shippingAddress || null,
-          placeOfSupply: dto.placeOfSupply || null,
+          placeOfSupply: supplyLocationName,
           taxMode: (dto.taxMode as any) || 'CGST_SGST',
           isRcm: dto.isRcm || false,
           tdsAmount,

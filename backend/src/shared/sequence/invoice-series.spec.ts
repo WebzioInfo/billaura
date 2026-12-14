@@ -10,7 +10,10 @@ describe('B2B and B2C numbering', () => {
         { invoiceNo: 'B2BF/85/26-27' }, { invoiceNo: 'B2CF/8/26-27' },
         { invoiceNo: 'B2BF/900/25-26' }, { invoiceNo: 'B2CF/9/26-27-DELETED' },
       ]) },
+      department: { findFirst: jest.fn(({ where }) => where.companyId === 'biofix' && ['lab', 'hr'].includes(where.id) ? { id: where.id } : null) },
       documentSequence: {
+        findMany: jest.fn(({ where }) => [...sequences.values()].filter(row =>
+          row.documentType.startsWith('INTERNAL:') && row.documentType !== where.documentType.not)),
         findUnique: jest.fn(({ where }) => sequences.get(where.companyId_documentType.documentType)),
         upsert: jest.fn(({ create }) => sequences.set(create.documentType, create)),
       },
@@ -32,6 +35,20 @@ describe('B2B and B2C numbering', () => {
     expect(db.invoice.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { companyId: 'biofix', invoiceNo: { startsWith: 'B2BF/' } },
     }));
+  });
+
+  it('allocates department numbers independently and rejects foreign departments and shared formats', async () => {
+    const { db } = setup();
+    const rules = { prefix: 'LAB/', suffix: '', padding: 3, currentNumber: 9, resetLogic: 'NEVER' };
+    await invoiceSeries(db, 'biofix', 'INTERNAL:lab', 'configure', rules, now);
+    await expect(invoiceSeries(db, 'biofix', 'INTERNAL:hr', 'configure', rules, now)).rejects.toThrow('different prefix');
+    await expect(invoiceSeries(db, 'other', 'INTERNAL:lab', 'allocate')).rejects.toThrow('active department');
+    const next = async (type: Parameters<typeof invoiceSeries>[2]) =>
+      (await invoiceSeries(db, 'biofix', type, 'allocate', undefined, now)).nextNumber;
+    expect(await next('INTERNAL:lab')).toBe('LAB/010');
+    expect(await next('INTERNAL:hr')).toBe('INT-HR/1/26-27');
+    expect(await next('INTERNAL:lab')).toBe('LAB/011');
+    expect(await next('TAX_INVOICE')).toBe('B2BF/86/26-27');
   });
 
   it('keeps padding and suffix, rejects identical formats, resets in April', async () => {

@@ -1,3 +1,4 @@
+import { tenantLocation } from '../common/utils/supply-state';
 import {
   Injectable,
   NotFoundException,
@@ -233,7 +234,7 @@ export class SalesOrdersService {
         orderNo,
         date: new Date(dto.date),
         taxMode: dto.taxMode || 'CGST_SGST',
-        placeOfSupply: dto.placeOfSupply || partner.placeOfSupply || partner.state,
+        placeOfSupply: dto.placeOfSupply || partner.placeOfSupply || partner.state || await tenantLocation(this.prisma, companyId),
         status: dto.status || DocumentStatus.DRAFT,
         subTotal,
         taxTotal,

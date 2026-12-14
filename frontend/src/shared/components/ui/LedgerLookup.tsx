@@ -193,7 +193,7 @@ export const LedgerLookup = ({
       </div>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-2 bg-surface border border-border rounded-xl shadow-xl max-h-80 flex flex-col overflow-hidden">
+        <div className="dropdown-panel absolute z-50 w-full mt-2 bg-surface border border-border rounded-xl max-h-80 flex flex-col overflow-hidden">
           <div className="p-2 border-b border-border relative">
             <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -226,8 +226,8 @@ export const LedgerLookup = ({
                   <div
                     key={opt.id}
                     className={`flex flex-col px-3 py-2 cursor-pointer rounded-lg mb-1 transition-colors ${
-                      isSelected ? 'bg-accent/10 text-accent font-semibold' : ''
-                    } ${isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/50'}`}
+                      isSelected ? 'bg-blue-50 text-blue-800 font-semibold' : ''
+                    } ${isActive ? 'bg-blue-50 text-blue-900' : isSelected ? '' : 'text-slate-800 hover:bg-slate-50'}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleSelect(opt);

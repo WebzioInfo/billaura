@@ -215,6 +215,15 @@ export class SequenceService {
     return this.generateUniversalSequence(companyId, 'TAX_INVOICE', { seriesId }, tx);
   }
 
+  invoiceDepartments(companyId: string) {
+    if (!companyId) throw new Error('Company context is required');
+    return this.prisma.department.findMany({
+      where: { companyId, isActive: true, deletedAt: null },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+
   async getConfig(companyId: string, documentType: string) {
     if (isInvoiceSeries(documentType)) return invoiceSeries(this.prisma, companyId, documentType, 'preview');
     return this.prisma.documentSequence.findUnique({

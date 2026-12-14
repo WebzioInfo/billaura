@@ -232,6 +232,10 @@ export class CreateInvoiceDto {
 
   @IsString()
   @IsOptional()
+  internalDepartmentId?: string;
+
+  @IsString()
+  @IsOptional()
   taxExemptionReason?: string;
 
   @IsString()
@@ -331,6 +335,9 @@ export class RestoreInvoiceDto {
 }
 
 export class InvoiceQueryDto extends PaginationQueryDto {
+  @IsOptional()
+  @IsString()
+  invoiceCategoryId?: string;
   @IsOptional()
   @IsString()
   customerId?: string;

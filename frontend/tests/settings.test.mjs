@@ -148,3 +148,29 @@ test('expense options retain category and ledger IDs across all account pages', 
     ['Franchise Expense', 'ledger', 'original'],
   ]);
 });
+
+test('state defaults respect selections and tenant state before Kerala', async () => {
+  const { supplyState, STATE_GST_CODES } = await vite.ssrLoadModule('/src/shared/indianStates.ts');
+  assert.equal(supplyState('', 'Tamil Nadu', 'Kerala'), 'Tamil Nadu');
+  assert.equal(supplyState('  ', null), 'Kerala');
+  assert.equal(supplyState('[32] - Kerala'), 'Kerala');
+  assert.equal(supplyState('KL'), 'Kerala');
+  assert.equal(STATE_GST_CODES[supplyState('MH').toUpperCase()], '27');
+});
+
+test('invoice gear shows only the active series and edits the next number', async () => {
+  const { DocumentNumbering } = await vite.ssrLoadModule('/src/features/settings/pages/DocumentNumbering.tsx');
+  const cache = new QueryClient();
+  for (const [invoiceType, prefix, currentNumber] of [['TAX_INVOICE', 'B2BF/', 85], ['RETAIL_INVOICE', 'B2CF/', 14], ['INTERNAL:lab', 'LAB/', 9]]) {
+    cache.setQueryData(['sequence-config', invoiceType], {
+      prefix, suffix: '', padding: 4, currentNumber, resetLogic: 'NEVER', sequenceType: 'SEQUENTIAL',
+    });
+    const html = renderToStaticMarkup(h(QueryClientProvider, { client: cache }, h(DocumentNumbering, { invoiceType })));
+    assert.ok(html.includes(prefix + String(currentNumber + 1).padStart(4, '0')));
+    assert.ok(html.includes('value="' + (currentNumber + 1) + '"'));
+    assert.match(html, /Next sequence number/);
+    if (invoiceType.startsWith('INTERNAL:')) assert.match(html, /Use department series/);
+    assert.doesNotMatch(html, /Quotation|Payment Receipt|Current Sequence Value/);
+  }
+  cache.clear();
+});

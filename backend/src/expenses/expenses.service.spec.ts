@@ -91,6 +91,7 @@ describe('ExpensesService - Zoho Record Expense Integrity', () => {
     expenseCategoriesStore.push(category);
 
     const mockTx = {
+      company: { findUnique: jest.fn().mockResolvedValue({ state: 'Kerala' }) },
       expense: {
         create: jest.fn().mockImplementation(({ data }) => {
           const item = { id: `exp-${Date.now()}-${Math.random()}`, ...data };

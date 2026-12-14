@@ -1,3 +1,4 @@
+import { DocumentNumbering } from '../settings/pages/DocumentNumbering';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import { useSessionStore } from "@/features/auth/stores/sessionStore";
@@ -24,15 +25,7 @@ import {
 import { SearchableSelect, PageLoader } from '@/shared/components/ui';
 import { cn } from '@/lib/utils';
 
-const INDIAN_STATES = [
-  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa",
-  "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
-  "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland",
-  "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
-  "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands",
-  "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir",
-  "Ladakh", "Lakshadweep", "Puducherry"
-];
+import { STATE_NAMES as INDIAN_STATES, supplyState } from '@/shared/indianStates';
 
 const CURRENCIES = [
   { code: 'INR', symbol: '₹', label: 'Indian Rupee (INR)' },
@@ -70,6 +63,7 @@ const invoiceSchema = z.object({
   invoiceCategoryId: z.string().optional(),
   taxTreatmentId: z.string().optional(),
   numberingSeriesId: z.string().optional(),
+  internalDepartmentId: z.string().optional(),
   taxExemptionReason: z.string().optional(),
   date: z.string().nonempty('Select date'),
   dueDate: z.string().optional(),
@@ -252,11 +246,30 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   const watchedValues = useWatch({ control });
   const selectedSalesAccountId = docType === 'INVOICE' ? undefined : watchedValues.salesAccountId;
+  const newInvoice = docType === 'INVOICE' && !isEditMode;
+  const internalId = newInvoice ? watchedValues.internalDepartmentId : undefined;
+  const [departmentChoice, setDepartmentChoice] = useState('');
+  const [numberTab, setNumberTab] = useState<'Official' | 'Internal'>('Official');
+  const departments = useQuery({
+    queryKey: ['invoice-departments'],
+    enabled: newInvoice && (Boolean(internalId) || (isSettingsOpen && numberTab === 'Internal')),
+    queryFn: async () => {
+      const res = await apiClient.get<any>('/sequences/invoice-departments');
+      const rows = res?.data?.data ?? res?.data ?? res;
+      if (!Array.isArray(rows)) throw new Error('Unable to load departments');
+      return rows as { id: string; name: string }[];
+    },
+  });
   const previewType = docType === 'INVOICE' ? invoiceDocumentType(watchedValues.invoiceType) : docType;
 
   const { data: nextNoData, isLoading: nextNoLoading, refetch: refetchNextNo } = useQuery<any>({
-    queryKey: ['sales-documents', 'next-number', previewType, selectedSalesAccountId],
+    queryKey: ['sales-documents', 'next-number', previewType, selectedSalesAccountId, internalId],
     queryFn: async () => {
+      if (internalId) {
+        const res = await apiClient.get<any>('/sequences/config/INTERNAL:' + encodeURIComponent(internalId));
+        const series = res?.data?.data ?? res?.data ?? res;
+        return { ...series, prefix: series.resolvedPrefix };
+      }
       let endpoint = '/sales/invoices/next-number';
       const params = new URLSearchParams();
       if (docType === 'QUOTATION') endpoint = '/sales/quotations/next-number';
@@ -316,13 +329,19 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   const numPadding = docType === 'INVOICE' ? nextNoData?.padding ?? 1 : 5;
   const numSuffix = docType === 'INVOICE' && docClassification === 'OFFICIAL' ? nextNoData?.resolvedSuffix ?? '' : '';
+  const seriesType = docType === 'INVOICE' && !isEditMode &&
+    (previewType === 'TAX_INVOICE' || previewType === 'RETAIL_INVOICE') ? previewType : undefined;
+  const editorType = numberTab === 'Internal'
+    ? (departmentChoice ? (`INTERNAL:${departmentChoice}` as const) : undefined)
+    : seriesType;
+  const settingsDialog = React.useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (isSettingsOpen) settingsDialog.current?.showModal();
+  }, [isSettingsOpen]);
+
   const openNumberSettings = () => {
-    if (docType === 'INVOICE' && !isEditMode) {
-      setNumMode(manualInvoice || !nextNoData ? 'MANUAL' : 'AUTO');
-      setDocClassification('OFFICIAL');
-      setNumPrefix(nextNoData?.prefix ?? '');
-      setNumNext(String((nextNoData?.currentNumber ?? 0) + 1));
-    }
+    setNumberTab(internalId ? 'Internal' : 'Official');
+    setDepartmentChoice(internalId || '');
     setIsSettingsOpen(true);
   };
 
@@ -463,6 +482,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       setSeriesChoice({ customerId: savedFormState.customerId, type: savedFormState.invoiceType });
       setValue('invoiceType', savedFormState.invoiceType);
       setManualInvoice(Boolean(savedFormState.manualInvoice));
+      setValue('internalDepartmentId', savedFormState.internalDepartmentId);
     }
     if (savedFormState.invoiceNo && (docType !== 'INVOICE' || savedFormState.manualInvoice)) {
       setValue('invoiceNo', savedFormState.invoiceNo);
@@ -520,16 +540,12 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     if (invoiceType !== type) setValue('invoiceType', type);
   }, [customerId, customers, docType, invoiceType, isEditMode, seriesChoice, setValue]);
 
-  // Sync place of supply when customer changes
+  const tenantState = supplyState(companyProfile?.state);
   useEffect(() => {
-    if (customerId && customers.length > 0) {
-      const cust = customers.find((c) => c.id === customerId);
-      if (cust) {
-        const stateToSet = cust.state || cust.placeOfSupply || '';
-        setValue('placeOfSupply', stateToSet);
-      }
-    }
-  }, [customerId, customers, setValue]);
+    if (isEditMode || salesOrderData?.placeOfSupply || form.getFieldState('placeOfSupply').isDirty) return;
+    const customer = customers.find(c => c.id === customerId);
+    setValue('placeOfSupply', supplyState(customer?.placeOfSupply, customer?.state, tenantState));
+  }, [customerId, customers, tenantState, isEditMode, salesOrderData?.placeOfSupply, form, setValue]);
 
   const selectedCustomer = useMemo(() => {
     return customers.find((c: any) => c.id === customerId);
@@ -556,8 +572,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     let totalIgstAmount = 0;
     let totalQty = 0;
 
-    const companyState = companyProfile?.state?.trim().toLowerCase() || '';
-    const supplyState = selectedPlaceOfSupply?.trim().toLowerCase() || '';
+    const companyState = tenantState.toLowerCase();
+    const supplyState = selectedPlaceOfSupply?.trim().toLowerCase() || companyState;
     const isInterState = supplyState && companyState && supplyState !== companyState;
 
     (items || []).forEach((item: any) => {
@@ -627,7 +643,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     items,
     invoiceType,
     selectedPlaceOfSupply,
-    companyProfile,
+    tenantState,
     docType,
     adjustmentValue,
     autoRoundOff,
@@ -839,6 +855,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         invoiceCategoryId: data.invoiceCategoryId,
         taxTreatmentId: data.taxTreatmentId,
         numberingSeriesId: data.numberingSeriesId,
+        internalDepartmentId: newInvoice && !manualInvoice ? data.internalDepartmentId || undefined : undefined,
         taxExemptionReason: data.taxExemptionReason,
         orderNumber: data.orderNumber || data.referenceNo,
         referenceNo: data.referenceNo || data.orderNumber,
@@ -1212,6 +1229,39 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   );
 
   // Form Fields Grid based on document type
+  const supplyFields = (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700">
+      <label>
+        <span className="block font-medium mb-1">Currency</span>
+        <select
+          {...register('currency')}
+          className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
+        >
+          {CURRENCIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label>
+        <span className="block font-medium mb-1">Place of Supply</span>
+        <select
+          {...register('placeOfSupply')}
+          className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
+        >
+          <option value="">Select State...</option>
+          {INDIAN_STATES.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+
   const renderFieldsGrid = () => {
     if (docType === 'QUOTATION') {
       return (
@@ -1371,7 +1421,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                     type="button"
                     onClick={openNumberSettings}
                     className="absolute right-2 text-[#6B7280] hover:text-[#408DFB] cursor-pointer"
-                    title="Configure Preferences"
+                    title="Configure numbering" aria-label="Configure numbering"
                   >
                     <Settings className="w-3.5 h-3.5" />
                   </button>
@@ -1622,6 +1672,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
               <div className="relative flex items-center">
                 <input
                   type="text"
+                  aria-label="Invoice number"
+                  readOnly={Boolean(internalId)}
                   {...register('invoiceNo', { onChange: () => setManualInvoice(true) })}
                   placeholder={docType === 'INVOICE' && !isEditMode ? 'Assigned on save' : 'INV-00001'}
                   className="w-full h-8 px-2.5 pr-8 bg-white border border-[#CBD5E1] rounded-[4px] text-xs font-mono text-[#2B2F36] outline-none focus:border-[#408DFB]"
@@ -1630,13 +1682,29 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                   type="button"
                   onClick={openNumberSettings}
                   className="absolute right-2 text-[#6B7280] hover:text-[#408DFB] cursor-pointer"
-                  title="Configure Preferences"
+                  title="Configure numbering" aria-label="Configure numbering"
                 >
                   <Settings className="w-3.5 h-3.5" />
                 </button>
               </div>
+              {internalId && (
+                <div className="flex items-center justify-between mt-1 text-xs text-blue-800">
+                  <span>Internal · {departments.data?.find(row => row.id === internalId)?.name || 'Department series'}</span>
+                  <button type="button" className="underline" onClick={() => {
+                    setValue('internalDepartmentId', '');
+                    setManualInvoice(false);
+                  }}>Use official</button>
+                </div>
+              )}
+              {newInvoice && !internalId && (
+                <p className="mt-1 text-xs text-slate-600">
+                  {manualInvoice ? 'Manual number. Select Auto Number to return to the series.' : 'Type here to enter a manual invoice number.'}
+                </p>
+              )}
               {errors.invoiceNo && <p className="text-[#DC2626] text-[11px] mt-1">{errors.invoiceNo.message}</p>}
             </div>
+
+            {newInvoice && supplyFields}
 
             <div>
               <label className="block text-xs font-medium text-[#DC2626] mb-1.5">
@@ -2039,12 +2107,17 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
       {/* Settings Modal (revealed via gear icon in title row) */}
       {isSettingsOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E5E7EB] rounded-[4px] w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+        <dialog
+          ref={settingsDialog}
+          aria-label="Numbering preferences"
+          onCancel={() => setIsSettingsOpen(false)}
+          className="m-auto w-[calc(100%-2rem)] max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-slate-900 shadow-xl backdrop:bg-slate-900/40"
+        >
             <div className="px-5 py-3.5 border-b border-[#E9EAF5] bg-white flex items-center justify-between">
-              <h3 className="text-[16px] font-medium text-[#222536]">Configure Invoice Number Preferences</h3>
+              <h3 className="text-[16px] font-medium text-[#222536]">Numbering preferences</h3>
               <button
                 type="button"
+                aria-label="Close numbering preferences"
                 onClick={() => setIsSettingsOpen(false)}
                 className="text-[#D1141C] hover:bg-[#FBE7E8] p-1 rounded-[4px] cursor-pointer"
               >
@@ -2052,148 +2125,167 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-[13px] text-[#21263C]">
-              <p className="text-[12px] text-[#64697D]">
-                Your invoice numbers are set on auto-generate mode to save your time. Are you sure about changing this setting?
-              </p>
-
-              <div>
-                <label className="block text-[12px] font-medium text-[#64697D] mb-1">Document Classification</label>
-                <div className="flex gap-2">
-                  {(['OFFICIAL', 'INTERNAL'] as const).map((cls) => (
-                    <button
-                      key={cls}
-                      type="button"
-                      onClick={() => {
-                        setDocClassification(cls);
-                        const isB2B = docType === 'INVOICE' ? invoiceType === 'B2B' : !!(selectedCustomer?.gstNumber || selectedCustomer?.gstin || selectedCustomer?.customerType === 'B2B');
-                        setNumPrefix(cls === 'OFFICIAL' ? (nextNoData?.prefix ?? (isB2B ? 'B2BF/' : 'B2CF/')) : (isB2B ? 'INT-B2B/' : 'INT-B2C/'));
-                      }}
-                      className={`flex-1 h-8 rounded-[5px] text-[12px] font-medium border cursor-pointer ${docClassification === cls
-                          ? 'bg-[#ECF5FE] border-[#408DFB] text-[#1567E8]'
-                          : 'bg-white border-[#DDDDDD] text-[#64697D]'
-                        }`}
-                    >
-                      {cls === 'OFFICIAL' ? 'Official (GST / Tax)' : 'Internal (Non-Statutory)'}
-                    </button>
-                  ))}
-                </div>
+            {newInvoice && (
+              <div className="flex gap-1 px-5 pt-3 border-b border-slate-200 text-sm font-medium">
+                {(['Official', 'Internal'] as const).map(tab => (
+                  <button
+                    key={tab}
+                    type="button"
+                    aria-pressed={numberTab === tab}
+                    className="px-3 py-2 border-b-2 border-transparent text-slate-600 aria-pressed:border-blue-600 aria-pressed:text-blue-700"
+                    onClick={() => setNumberTab(tab)}
+                  >
+                    {tab}
+                  </button>
+                ))}
               </div>
-
-              <label className="flex items-start gap-2.5 cursor-pointer">
-                <input
-                  type="radio"
-                  name="numMode"
-                  checked={numMode === 'AUTO'}
-                  onChange={() => setNumMode('AUTO')}
-                  className="mt-1 accent-[#408DFB]"
-                />
-                <div className="flex-1 space-y-3">
-                  <span className="font-medium text-[#222536]">Continue auto-generating invoice numbers</span>
-                  {numMode === 'AUTO' && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[12px] text-[#64697D] mb-1">Prefix</label>
-                        <input
-                          type="text"
-                          value={numPrefix}
-                          onChange={(e) => setNumPrefix(e.target.value)}
-                          className="w-full h-[34px] px-2.5 bg-white border border-[#DDDDDD] rounded-[6px] text-[13px] text-[#21263C] focus:border-[#408DFB]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[12px] text-[#64697D] mb-1">Next Number</label>
-                        <input
-                          type="number"
-                          min={1}
-                          value={numNext}
-                          onChange={(e) => setNumNext(e.target.value)}
-                          className="w-full h-[34px] px-2.5 bg-white border border-[#DDDDDD] rounded-[6px] text-[13px] text-[#21263C] focus:border-[#408DFB]"
-                        />
-                      </div>
-                      <div className="col-span-2 text-[12px] text-[#64697D]">
-                        Preview:{' '}
-                        <span className="font-mono font-medium text-[#222536]">
-                          {numPrefix}{String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}{numSuffix}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </label>
-
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="radio"
-                  name="numMode"
-                  checked={numMode === 'MANUAL'}
-                  onChange={() => setNumMode('MANUAL')}
-                  className="accent-[#408DFB]"
-                />
-                <span className="font-medium text-[#222536]">Enter invoice numbers manually</span>
-              </label>
-
-              <div className="pt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (numMode === 'AUTO') {
-                      const formatted = `${numPrefix}${String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}${numSuffix}`;
-                      setManualInvoice(formatted !== nextNoData?.nextNumber);
-                      setValue('invoiceNo', formatted);
-                    } else {
-                      setManualInvoice(true);
-                      if (!isEditMode && docType === 'INVOICE') setValue('invoiceNo', '');
-                    }
+            )}
+            {newInvoice ? (
+              <>
+                {numberTab === 'Internal' && (
+                  <div className="px-5 pt-4 space-y-2 text-sm">
+                    <label htmlFor="invoice-department" className="font-semibold">Department</label>
+                    <select id="invoice-department" className="w-full border rounded-md px-3 py-2"
+                      value={departmentChoice} onChange={e => setDepartmentChoice(e.target.value)}>
+                      <option value="">Select department</option>
+                      {departments.data?.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+                    </select>
+                    <p className="text-xs text-slate-600">Each department has its own counter across B2B and B2C. Only numbering changes. Tax and accounting still apply.</p>
+                    {departments.isError && <button type="button" onClick={() => void departments.refetch()}>Unable to load departments. Retry</button>}
+                    {departments.data?.length === 0 && <p>Create an active department in HR to start a series.</p>}
+                  </div>
+                )}
+                {editorType ? (
+                  <DocumentNumbering
+                    key={editorType}
+                    invoiceType={editorType}
+                    onSaved={nextNumber => {
+                      setValue('internalDepartmentId', numberTab === 'Internal' ? departmentChoice : '', { shouldDirty: true });
+                      setManualInvoice(false);
+                      setValue('invoiceNo', nextNumber);
+                      setIsSettingsOpen(false);
+                    }}
+                  />
+                ) : numberTab === 'Official' && (
+                  <button type="button" className="m-5 text-blue-700" onClick={() => {
+                    setValue('internalDepartmentId', '');
+                    setManualInvoice(false);
                     setIsSettingsOpen(false);
-                  }}
-                  className="h-[33px] px-4 bg-[#408DFB] hover:bg-[#3078E0] text-white rounded-[5px] text-[13px] font-medium cursor-pointer"
-                >
-                  Save
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsSettingsOpen(false)}
-                  className="h-[33px] px-4 bg-[#F5F5F5] hover:bg-[#EAEAEA] border border-[#DDDDDD] text-[#21263C] rounded-[5px] text-[13px] font-medium cursor-pointer"
-                >
-                  Cancel
-                </button>
+                  }}>Use official numbering</button>
+                )}
+                <div className="h-4" />
+              </>
+            ) : (
+              <div className="p-5 space-y-4 text-[13px] text-[#21263C]">
+                <p className="text-xs text-slate-600">Changes here apply only to this document and do not update the series rules.</p>
+
+                {!newInvoice && <div>
+                  <label className="block text-[12px] font-medium text-[#64697D] mb-1">Document Classification</label>
+                  <div className="flex gap-2">
+                    {(['OFFICIAL', 'INTERNAL'] as const).map((cls) => (
+                      <button
+                        key={cls}
+                        type="button"
+                        onClick={() => {
+                          setDocClassification(cls);
+                          const isB2B = docType === 'INVOICE' ? invoiceType === 'B2B' : !!(selectedCustomer?.gstNumber || selectedCustomer?.gstin || selectedCustomer?.customerType === 'B2B');
+                          setNumPrefix(cls === 'OFFICIAL' ? (nextNoData?.prefix ?? (isB2B ? 'B2BF/' : 'B2CF/')) : (isB2B ? 'INT-B2B/' : 'INT-B2C/'));
+                        }}
+                        className={`flex-1 h-8 rounded-[5px] text-[12px] font-medium border cursor-pointer ${docClassification === cls
+                            ? 'bg-[#ECF5FE] border-[#408DFB] text-[#1567E8]'
+                            : 'bg-white border-[#DDDDDD] text-[#64697D]'
+                          }`}
+                      >
+                        {cls === 'OFFICIAL' ? 'Official (GST / Tax)' : 'Internal (Non-Statutory)'}
+                      </button>
+                    ))}
+                  </div>
+                </div>}
+
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="numMode"
+                    checked={numMode === 'AUTO'}
+                    onChange={() => setNumMode('AUTO')}
+                    className="mt-1 accent-[#408DFB]"
+                  />
+                  <div className="flex-1 space-y-3">
+                    <span className="font-medium text-[#222536]">Continue auto-generating invoice numbers</span>
+                    {numMode === 'AUTO' && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[12px] text-[#64697D] mb-1">Prefix</label>
+                          <input
+                            type="text"
+                            value={numPrefix}
+                            onChange={(e) => setNumPrefix(e.target.value)}
+                            className="w-full h-[34px] px-2.5 bg-white border border-[#DDDDDD] rounded-[6px] text-[13px] text-[#21263C] focus:border-[#408DFB]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[12px] text-[#64697D] mb-1">Next Number</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={numNext}
+                            onChange={(e) => setNumNext(e.target.value)}
+                            className="w-full h-[34px] px-2.5 bg-white border border-[#DDDDDD] rounded-[6px] text-[13px] text-[#21263C] focus:border-[#408DFB]"
+                          />
+                        </div>
+                        <div className="col-span-2 text-[12px] text-[#64697D]">
+                          Preview:{' '}
+                          <span className="font-mono font-medium text-[#222536]">
+                            {numPrefix}{String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}{numSuffix}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </label>
+
+                <label className="flex items-center gap-2.5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="numMode"
+                    checked={numMode === 'MANUAL'}
+                    onChange={() => setNumMode('MANUAL')}
+                    className="accent-[#408DFB]"
+                  />
+                  <span className="font-medium text-[#222536]">Enter invoice numbers manually</span>
+                </label>
+
+                {supplyFields}
+
+                <div className="pt-2 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (numMode === 'AUTO') {
+                        const formatted = `${numPrefix}${String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}${numSuffix}`;
+                        setManualInvoice(formatted !== nextNoData?.nextNumber);
+                        setValue('invoiceNo', formatted);
+                      } else {
+                        setManualInvoice(true);
+                        if (!isEditMode && docType === 'INVOICE') setValue('invoiceNo', '');
+                      }
+                      setIsSettingsOpen(false);
+                    }}
+                    className="h-[33px] px-4 bg-[#408DFB] hover:bg-[#3078E0] text-white rounded-[5px] text-[13px] font-medium cursor-pointer"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsSettingsOpen(false)}
+                    className="h-[33px] px-4 bg-[#F5F5F5] hover:bg-[#EAEAEA] border border-[#DDDDDD] text-[#21263C] rounded-[5px] text-[13px] font-medium cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
-            </div>
-
-            <div>
-              <label className="block font-semibold mb-1">Currency</label>
-              <select
-                {...register('currency')}
-                className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
-              >
-                {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block font-semibold mb-1">Place of Supply</label>
-              <select
-                {...register('placeOfSupply')}
-                className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none"
-              >
-                <option value="">Select State...</option>
-                {INDIAN_STATES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="px-5 py-3 border-t border-[#E5E7EB] bg-[#F8F9FB] flex justify-end">
-          </div>
-        </div>
+            )}
+        </dialog>
       )}
 
       {/* Bulk Add Items Modal */}

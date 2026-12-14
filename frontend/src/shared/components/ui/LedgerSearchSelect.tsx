@@ -242,7 +242,7 @@ export const LedgerSearchSelect = ({
 
       {isOpen && createPortal(
         <div 
-          className="bg-surface border border-border rounded-xl shadow-xl flex flex-col overflow-hidden"
+          className="dropdown-panel bg-surface border border-border rounded-xl flex flex-col overflow-hidden"
           style={dropdownStyle}
         >
           <div className="p-2 border-b border-border relative shrink-0">
@@ -277,8 +277,8 @@ export const LedgerSearchSelect = ({
                   <div
                     key={opt.id}
                     className={`flex flex-col px-3 py-2 cursor-pointer rounded-lg mb-1 transition-colors ${
-                      isSelected ? 'bg-accent/10 text-accent font-semibold' : ''
-                    } ${isActive ? 'bg-muted text-foreground' : 'text-foreground hover:bg-muted/50'}`}
+                      isSelected ? 'bg-blue-50 text-blue-800 font-semibold' : ''
+                    } ${isActive ? 'bg-blue-50 text-blue-900' : isSelected ? '' : 'text-slate-800 hover:bg-slate-50'}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleSelect(opt);
