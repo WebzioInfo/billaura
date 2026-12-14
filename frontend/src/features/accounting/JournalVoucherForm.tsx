@@ -746,9 +746,9 @@ function JournalEditor({ companyId, draftId }: { companyId?: string | null; draf
       ...line, id: line.id || 'line-' + index, accountId: line.accountId ?? '', account: line.account ?? null,
       description: line.description ?? '', contactId: line.contactId ?? '', debit: line.debit || '', credit: line.credit || '',
     })) : [
-    { id: 'line-1', accountId: '', account: null, description: '', contactId: '', debit: '', credit: '' },
-    { id: 'line-2', accountId: '', account: null, description: '', contactId: '', debit: '', credit: '' },
-  ]);
+      { id: 'line-1', accountId: '', account: null, description: '', contactId: '', debit: '', credit: '' },
+      { id: 'line-2', accountId: '', account: null, description: '', contactId: '', debit: '', credit: '' },
+    ]);
 
   // Account selector popover trigger tracking
   const [activeSelectorIndex, setActiveSelectorIndex] = useState<number | null>(null);
