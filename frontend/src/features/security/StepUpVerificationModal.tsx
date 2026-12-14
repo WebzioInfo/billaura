@@ -5,7 +5,7 @@ import { stepUpTokenStore } from './stepUpTokenStore';
 interface StepUpVerificationModalProps {
   open: boolean;
   actionScope: string;
-  onVerified: (token: string) => void;
+  onVerified: (token: string, expiresIn: number) => void;
   onClose: () => void;
 }
 
@@ -27,11 +27,12 @@ export const StepUpVerificationModal: React.FC<StepUpVerificationModalProps> = (
     setError(null);
     try {
       const res = await apiClient.post('/security/verify', { passcode, actionScope });
-      const token = res.data?.data?.token || res.data?.token;
+      const result = res?.data?.data ?? res?.data ?? res;
+      const token = result?.token;
       if (token) {
-        stepUpTokenStore.set(token, actionScope);
+        if (actionScope !== 'internal-data') stepUpTokenStore.set(token, actionScope);
         setPasscode('');
-        onVerified(token);
+        onVerified(token, result.expiresIn);
       } else {
         setError('Verification failed');
       }
@@ -51,10 +52,12 @@ export const StepUpVerificationModal: React.FC<StepUpVerificationModalProps> = (
     >
       <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         <h2 id="step-up-title" className="text-base font-semibold text-slate-900">
-          Step-Up Verification Required
+          {actionScope === 'internal-data' ? 'Unlock internal data' : 'Step-Up Verification Required'}
         </h2>
         <p className="mt-1 text-xs text-slate-600">
-          Enter your personal verification passcode to continue ({actionScope}).
+          {actionScope === 'internal-data'
+            ? 'Enter your organization’s internal passcode. Access expires within five minutes. Save your work before it locks.'
+            : 'Enter your personal verification passcode to continue.'}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
@@ -83,6 +86,7 @@ export const StepUpVerificationModal: React.FC<StepUpVerificationModalProps> = (
           <div className="flex justify-end gap-2">
             <button
               type="button"
+              disabled={loading}
               onClick={onClose}
               className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >

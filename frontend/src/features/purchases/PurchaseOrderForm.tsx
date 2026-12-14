@@ -1,3 +1,4 @@
+import { InternalNumber } from '../security/internalAccess';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -569,6 +570,7 @@ export const PurchaseOrderForm: React.FC = () => {
   // Header Band: Vendor Name + Search Button + Dynamic Vendor Profile
   const headerBand = (
     <div className="space-y-3">
+      {!isEditMode && <InternalNumber value={form.watch('orderNo')} change={v => setValue('orderNo', v)} />}
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <label className="text-xs font-semibold text-[#2B2F36] w-36 shrink-0 flex items-center gap-1">
           Vendor Name <span className="text-[#E54B4B]">*</span>

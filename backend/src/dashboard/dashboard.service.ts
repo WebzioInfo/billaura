@@ -156,7 +156,7 @@ export class DashboardService {
       throw new ConflictException('Company context is required');
     }
 
-    const cacheKey = `${companyId}:${period}:${customStart ?? ''}:${customEnd ?? ''}:${permissionsKey}`;
+    const cacheKey = `${companyId}:${period}:${customStart ?? ''}:${customEnd ?? ''}:${permissionsKey}:${CompanyContext.access()?.unlocked === true}`;
     const cached = this.cache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.data;
@@ -243,19 +243,19 @@ export class DashboardService {
       this.prisma.$queryRaw<Array<{ month_key: string; total: unknown }>>`
         SELECT TO_CHAR(DATE_TRUNC('month', "date"), 'YYYY-MM') AS month_key, COALESCE(SUM("grandTotal"), 0) AS total
         FROM "invoices"
-        WHERE "companyId" = ${companyId} AND "deletedAt" IS NULL AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
+        WHERE "companyId" = ${companyId} AND (${CompanyContext.access()?.unlocked === true} OR ("confidentialityLevel" <> 'CONFIDENTIAL' AND "invoiceNo" NOT ILIKE 'INT-%')) AND "deletedAt" IS NULL AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
         GROUP BY 1
       `,
       this.prisma.$queryRaw<Array<{ month_key: string; total: unknown }>>`
         SELECT TO_CHAR(DATE_TRUNC('month', "date"), 'YYYY-MM') AS month_key, COALESCE(SUM("amount"), 0) AS total
         FROM "receipts"
-        WHERE "companyId" = ${companyId} AND "deletedAt" IS NULL AND "status" = 'COMPLETED' AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
+        WHERE "companyId" = ${companyId} AND (${CompanyContext.access()?.unlocked === true} OR "receiptNo" NOT ILIKE 'INT-%') AND "deletedAt" IS NULL AND "status" = 'COMPLETED' AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
         GROUP BY 1
       `,
       this.prisma.$queryRaw<Array<{ month_key: string; total: unknown }>>`
         SELECT TO_CHAR(DATE_TRUNC('month', "date"), 'YYYY-MM') AS month_key, COALESCE(SUM("totalAmount"), 0) AS total
         FROM "expenses"
-        WHERE "companyId" = ${companyId} AND "deletedAt" IS NULL AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
+        WHERE "companyId" = ${companyId} AND (${CompanyContext.access()?.unlocked === true} OR "confidentialityLevel" <> 'CONFIDENTIAL') AND "deletedAt" IS NULL AND "date" >= ${fyStart} AND "date" <= ${fyEnd}
         GROUP BY 1
       `,
       this.prisma.$queryRaw<Array<{ month_key: string; total: unknown }>>`

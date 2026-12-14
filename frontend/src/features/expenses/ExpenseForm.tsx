@@ -1,3 +1,4 @@
+import { useInternalEntry } from '../security/internalAccess';
 import { supplyState } from '@/shared/indianStates';
 import { expenseOptions, type ExpenseOption } from './expenseOptions';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
@@ -433,6 +434,7 @@ const FloatingExpenseCard: React.FC<FloatingExpenseCardProps> = ({
 export const ExpenseForm: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = Boolean(id);
+  const internalEntry = useInternalEntry(isEditMode);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: company } = useCompanyProfile();
@@ -986,7 +988,7 @@ export const ExpenseForm: React.FC = () => {
       if (isEditMode) {
         return apiClient.put(`/expenses/${id}`, payload);
       }
-      return apiClient.post('/expenses', payload);
+      return apiClient.post('/expenses', payload, internalEntry.options);
     },
     onSuccess: (res, variables: { payload: any; isSaveAndNew: boolean }) => {
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
@@ -1136,6 +1138,7 @@ export const ExpenseForm: React.FC = () => {
           >
             {isEditMode ? 'Edit Expense' : 'Record Expense'}
           </button>
+        {internalEntry.control}
           <button
             type="button"
             onClick={() => setActiveTab('mileage')}

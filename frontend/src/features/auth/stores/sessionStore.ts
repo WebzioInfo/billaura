@@ -1,3 +1,4 @@
+import { lockInternal } from '../../security/internalAccess';
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { Permission, SessionState, SessionUser } from "../types";
@@ -23,6 +24,7 @@ export const useSessionStore = create<SessionStore>()(
         const previous = get();
         const sameAccount = previous.user?.id === user.id &&
           previous.user.companyId === user.companyId && previous.user.tenantId === user.tenantId;
+        if (!sameAccount) lockInternal(false);
         const permissions = providedPermissions ?? (sameAccount ? previous.permissions : []);
         localStorage.setItem('billaura_user', JSON.stringify(user));
         const tenant = user.tenantId || user.companyId;
@@ -40,6 +42,7 @@ export const useSessionStore = create<SessionStore>()(
       },
       setLoading: (isLoading) => set({ isLoading }),
       clearSession: () => {
+        lockInternal(false);
         TokenService.clearTokens();
         localStorage.removeItem('billaura_user');
         localStorage.removeItem('billaura_tenant');

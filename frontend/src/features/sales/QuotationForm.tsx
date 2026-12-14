@@ -1,3 +1,4 @@
+import { InternalNumber } from '../security/internalAccess';
 import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import { supplyState } from '@/shared/indianStates';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -549,6 +550,7 @@ export const QuotationForm: React.FC = () => {
           <h2 className="text-sm font-semibold text-[#1E2540]">
             {isEditMode ? 'Edit Quote' : 'New Quote'}
           </h2>
+          {!isEditMode && <InternalNumber value={quoteNo} change={v => { setIsAutoGenerate(false); setQuoteNo(v); }} />}
         </div>
         <button
           type="button"

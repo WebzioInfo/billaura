@@ -1,3 +1,4 @@
+import { CompanyContext } from '../../common/context/company-context';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
@@ -88,9 +89,10 @@ export async function invoiceSeries(db: Prisma.TransactionClient, companyId: str
       throw new ConflictException('Use a different prefix or suffix for each invoice series.');
     }
   }
-  const existing = await db.invoice.findMany({
+  // Include confidential numbers in collision checks without returning their documents.
+  const existing = await CompanyContext.withCompleteNumbers(async () => db.invoice.findMany({
     where: { companyId, invoiceNo: { startsWith: prefix } }, select: { invoiceNo: true },
-  });
+  }));
   for (const row of existing) {
     const number = row.invoiceNo.split('-DELETED')[0];
     if (!number.startsWith(prefix) || !number.endsWith(suffix)) continue;

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { ForbiddenException, Body, Controller, Get, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SecurityService } from './security.service';
 
@@ -8,10 +8,13 @@ export class SecurityController {
   constructor(private readonly securityService: SecurityService) {}
 
   @Post('passcode')
-  async setPasscode(@Req() req: any, @Body() body: { passcode: string }) {
+  async setPasscode(@Req() req: any, @Body() body: { passcode: string; internal?: boolean }) {
     const companyId = req.user?.companyId;
     const userId = req.user?.userId || req.user?.id;
-    return this.securityService.setPasscode(companyId, userId, body.passcode);
+    if (!companyId || !userId || (body.internal && req.user.role !== 'ADMIN' && req.user.globalRole !== 'SUPER_ADMIN')) {
+      throw new ForbiddenException('Tenant administrator required');
+    }
+    return this.securityService.setPasscode(companyId, userId, body.passcode, body.internal === true);
   }
 
   @Post('verify')
@@ -21,6 +24,9 @@ export class SecurityController {
   ) {
     const companyId = req.user?.companyId;
     const userId = req.user?.userId || req.user?.id;
+    if (!companyId || !userId || typeof body.passcode !== 'string' || typeof body.actionScope !== 'string') {
+      throw new ForbiddenException('Tenant and credentials required');
+    }
     return this.securityService.verifyPasscode(
       companyId,
       userId,

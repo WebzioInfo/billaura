@@ -1,3 +1,4 @@
+import { InternalDataInterceptor } from './internal-data.interceptor';
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
@@ -30,6 +31,7 @@ import { ConfidentialRecordService } from './confidential-record.service';
     { provide: APP_GUARD, useExisting: StepUpGuard },
     { provide: APP_GUARD, useExisting: ConfidentialAccessGuard },
     { provide: APP_GUARD, useExisting: RoutePolicyGuard },
+    { provide: APP_INTERCEPTOR, useClass: InternalDataInterceptor },
     { provide: APP_INTERCEPTOR, useExisting: ConfidentialMaskingInterceptor },
     { provide: APP_PIPE, useClass: StripMaskedPlaceholderPipe },
   ],

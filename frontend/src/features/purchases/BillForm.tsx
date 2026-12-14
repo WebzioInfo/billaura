@@ -1,3 +1,4 @@
+import { useInternalEntry } from '../security/internalAccess';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
@@ -66,6 +67,7 @@ export const BillForm: React.FC = () => {
 
   const editId = searchParams.get('edit') || paramId;
   const isEditMode = !!editId;
+  const internalEntry = useInternalEntry(isEditMode);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [autoRoundOff, setAutoRoundOff] = useState(true);
@@ -700,7 +702,7 @@ export const BillForm: React.FC = () => {
         await erpInvalidate.purchaseBill(queryClient, { billId: editId, vendorId: data.vendorId });
         navigate(`/bills?id=${editId}`);
       } else {
-        const createdRes = await apiClient.post('/purchases', payload);
+        const createdRes = await apiClient.post('/purchases', payload, internalEntry.options);
         const createdId = createdRes?.id || createdRes?.data?.id;
         notification.success(submitStatus === 'DRAFT' ? 'Bill draft saved' : 'Bill created and posted successfully');
         await erpInvalidate.purchaseBill(queryClient, { billId: createdId, vendorId: data.vendorId });
@@ -728,6 +730,7 @@ export const BillForm: React.FC = () => {
   // Header Band: Vendor Selection with blue search button & live vendor profile
   const headerBand = (
     <div className="space-y-3">
+        {internalEntry.control}
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <label className="text-xs font-semibold text-[#2B2F36] w-36 shrink-0 flex items-center gap-1">
           Vendor Name <span className="text-[#E54B4B]">*</span>

@@ -1,3 +1,4 @@
+import { scopeInternal } from './internal-scope';
 import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PrismaClient } from "@prisma/client";
@@ -156,6 +157,7 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
                 args.where.companyId = companyId;
               }
             }
+            scopeInternal(model, operation, args);
             return query(args);
           },
         },

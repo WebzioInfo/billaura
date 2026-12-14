@@ -174,3 +174,28 @@ test('invoice gear shows only the active series and edits the next number', asyn
   }
   cache.clear();
 });
+
+test('internal entry needs ten avatar taps and a verified session and disappears on lock', async () => {
+  const { avatarTap, unlockInternal, lockInternal, InternalNumber, useInternalAccess } =
+    await vite.ssrLoadModule('/src/features/security/internalAccess.tsx');
+  const renderNumber = () => renderToStaticMarkup(h(InternalNumber, { value: 'PO-1', change() {} }));
+  assert.equal(renderNumber(), '');
+  let state = { count: 0, last: 0 };
+  for (let n = 1; n <= 10; n++) {
+    state = avatarTap(state, n * 300);
+    assert.equal(state.prompt, n === 10);
+  }
+  assert.equal(avatarTap({ count: 9, last: 0 }, 3000).prompt, false);
+  assert.equal(renderNumber(), '');
+  try {
+    unlockInternal('test-only', 1);
+    // Zustand SSR always renders the locked initial snapshot. Inspect the live store separately.
+    assert.equal(useInternalAccess.getState().token, 'test-only');
+    assert.ok(useInternalAccess.getState().expires > Date.now());
+    assert.equal(renderNumber(), '');
+  } finally {
+    lockInternal(false);
+  }
+  assert.equal(renderNumber(), '');
+  assert.equal(useInternalAccess.getState().token, null);
+});

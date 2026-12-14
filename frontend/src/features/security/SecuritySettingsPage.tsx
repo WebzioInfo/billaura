@@ -1,7 +1,10 @@
+import { useSessionStore } from '../auth/stores/sessionStore';
 import React, { useState } from 'react';
 import { apiClient } from '../../core/api/apiClient';
 
 export const SecuritySettingsPage: React.FC = () => {
+  const user = useSessionStore(state => state.user);
+  const [internal, setInternal] = useState(false);
   const [passcode, setPasscode] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [chainResult, setChainResult] = useState<{ valid: boolean; checkedRows?: number } | null>(null);
@@ -10,9 +13,9 @@ export const SecuritySettingsPage: React.FC = () => {
     e.preventDefault();
     setStatusMsg(null);
     try {
-      await apiClient.post('/security/passcode', { passcode });
+      await apiClient.post('/security/passcode', { passcode, internal });
       setPasscode('');
-      setStatusMsg('Verification passcode updated.');
+      setStatusMsg(internal ? 'Organization internal passcode updated.' : 'Verification passcode updated.');
     } catch (err: any) {
       setStatusMsg(err?.response?.data?.message || 'Failed to update passcode.');
     }
@@ -31,7 +34,17 @@ export const SecuritySettingsPage: React.FC = () => {
       </div>
 
       <section className="max-w-lg rounded-lg border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-semibold text-slate-900">My Verification Passcode</h2>
+        <h2 className="text-sm font-semibold text-slate-900">{internal ? 'Organization internal passcode' : 'My Verification Passcode'}</h2>
+        {(user?.role === 'ADMIN' || user?.globalRole === 'SUPER_ADMIN') && (
+          <label className="mt-3 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={internal} onChange={e => {
+              setInternal(e.target.checked);
+              setPasscode('');
+              setStatusMsg(null);
+            }} />
+            Set shared internal access for this organization
+          </label>
+        )}
         <form onSubmit={handleSetPasscode} className="mt-3 space-y-3">
           <input
             type="password"
@@ -45,7 +58,7 @@ export const SecuritySettingsPage: React.FC = () => {
             type="submit"
             className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
           >
-            Save Passcode
+            {internal ? 'Save shared passcode' : 'Save personal passcode'}
           </button>
           {statusMsg && <p className="text-xs text-slate-600">{statusMsg}</p>}
         </form>

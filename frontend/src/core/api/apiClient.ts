@@ -1,3 +1,4 @@
+import { lockInternal, useInternalAccess } from '../../features/security/internalAccess';
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig } from "axios";
 import { useSessionStore } from "../../features/auth/stores/sessionStore";
 import { env } from "../../config/env";
@@ -66,8 +67,14 @@ export class ApiClient {
           config.headers['x-tenant-id'] = companyId;
         }
 
+        const internal = useInternalAccess.getState();
+        if (internal.token && Date.now() < internal.expires && !/^(?:[a-z]+:|\/\/|\/auth\/)/i.test(config.url || '')) {
+          config.headers['x-internal-token'] = internal.token;
+        } else {
+          delete config.headers['x-internal-token'];
+        }
         // Log outgoing API Request
-        logApiRequest(config);
+        if (!config.headers['x-internal-token']) logApiRequest(config);
         
         return config;
       },
@@ -81,7 +88,7 @@ export class ApiClient {
     this.instance.interceptors.response.use(
       (response) => {
         // Log incoming API Response
-        logApiResponse(response as any);
+        if (!response.config.headers['x-internal-token']) logApiResponse(response as any);
 
         // Clear server unreachable state if a request succeeds
         const { isServerUnreachable, setServerUnreachable } = useNetworkStore.getState();
@@ -109,10 +116,13 @@ export class ApiClient {
           }
         }
 
+        if (error.response?.status === 403 && originalRequest?.headers?.['x-internal-token'] &&
+            (error.response.data as any)?.message === 'Internal access expired') lockInternal();
         if (error.response?.status !== 401 || !originalRequest || originalRequest._retry) {
           return Promise.reject(error);
         }
 
+        if (originalRequest.url?.includes('/security/verify')) throw error;
         // Authentication errors belong to the form that submitted the credentials.
         if (/\/auth\/(login|refresh|register|verify-email)(?:[?/]|$)/.test(originalRequest.url || '')) {
           throw error;

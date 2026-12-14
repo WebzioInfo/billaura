@@ -10,6 +10,8 @@ export const isDebugApiLogsEnabled = (): boolean => {
 
 const SENSITIVE_KEYS = [
   'password',
+  'passcode',
+  'x-internal-token',
   'passwordhash',
   'token',
   'accesstoken',
@@ -137,7 +139,8 @@ export const logApiResponse = (response: AxiosResponse & { config: AxiosRequestC
 };
 
 export const logApiError = (error: AxiosError & { config?: AxiosRequestConfig & { _startTime?: number; _requestId?: string } }) => {
-  if (!isDebugApiLogsEnabled()) return;
+  if (!isDebugApiLogsEnabled() || error.config?.headers?.['x-internal-token'] ||
+      error.config?.url?.includes('/security/')) return;
 
   const timestamp = new Date().toISOString();
   const response = error.response;

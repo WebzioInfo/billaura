@@ -1,3 +1,4 @@
+import { useInternalEntry } from '../security/internalAccess';
 import { ContactValidationError, readContactPreferences, useContactPreferenceKey, validateContact } from '../settings/contactPreferences';
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -42,6 +43,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   const entityPath = isVendor ? 'vendors' : 'customers';
   const entityLabel = isVendor ? 'Vendor' : 'Customer';
   const isEditMode = Boolean(id);
+  const internalEntry = useInternalEntry(isEditMode);
 
   // Active Tab
   const [activeTab, setActiveTab] = useState<'other' | 'address' | 'contacts' | 'remarks'>('other');
@@ -293,7 +295,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
       if (isEditMode) {
         return apiClient.patch(`/${entityPath}/${id}`, payload);
       }
-      return apiClient.post(`/${entityPath}`, payload);
+      return apiClient.post(`/${entityPath}`, payload, internalEntry.options);
     },
     onSuccess: async (res) => {
       const newId = isEditMode ? id : res.data?.id || res.data?.data?.id;
@@ -337,7 +339,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
         <h1 className="text-base font-semibold text-[#2B2F36]">
           {isEditMode ? `Edit ${entityLabel}` : `New ${entityLabel}`}
         </h1>
-
+        {internalEntry.control}
         <button
           type="button"
           onClick={() => (isModal && onCancel ? onCancel() : navigate(`/${entityPath}`))}

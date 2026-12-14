@@ -1,3 +1,4 @@
+import { useInternalEntry } from '../security/internalAccess';
 import { ContactValidationError, readContactPreferences, useContactPreferenceKey, validateContact } from '../settings/contactPreferences';
 import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -81,6 +82,7 @@ export const VendorForm: React.FC = () => {
   const preferenceKey = useContactPreferenceKey();
   const [preferences] = useState(() => readContactPreferences(preferenceKey));
   const isEditMode = Boolean(id);
+  const internalEntry = useInternalEntry(isEditMode);
   const { data: companyProfile } = useCompanyProfile();
   const tenantState = supplyState(companyProfile?.state);
 
@@ -430,7 +432,7 @@ export const VendorForm: React.FC = () => {
       if (isEditMode) {
         return apiClient.patch(`/vendors/${id}`, payload);
       }
-      return apiClient.post('/vendors', payload);
+      return apiClient.post('/vendors', payload, internalEntry.options);
     },
     onSuccess: async () => {
       await erpInvalidate.vendor(queryClient, { vendorId: id });
@@ -480,6 +482,7 @@ export const VendorForm: React.FC = () => {
         <h1 className="text-lg font-semibold text-[#111827]">
           {isEditMode ? 'Edit Vendor' : 'New Vendor'}
         </h1>
+        {internalEntry.control}
         <button
           type="button"
           onClick={() => navigate('/vendors')}

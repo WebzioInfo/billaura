@@ -419,6 +419,7 @@ export const ROUTE_POLICY: Record<string, RoutePolicyEntry> = {
   "PATCH /invoice-config/numbering-series/:id": { tier: "module", permission: "settings:write", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "GET /sequences/next/:documentType": { tier: "module", permission: "shared:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "GET /sequences/config/:documentType": { tier: "module", permission: "shared:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
+  "GET /sequences/invoice-departments": { tier: "module", permission: "shared:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "POST /sequences/config/:documentType": { tier: "module", permission: "shared:write", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "GET /taxes/gstr-1": { tier: "sensitive", permission: "reports:compliance", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "GET /taxes/gstr-2": { tier: "sensitive", permission: "reports:compliance", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },

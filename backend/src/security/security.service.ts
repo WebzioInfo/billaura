@@ -4,6 +4,8 @@ import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { PrismaService } from '../database/prisma.service';
 
+// Reserved tenant credential. Actual actors remain individually identified in attempts and audits.
+const INTERNAL_SECRET = '@tenant:internal-data';
 const BCRYPT_ROUNDS = 12;
 const TRIVIAL_PASSCODES = new Set(['000000', '111111', '123456', '654321', 'password', 'admin123']);
 
@@ -23,7 +25,7 @@ export class SecurityService {
   }
 
   validatePasscodeStrength(passcode: string): void {
-    if (!passcode || passcode.length < 6 || passcode.length > 128) {
+    if (typeof passcode !== 'string' || !passcode || passcode.length < 6 || passcode.length > 128) {
       throw new BadRequestException('Passcode must be between 6 and 128 characters');
     }
     if (!/\d/.test(passcode)) {
@@ -76,17 +78,18 @@ export class SecurityService {
     });
   }
 
-  async setPasscode(companyId: string, userId: string, passcode: string) {
+  async setPasscode(companyId: string, userId: string, passcode: string, internal = false) {
+    const owner = internal ? INTERNAL_SECRET : userId;
     this.validatePasscodeStrength(passcode);
     const secretHash = await bcrypt.hash(this.withPepper(passcode), BCRYPT_ROUNDS);
     await (this.prisma as any).userVerificationSecret.upsert({
-      where: { companyId_userId: { companyId, userId } },
+      where: { companyId_userId: { companyId, userId: owner } },
       update: { secretHash, algorithm: 'bcrypt', failedCount: 0, lockedUntil: null, rotatedAt: new Date() },
-      create: { companyId, userId, secretHash, algorithm: 'bcrypt' },
+      create: { companyId, userId: owner, secretHash, algorithm: 'bcrypt' },
     });
     await this.appendSecurityAudit(companyId, {
       userId,
-      action: 'PASSCODE_SET',
+      action: internal ? 'INTERNAL_PASSCODE_SET' : 'PASSCODE_SET',
       entityType: 'UserVerificationSecret',
       entityId: userId,
       verificationStatus: 'PASSED',
@@ -137,7 +140,7 @@ export class SecurityService {
   ) {
     const policy = await this.getPolicy(companyId);
     const secret = await (this.prisma as any).userVerificationSecret.findFirst({
-      where: { companyId, userId },
+      where: { companyId, userId: actionScope === 'internal-data' ? INTERNAL_SECRET : userId },
     });
 
     if (!secret) {
@@ -212,9 +215,12 @@ export class SecurityService {
     });
 
     const jti = crypto.randomUUID();
-    const ttl = policy.stepUpTtlSeconds ?? 300;
+    const ttl = actionScope === 'internal-data' ? Math.min(300, policy.stepUpTtlSeconds || 300) : policy.stepUpTtlSeconds ?? 300;
+    // Rotating the organization credential invalidates outstanding internal grants.
+    const version = actionScope === 'internal-data'
+      ? crypto.createHash('sha256').update(secret.secretHash).digest('hex') : undefined;
     const token = await this.jwtService.signAsync(
-      { sub: userId, companyId, scope: actionScope, purpose: 'step-up', jti },
+      { sub: userId, companyId, scope: actionScope, purpose: 'step-up', jti, version },
       { expiresIn: ttl },
     );
 
@@ -239,6 +245,14 @@ export class SecurityService {
       throw new UnauthorizedException('Invalid step-up token scope or binding');
     }
 
+    if (requiredScope === 'internal-data') {
+      const current = await this.prisma.userVerificationSecret.findFirst({
+        where: { companyId, userId: INTERNAL_SECRET }, select: { secretHash: true },
+      });
+      if (!current || payload.version !== crypto.createHash('sha256').update(current.secretHash).digest('hex')) {
+        throw new UnauthorizedException('Internal access expired');
+      }
+    }
     return payload;
   }
 

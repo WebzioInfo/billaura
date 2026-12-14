@@ -50,6 +50,8 @@ export const corsOptions = (allowedOrigins: string[]): CorsOptions => {
       'Accept',
       'x-company-id',
       'x-tenant-id',
+      'x-internal-token',
+      'x-internal-entry',
       'x-request-id',
       'Cache-Control',
       'Pragma',

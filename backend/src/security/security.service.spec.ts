@@ -74,6 +74,19 @@ describe('SecurityService (Phase B — Step-Up Verification)', () => {
     service = new SecurityService(mockPrisma, jwtService);
   });
 
+  it('requires a shared tenant secret and binds the internal grant to its individual user', async () => {
+    await service.setPasscode('c1', 'u2', 'Personal-8921');
+    await expect(service.verifyPasscode('c1', 'u2', 'Personal-8921', 'internal-data')).rejects.toThrow();
+    await service.setPasscode('c1', 'admin', 'Shared-8921', true);
+    const { token } = await service.verifyPasscode('c1', 'u2', 'Shared-8921', 'internal-data');
+    await expect(service.validateStepUpToken(token, 'u2', 'c1', 'internal-data')).resolves.toBeTruthy();
+    await expect(service.validateStepUpToken(token, 'admin', 'c1', 'internal-data')).rejects.toThrow();
+    await expect(service.validateStepUpToken(token, 'u2', 'c2', 'internal-data')).rejects.toThrow();
+    await expect(service.verifyPasscode('c2', 'u2', 'Shared-8921', 'internal-data')).rejects.toThrow();
+    await service.setPasscode('c1', 'admin', 'Rotated-4832', true);
+    await expect(service.validateStepUpToken(token, 'u2', 'c1', 'internal-data')).rejects.toThrow();
+  });
+
   it('enforces passcode strength policy and never returns secretHash', async () => {
     await expect(service.setPasscode('comp-1', 'user-1', '123')).rejects.toThrow(BadRequestException);
     await expect(service.setPasscode('comp-1', 'user-1', 'abcdef')).rejects.toThrow(BadRequestException);

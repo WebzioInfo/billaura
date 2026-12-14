@@ -1,3 +1,4 @@
+import { InternalNumber } from '../security/internalAccess';
 import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -517,6 +518,7 @@ export const PaymentReceivedForm: React.FC = () => {
               </div>
 
               {/* 5. Payment # */}
+              <InternalNumber value={paymentNumber} change={setPaymentNumber} />
               <div className="flex items-center">
                 <label className="w-48 text-xs font-normal text-[#2B2F36]">
                   Payment #<span className="text-[#E54B4B]">*</span>
@@ -1011,6 +1013,7 @@ export const PaymentReceivedForm: React.FC = () => {
               </div>
 
               {/* 8. Payment # */}
+              <InternalNumber value={paymentNumber} change={setPaymentNumber} />
               <div className="flex items-center">
                 <label className="w-48 text-xs font-normal text-[#2B2F36]">
                   Payment #<span className="text-[#E54B4B]">*</span>

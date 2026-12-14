@@ -1,3 +1,4 @@
+import { useInternalEntry } from '../security/internalAccess';
 import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { IconX as X, IconSearch as Search, IconEdit as Edit2, IconHelpCircle as HelpCircle } from '@tabler/icons-react';
@@ -43,6 +44,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
 
   const effectiveId = propProductId || routeParams.id;
   const isEditMode = Boolean(effectiveId);
+  const internalEntry = useInternalEntry(isEditMode);
 
   // Fetch product if editing via direct route
   const { data: fetchedProduct, isLoading: isFetchingProduct } = useQuery({
@@ -262,7 +264,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
         resultItem = res.data?.data || res.data;
         notification.success('Item updated successfully');
       } else {
-        const res = await apiClient.post('/products', payload);
+        const res = await apiClient.post('/products', payload, internalEntry.options);
         resultItem = res.data?.data || res.data;
         notification.success('Item created successfully');
       }
@@ -302,6 +304,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
         <h1 className="text-base font-semibold text-[#2B2F36]">
           {isEditMode ? 'Edit Item' : 'New Item'}
         </h1>
+        {internalEntry.control}
         <button
           type="button"
           onClick={handleClose}

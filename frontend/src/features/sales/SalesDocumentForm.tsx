@@ -1,3 +1,5 @@
+import { InternalNumber } from '../security/internalAccess';
+import { useInternalAccess } from '../security/internalAccess';
 import { DocumentNumbering } from '../settings/pages/DocumentNumbering';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
@@ -246,13 +248,14 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   const watchedValues = useWatch({ control });
   const selectedSalesAccountId = docType === 'INVOICE' ? undefined : watchedValues.salesAccountId;
+  const unlocked = useInternalAccess(state => Boolean(state.token));
   const newInvoice = docType === 'INVOICE' && !isEditMode;
-  const internalId = newInvoice ? watchedValues.internalDepartmentId : undefined;
+  const internalId = unlocked && newInvoice ? watchedValues.internalDepartmentId : undefined;
   const [departmentChoice, setDepartmentChoice] = useState('');
   const [numberTab, setNumberTab] = useState<'Official' | 'Internal'>('Official');
   const departments = useQuery({
     queryKey: ['invoice-departments'],
-    enabled: newInvoice && (Boolean(internalId) || (isSettingsOpen && numberTab === 'Internal')),
+    enabled: unlocked && newInvoice && (Boolean(internalId) || (isSettingsOpen && numberTab === 'Internal')),
     queryFn: async () => {
       const res = await apiClient.get<any>('/sequences/invoice-departments');
       const rows = res?.data?.data ?? res?.data ?? res;
@@ -331,7 +334,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const numSuffix = docType === 'INVOICE' && docClassification === 'OFFICIAL' ? nextNoData?.resolvedSuffix ?? '' : '';
   const seriesType = docType === 'INVOICE' && !isEditMode &&
     (previewType === 'TAX_INVOICE' || previewType === 'RETAIL_INVOICE') ? previewType : undefined;
-  const editorType = numberTab === 'Internal'
+  const editorType = unlocked && numberTab === 'Internal'
     ? (departmentChoice ? (`INTERNAL:${departmentChoice}` as const) : undefined)
     : seriesType;
   const settingsDialog = React.useRef<HTMLDialogElement>(null);
@@ -461,6 +464,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         const raw = sessionStorage.getItem(FORM_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          if (!unlocked && (parsed?.internalDepartmentId || /^INT-/i.test(parsed?.invoiceNo || ''))) return null;
           if (
             parsed &&
             (parsed.customerId || (parsed.items && parsed.items.length > 0 && parsed.items[0]?.productId))
@@ -504,8 +508,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     notification.info('Unsaved draft discarded');
   };
 
-  // Auto-save form state to sessionStorage
+  // Never persist internal details in browser storage.
   useEffect(() => {
+    if (unlocked) return;
     if (!isEditMode && !duplicateId && !salesOrderId) {
       const hasData =
         watchedValues.customerId ||
@@ -855,7 +860,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         invoiceCategoryId: data.invoiceCategoryId,
         taxTreatmentId: data.taxTreatmentId,
         numberingSeriesId: data.numberingSeriesId,
-        internalDepartmentId: newInvoice && !manualInvoice ? data.internalDepartmentId || undefined : undefined,
+        internalDepartmentId: unlocked && newInvoice && !manualInvoice ? data.internalDepartmentId || undefined : undefined,
         taxExemptionReason: data.taxExemptionReason,
         orderNumber: data.orderNumber || data.referenceNo,
         referenceNo: data.referenceNo || data.orderNumber,
@@ -1394,6 +1399,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
             {/* Left Column: Sales Order Number, Sales Order Date, Payment Terms */}
             <div className="space-y-4">
+              {!isEditMode && <InternalNumber value={watchedValues.invoiceNo} change={v => setValue('invoiceNo', v)} />}
               <div>
                 <label className="block text-xs font-medium text-[#DC2626] mb-1.5 flex items-center justify-between">
                   <span>Sales Order# <span className="text-[#DC2626]">*</span></span>
@@ -2125,7 +2131,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
               </button>
             </div>
 
-            {newInvoice && (
+            {unlocked && newInvoice && (
               <div className="flex gap-1 px-5 pt-3 border-b border-slate-200 text-sm font-medium">
                 {(['Official', 'Internal'] as const).map(tab => (
                   <button
@@ -2142,7 +2148,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
             )}
             {newInvoice ? (
               <>
-                {numberTab === 'Internal' && (
+                {unlocked && numberTab === 'Internal' && (
                   <div className="px-5 pt-4 space-y-2 text-sm">
                     <label htmlFor="invoice-department" className="font-semibold">Department</label>
                     <select id="invoice-department" className="w-full border rounded-md px-3 py-2"
@@ -2179,7 +2185,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
               <div className="p-5 space-y-4 text-[13px] text-[#21263C]">
                 <p className="text-xs text-slate-600">Changes here apply only to this document and do not update the series rules.</p>
 
-                {!newInvoice && <div>
+                {unlocked && !newInvoice && <div>
                   <label className="block text-[12px] font-medium text-[#64697D] mb-1">Document Classification</label>
                   <div className="flex gap-2">
                     {(['OFFICIAL', 'INTERNAL'] as const).map((cls) => (

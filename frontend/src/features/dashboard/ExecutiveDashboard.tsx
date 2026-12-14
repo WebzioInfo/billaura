@@ -1,3 +1,6 @@
+import { StepUpVerificationModal } from '../security/StepUpVerificationModal';
+import { avatarTap, lockInternal, unlockInternal, useInternalAccess } from '../security/internalAccess';
+import { useQueryClient } from '@tanstack/react-query';
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
@@ -33,6 +36,15 @@ const formatShortK = (val: number) => {
 
 export const ExecutiveDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const cache = useQueryClient();
+  const unlocked = useInternalAccess(state => Boolean(state.token));
+  const taps = React.useRef({ count: 0, last: 0 });
+  const [prompt, setPrompt] = useState(false);
+  const activate = () => {
+    const tap = avatarTap(taps.current, Date.now());
+    taps.current = tap;
+    if (tap.prompt && !unlocked) setPrompt(true);
+  };
   const { user } = useSessionStore();
 
   // Active Tab: Dashboard | Getting Started | Recent Updates
@@ -284,13 +296,25 @@ export const ExecutiveDashboard: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-[#F8F9FB] text-[#1E2540] overflow-y-auto font-sans select-none">
+      {prompt && <StepUpVerificationModal open actionScope="internal-data"
+        onClose={() => setPrompt(false)}
+        onVerified={(token, seconds) => {
+          setPrompt(false);
+          unlockInternal(token, seconds);
+          void cache.invalidateQueries();
+        }}
+      />}
       {/* Organisation Header Band */}
       <div className="bg-white border-b border-[#E5E7EB] px-6 pt-5 pb-0 shrink-0">
         <div className="flex items-center justify-between pb-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded border border-[#E5E7EB] bg-blue-50 text-[#408DFB] flex items-center justify-center font-bold text-lg shadow-xs">
+            <button type="button" aria-label="Organization avatar" onClick={activate} className="touch-manipulation w-11 h-11 rounded border border-[#E5E7EB] bg-blue-50 text-[#408DFB] flex items-center justify-center font-bold text-lg shadow-xs">
               {companyName.charAt(0).toUpperCase()}
-            </div>
+            </button>
+            {unlocked && <button type="button" onClick={() => lockInternal()}
+              className="rounded-md bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">
+              Lock internal data
+            </button>}
             <div>
               <h1 className="text-lg font-bold text-[#1E2540] leading-tight">
                 Hello, {companyName}

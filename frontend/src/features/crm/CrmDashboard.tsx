@@ -1,3 +1,4 @@
+import { useInternalEntry } from '../security/internalAccess';
 import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import { supplyState } from '@/shared/indianStates';
 import React, { useState, useEffect } from 'react';
@@ -146,6 +147,7 @@ export const CrmDashboard = () => {
   // Modal control
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const internalEntry = useInternalEntry(Boolean(editingId));
   
   // Ledger/Ageing Modal
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -257,7 +259,7 @@ export const CrmDashboard = () => {
         await api.patch(`/customers/${editingId}`, values);
         notification.success('Customer updated successfully');
       } else {
-        await api.post('/customers', values);
+        await api.post('/customers', values, internalEntry.options);
         notification.success('Customer registered successfully');
       }
       setIsModalOpen(false);
@@ -719,6 +721,7 @@ export const CrmDashboard = () => {
             {/* Render conditional forms based on activeTab */}
             {activeTab === 'customers' && (
               <form onSubmit={customerForm.handleSubmit(handleCustomerSubmit)} className="p-6 space-y-4 text-left max-h-[70vh] overflow-y-auto">
+                {internalEntry.control}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Customer Code *</label>
