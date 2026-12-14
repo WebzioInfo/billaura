@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '../../shared/components/ui/Card';
 import { Button } from '../../shared/components/ui/Button';
-import { IconDownload as Download, IconRefresh as RefreshCw, IconTrash as Trash2, IconDatabase as Database, IconArchive as Archive, IconShield as Shield, IconCloudUpload as UploadCloud } from '@tabler/icons-react';
+import { IconDownload as Download, IconRefresh as RefreshCw, IconDatabase as Database, IconArchive as Archive } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient as api } from '../../core/api/apiClient';
 import { format } from 'date-fns';
@@ -11,10 +11,16 @@ export const BackupRestoreCenter = () => {
   const queryClient = useQueryClient();
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
 
-  const { data: backups = [] } = useQuery({
+  const { data: backups = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['backups'],
-    queryFn: () => api.get('/backups/history').then(res => res.data),
-    refetchInterval: 5000 // Poll every 5s for progress updates
+    queryFn: async () => {
+      const result = await api.get('/backups/history');
+      const rows = result?.data ?? result;
+      if (!Array.isArray(rows)) throw new Error('Invalid backup history');
+      return rows;
+    },
+    retry: false,
+    refetchInterval: query => query.state.data?.some(job => job.status === 'RUNNING') ? 5000 : false,
   });
 
   const requestBackup = useMutation({
@@ -23,6 +29,17 @@ export const BackupRestoreCenter = () => {
       queryClient.invalidateQueries({ queryKey: ['backups'] });
       setIsBackupModalOpen(false);
     }
+  });
+
+  const download = useMutation({
+    mutationFn: async (id: string) => {
+      const file = await api.get<Blob>('/backups/download/' + encodeURIComponent(id), { responseType: 'blob' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = 'Backup-' + id + '.zip';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    },
   });
 
   const formatBytes = (bytes: number) => {
@@ -70,16 +87,11 @@ export const BackupRestoreCenter = () => {
           <Button 
             variant="ghost" 
             size="sm"
-            disabled={row.original.status !== 'COMPLETED'}
-            onClick={() => window.open(`http://localhost:3000/api/backups/download/${row.original.id}`, '_blank')}
+            aria-label="Download backup"
+            disabled={row.original.status !== 'COMPLETED' || download.isPending}
+            onClick={() => download.mutate(row.original.id)}
           >
             <Download className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="sm" className="text-blue-600" disabled={row.original.status !== 'COMPLETED'}>
-            <UploadCloud className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="sm" className="text-red-600">
-            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       )
@@ -88,13 +100,13 @@ export const BackupRestoreCenter = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto p-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap gap-4 justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+          <h1 className="text-xl font-semibold tracking-tight flex items-center gap-2">
             <Database className="h-8 w-8 text-primary" />
-            Backup & Disaster Recovery
+            Backups
           </h1>
-          <p className="text-muted-foreground mt-1">Enterprise-grade backup management, point-in-time restores, and archiving.</p>
+          <p className="text-muted-foreground mt-1">Create and download backups for this organization.</p>
         </div>
         <Button onClick={() => setIsBackupModalOpen(true)} className="gap-2">
           <Archive className="h-4 w-4" />
@@ -103,17 +115,6 @@ export const BackupRestoreCenter = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-100">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg text-blue-900 flex items-center gap-2">
-              <Shield className="h-5 w-5" /> Data Security
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-blue-700">All backups are AES-256 encrypted and checksum verified for ultimate integrity.</p>
-          </CardContent>
-        </Card>
-        
         {/* Active Job Tracker */}
         {backups.some((b: any) => b.status === 'RUNNING') && (
           <Card className="md:col-span-2 border-blue-200 shadow-sm relative overflow-hidden">
@@ -126,7 +127,7 @@ export const BackupRestoreCenter = () => {
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>Encrypting databases...</span>
+                <span>Preparing backup…</span>
                 <span className="font-medium text-foreground">{backups.find((b:any) => b.status === 'RUNNING')?.progress}% Complete</span>
               </div>
             </CardContent>
@@ -139,7 +140,11 @@ export const BackupRestoreCenter = () => {
           <CardTitle>Backup History</CardTitle>
         </CardHeader>
         <CardContent>
+          {download.isError && <p role="alert" className="text-red-700">Unable to download the backup.</p>}
           <DataTable
+            isLoading={isLoading}
+            error={isError ? 'Unable to load backup history.' : null}
+            onRetry={() => void refetch()}
             columns={columns}
             data={backups}
             searchKey="name"
@@ -157,14 +162,15 @@ export const BackupRestoreCenter = () => {
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">Select the type of backup you wish to initiate.</p>
               
+              {requestBackup.isError && <p role="alert" className="text-red-700">Unable to start the backup.</p>}
               <div className="space-y-2">
-                <Button variant="outline" className="w-full justify-start text-left h-auto py-3" onClick={() => requestBackup.mutate('FULL')}>
+                <Button variant="outline" className="w-full justify-start text-left h-auto py-3" disabled={requestBackup.isPending} onClick={() => requestBackup.mutate('FULL')}>
                   <div>
                     <div className="font-semibold">Full Backup</div>
                     <div className="text-xs text-muted-foreground font-normal">All modules, transactions, and master data.</div>
                   </div>
                 </Button>
-                <Button variant="outline" className="w-full justify-start text-left h-auto py-3" onClick={() => requestBackup.mutate('TRANSACTIONS')}>
+                <Button variant="outline" className="w-full justify-start text-left h-auto py-3" disabled={requestBackup.isPending} onClick={() => requestBackup.mutate('TRANSACTIONS')}>
                   <div>
                     <div className="font-semibold">Transactions Only</div>
                     <div className="text-xs text-muted-foreground font-normal">Only financial and inventory transactions.</div>

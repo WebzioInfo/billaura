@@ -62,25 +62,25 @@ export function CommandPalette() {
           </Command.Empty>
 
           <Command.Group heading="Navigation" className="text-xs font-semibold text-muted-foreground px-2 py-1.5 uppercase tracking-wider">
-            <Command.Item onSelect={() => runCommand(() => navigate('/app'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/dashboard'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <LayoutDashboard className="w-4 h-4" /> Dashboard
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate('/app/customers'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/customers'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <Users className="w-4 h-4" /> Customers
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate('/app/vendors'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/vendors'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <Building2 className="w-4 h-4" /> Vendors
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate('/app/sales/invoices'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/invoices'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <FileText className="w-4 h-4" /> Invoices
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate('/app/purchases'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/purchases'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <ShoppingCart className="w-4 h-4" /> Purchases
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate('/app/accounting/journals'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/journal-entries'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <BookOpen className="w-4 h-4" /> Journal Entries
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate('/app/reports/profit-loss'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/reports/profit-and-loss'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <Activity className="w-4 h-4" /> Reports
             </Command.Item>
             <Command.Item onSelect={() => runCommand(() => navigate('/settings?tab=company'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
@@ -89,13 +89,13 @@ export function CommandPalette() {
           </Command.Group>
 
           <Command.Group heading="Quick Actions" className="text-xs font-semibold text-muted-foreground px-2 py-1.5 uppercase tracking-wider mt-2">
-            <Command.Item onSelect={() => runCommand(() => navigate('/app/customers/new'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/customers/new'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <UserPlus className="w-4 h-4" /> Create Customer
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate('/app/sales/invoices/new'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/invoices/new'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <FilePlus className="w-4 h-4" /> Create Invoice
             </Command.Item>
-            <Command.Item onSelect={() => runCommand(() => navigate('/app/receipts/new'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
+            <Command.Item onSelect={() => runCommand(() => navigate('/receipts/new'))} className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 rounded-lg cursor-pointer aria-selected:bg-accent/10 aria-selected:text-accent transition-colors">
               <DollarSign className="w-4 h-4" /> Create Receipt
             </Command.Item>
           </Command.Group>

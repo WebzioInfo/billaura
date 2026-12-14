@@ -201,7 +201,9 @@ describe('Invoice Stock Deduction & Inventory Integration Test Suite', () => {
           return Promise.resolve({ count: 1 });
         }),
       },
+      $executeRaw: jest.fn(),
       invoice: {
+        findMany: jest.fn().mockImplementation(() => Promise.resolve(mockInvoices)),
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockImplementation(({ data }) => {
           invoiceCounter++;

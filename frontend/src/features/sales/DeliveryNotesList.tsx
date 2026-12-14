@@ -22,7 +22,7 @@ import {
 import { PageContainer, LoadingState } from '@/shared/components/ui/LayoutComponents';
 import apiClient from '@/core/api';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
 const CHALLAN_STATUS_FILTERS = [
   { id: 'ALL', label: 'All' },
@@ -39,11 +39,11 @@ export const DeliveryNotesList = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [filterOpen, setFilterOpen] = useState(false);
 
-  const { data = [], isLoading: loading } = useQuery({
+  const { data = [], isLoading: loading, isError, refetch } = useQuery({
     queryKey: ['delivery-notes'],
     queryFn: async () => {
       const res = await apiClient.get('/delivery-notes');
-      const items = res.data?.data ?? res.data ?? [];
+      const items = res.data?.data ?? res.data ?? res;
       return Array.isArray(items) ? items : [];
     },
   });
@@ -116,6 +116,8 @@ export const DeliveryNotesList = () => {
 
       {loading ? (
         <LoadingState variant="table" />
+      ) : isError ? (
+        <p role="alert" className="p-5 text-sm text-slate-700">Unable to load delivery challans. <button className="text-blue-700" onClick={() => void refetch()}>Retry</button></p>
       ) : filteredData.length === 0 ? (
         <div className="py-10 space-y-12">
           {/* Hero Empty State */}
@@ -229,7 +231,7 @@ export const DeliveryNotesList = () => {
                 onClick={() => navigate(`/delivery-notes/${item.id}`)}
               >
                 <TableCell className="pl-6 pr-4 font-medium text-[#222536]">
-                  {item.noteNo}
+                  <Link to={`/delivery-notes/${item.id}`} onClick={e => e.stopPropagation()} className="text-blue-700 hover:underline">{item.noteNo}</Link>
                 </TableCell>
                 <TableCell>
                   <DateCell value={item.date} />
@@ -251,3 +253,33 @@ export const DeliveryNotesList = () => {
     </PageContainer>
   );
 };
+
+export function DeliveryNoteDetails() {
+  const { id } = useParams();
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['delivery-notes', id],
+    queryFn: () => apiClient.get('/delivery-notes/' + id),
+  });
+  const note = data?.data ?? data;
+  return (
+    <section className="m-5 max-w-4xl rounded-xl border border-slate-200 bg-white p-5 text-slate-900">
+      <Link to="/delivery-notes" className="text-sm text-blue-700 hover:underline">Back to delivery challans</Link>
+      {isLoading ? <p role="status">Loading delivery challan…</p> : !note ? (
+        <p role="alert">Unable to load this challan. <button className="text-blue-700" onClick={() => void refetch()}>Retry</button></p>
+      ) : (
+        <>
+          <h1 className="my-4 text-xl font-semibold">Delivery challan {note.noteNo}</h1>
+          <div className="mb-5 flex flex-wrap items-center gap-4 text-sm">
+            <span>{note.businessPartner?.name}</span><DateCell value={note.date} /><StatusBadge status={note.status} />
+          </div>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50"><tr><th className="p-3">Item</th><th className="p-3 text-right">Quantity</th></tr></thead>
+            <tbody>{note.items?.map((item: { id: string; description: string; qty: string }) => (
+              <tr key={item.id} className="border-t border-slate-200"><td className="p-3">{item.description}</td><td className="p-3 text-right">{item.qty}</td></tr>
+            ))}</tbody>
+          </table>
+        </>
+      )}
+    </section>
+  );
+}

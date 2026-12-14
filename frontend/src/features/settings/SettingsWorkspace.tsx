@@ -19,6 +19,19 @@ const ICON_MAP: Record<SettingsCategoryCard['iconName'], React.FC<{ className?: 
   database: Database,
 };
 
+// Keep the two home shortcuts, but select a single shared entry in the sidebar.
+const contactRoute = '/settings?tab=contacts';
+const sidebarCards: SettingsCategoryCard[] = [
+  {
+    id: 'general-contacts', title: 'General', section: 'modules', iconName: 'users',
+    headerBg: '#EFF6FF', headerText: '#1D4ED8',
+    items: [{ id: 'contacts', label: 'Customers and Vendors', route: contactRoute, keywords: ['contacts'] }],
+  },
+  ...SETTINGS_REGISTRY.map(card => ({
+    ...card, items: card.items.filter(item => item.route !== contactRoute),
+  })),
+];
+
 interface SettingsWorkspaceProps {
   activeTab: string | null;
   children?: React.ReactNode;
@@ -42,8 +55,8 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
   if (previousRecord !== recordKey) {
     setPreviousRecord(recordKey);
 
-    const match = SETTINGS_REGISTRY.find((card) =>
-      card.items.some((item) => item.route.includes(`tab=${activeTab}`)),
+    const match = sidebarCards.find((card) =>
+      card.items.some((item) => item.route === `/settings?tab=${activeTab}`),
     );
     if (match && activeTab) {
       setExpandedCategories((prev) => ({ ...prev, [match.id]: true }));
@@ -95,11 +108,17 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
     const results: Array<{ category: string; item: SettingsLinkItem }> = [];
     for (const card of SETTINGS_REGISTRY) {
       for (const item of card.items) {
-        const matchLabel = item.label.toLowerCase().includes(q);
+        const matchLabel = item.label.toLowerCase().includes(q) || (item.route === contactRoute && 'customers and vendors'.includes(q));
         const matchKeywords = item.keywords.some((k) => k.toLowerCase().includes(q));
         const matchCategory = card.title.toLowerCase().includes(q);
         if (matchLabel || matchKeywords || matchCategory) {
-          results.push({ category: card.title, item });
+          if (item.route === contactRoute) {
+            if (!results.some(result => result.item.route === contactRoute)) {
+              results.push({ category: 'General', item: sidebarCards[0].items[0] });
+            }
+          } else {
+            results.push({ category: card.title, item });
+          }
         }
       }
     }
@@ -149,9 +168,10 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
 
   return (
     <div
-      className="min-h-screen bg-[#F7F7FB] text-[#222536] flex flex-col"
+      className="h-dvh overflow-hidden bg-[#F7F7FB] text-[#222536] flex flex-col"
       style={
         {
+          colorScheme: 'light',
           '--background': '#ffffff',
           '--surface': '#ffffff',
           '--card': '#ffffff',
@@ -161,14 +181,27 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
           '--text-secondary': '#4B5563',
           '--muted-foreground': '#64697D',
           '--border': '#E9EAF5',
-          '--primary': '#408DFB',
+          '--primary': '#1D60D0',
           '--primary-foreground': '#ffffff',
-          '--accent': '#408DFB',
+          '--accent': '#1D60D0',
+          '--color-background': 'var(--background)',
+          '--color-card': 'var(--card)',
+          '--color-card-foreground': 'var(--card-foreground)',
+          '--color-surface': 'var(--surface)',
+          '--color-foreground': 'var(--foreground)',
+          '--color-muted-foreground': '#526078',
+          '--color-border': 'var(--border)',
+          '--color-primary': 'var(--primary)',
+          '--color-primary-foreground': '#fff',
+          '--color-accent': 'var(--accent)',
+          '--color-accent-foreground': '#fff',
+          '--color-input': '#CBD5E1',
+          '--color-muted': '#F5F7FC',
         } as React.CSSProperties
       }
     >
       {/* Sticky Full-Screen Settings Header */}
-      <header className="sticky top-0 z-40 h-[64px] bg-white border-b border-[#E9EAF5] px-4 md:px-8 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 h-[64px] shrink-0 bg-white border-b border-[#E9EAF5] px-4 md:px-8 flex items-center justify-between gap-4">
         {/* Left: Brand + Back to All Settings + Org Name */}
         <div className="flex items-center gap-3 min-w-0">
           {activeTab && (
@@ -297,7 +330,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
                 { key: 'automation', label: 'EXTENSIONS & DATA' },
               ] as const
             ).map((sec) => {
-              const secCards = SETTINGS_REGISTRY.filter((c) => c.section === sec.key);
+              const secCards = sidebarCards.filter((c) => c.section === sec.key);
               if (secCards.length === 0) return null;
               return (
                 <div key={sec.key} className="mb-4">
@@ -306,7 +339,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
                   </div>
                   <div className="space-y-0.5">
                     {secCards.map((card) => {
-                      const hasActiveChild = card.items.some((i) => i.route.includes(`tab=${activeTab}`));
+                      const hasActiveChild = card.items.some((i) => i.route === `/settings?tab=${activeTab}`);
                       const isExpanded = expandedCategories[card.id] ?? hasActiveChild;
                       return (
                         <div key={card.id}>
@@ -329,7 +362,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
                           {isExpanded && (
                             <div className="mt-0.5 ml-2 pl-2 border-l border-[#E9EAF5] space-y-0.5">
                               {card.items.map((item) => {
-                                const isActive = item.route.includes(`tab=${activeTab}`);
+                                const isActive = item.route === `/settings?tab=${activeTab}`;
                                 return (
                                   <button
                                     key={item.id}
@@ -340,7 +373,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
                                     }}
                                     className={`w-full text-left px-2.5 py-1.5 rounded-[6px] text-[13px] cursor-pointer transition-colors block truncate ${
                                       isActive
-                                        ? 'bg-[#408DFB] text-white font-medium'
+                                        ? 'bg-[#EAF2FF] text-[#144DAA] font-semibold'
                                         : 'text-[#21263C] hover:bg-[#F2F5FE] hover:text-[#1567E8]'
                                     }`}
                                   >
@@ -360,12 +393,12 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({ activeTab,
           </aside>
 
           {/* Main Subpage Content Area */}
-          <main className="flex-1 min-w-0 bg-white overflow-y-auto p-4 md:p-6">
+          <main key={activeTab} className="flex-1 min-w-0 bg-white overflow-y-auto p-4 md:p-6 [&_thead]:bg-slate-50 [&_thead_th]:bg-slate-50 [&_thead_th]:text-slate-700 [&_thead_th]:border-b [&_thead_th]:border-slate-200">
             {children}
           </main>
         </div>
       ) : (
-        <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 md:px-8 py-6 space-y-6">
+        <main className="flex-1 min-h-0 overflow-y-auto w-full max-w-[1320px] mx-auto px-4 md:px-8 py-6 space-y-6">
           {/* 1. Organization Settings */}
           <section className="bg-white border border-[#E9EAF5] rounded-[12px] shadow-[0_2px_10px_rgba(23,26,36,0.04)] p-5 md:p-6">
             <h2 className="text-[16px] font-medium text-[#222536] mb-4">

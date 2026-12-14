@@ -1,3 +1,4 @@
+import { invoiceSeries, isInvoiceSeries } from '../shared/sequence/invoice-series';
 import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 import { Response } from 'express';
 import { PrismaService } from '../database/prisma.service';
@@ -1162,7 +1163,9 @@ export class InvoicesService {
 
       // 1. Concurrency-Safe Document Sequence Allocation
       let invoiceNo = (dto.invoiceNo || dto.documentNo || dto.docNo)?.trim();
-      if (!invoiceNo) {
+      if (!invoiceNo && isInvoiceSeries(docType)) {
+        invoiceNo = (await invoiceSeries(tx, companyId, docType, 'allocate')).nextNumber;
+      } else if (!invoiceNo) {
         const nextResult = await this.getNextInvoiceNumber(
           docType,
           (dto as any).salesAccountId,
@@ -1186,7 +1189,7 @@ export class InvoicesService {
 
       // Synchronize documentSequence currentNumber for next invoice auto-increment
       const seqMatch = invoiceNo.match(/^(.*?)(\d+)$/);
-      if (seqMatch) {
+      if (seqMatch && !isInvoiceSeries(docType)) {
         const numPart = parseInt(seqMatch[2], 10);
         if (!isNaN(numPart)) {
           await tx.documentSequence.upsert({
@@ -2630,7 +2633,12 @@ export class InvoicesService {
       throw new ConflictException('Company context is required');
     }
 
-    const docType = (type || 'TAX_INVOICE').toUpperCase();
+    const requestedType = (type || 'TAX_INVOICE').toUpperCase();
+    const docType = ['INVOICE', 'B2B', 'B2C'].includes(requestedType) ? this.normalizeInvoiceType(requestedType) : requestedType;
+    if (isInvoiceSeries(docType)) {
+      const series = await invoiceSeries(this.prisma, companyId, docType, 'preview');
+      return { ...series, prefix: series.resolvedPrefix };
+    }
     const typePrefixes: Record<string, string> = {
       TAX_INVOICE: 'INV',
       INVOICE: 'INV',
@@ -2744,6 +2752,7 @@ export class InvoicesService {
     const norm = raw.trim().toUpperCase();
     switch (norm) {
       case 'INVOICE':
+      case 'B2B':
       case 'TAX_INVOICE':
         return 'TAX_INVOICE';
       case 'RETAIL_INVOICE':

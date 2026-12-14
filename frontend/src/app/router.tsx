@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
+import { Link, createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { GuestGuard } from '../features/auth/components/GuestGuard';
@@ -59,6 +59,8 @@ const InvoicePaymentPage = lazy(() => import('../features/sales/InvoicePaymentPa
 const ReceiptsList = lazy(() => import('../features/sales/ReceiptsList').then(m => ({ default: m.ReceiptsList })));
 const ReceiptForm = lazy(() => import('../features/sales/ReceiptForm').then(m => ({ default: m.ReceiptForm })));
 const SalesOrdersList = lazy(() => import('../features/sales/SalesOrdersList').then(m => ({ default: m.SalesOrdersList })));
+const DeliveryNoteDetails = lazy(() => import('../features/sales/DeliveryNotesList').then(m => ({ default: m.DeliveryNoteDetails })));
+const RecurringInvoiceForm = lazy(() => import('../features/sales/RecurringInvoiceForm'));
 const DeliveryNotesList = lazy(() => import('../features/sales/DeliveryNotesList').then(m => ({ default: m.DeliveryNotesList })));
 const QuotationsList = lazy(() => import('../features/sales/QuotationsList').then(m => ({ default: m.QuotationsList })));
 const QuotationDetails = lazy(() => import('../features/sales/QuotationDetails').then(m => ({ default: m.QuotationDetails })));
@@ -154,6 +156,16 @@ const AppRedirect = () => {
   return <Navigate to={newPath + window.location.search} replace />;
 };
 
+function UnavailableReport({ title }: { title: string }) {
+  return (
+    <section className="m-6 rounded-lg border border-slate-200 bg-white p-6 text-slate-900">
+      <h1 className="text-lg font-semibold">{title}</h1>
+      <p className="my-3 text-sm text-slate-600">This report is not available yet.</p>
+      <Link to="/gst" className="text-sm font-medium text-blue-700 hover:underline">View GST dashboard</Link>
+    </section>
+  );
+}
+
 export const router = createBrowserRouter([
   // Public Landing / Pricing / Docs Section
   {
@@ -238,7 +250,10 @@ export const router = createBrowserRouter([
 
       // HR
       { path: 'employees', element: <EmployeesList /> },
-      { path: '*', element: <PlatformDashboard /> }
+      { path: 'profile', element: <PlatformDashboard /> },
+      { path: 'settings', element: <PlatformDashboard /> },
+      { path: 'notifications', element: <PlatformDashboard /> },
+      { path: '*', element: <NotFound /> }
     ],
   },
   // Accounting Protected Workspace Modules (Pathless Layout)
@@ -276,6 +291,8 @@ export const router = createBrowserRouter([
       { path: 'categories', element: <CategoriesList /> },
       { path: 'brands', element: <BrandsList /> },
       { path: 'units', element: <UnitsMasterPage /> },
+      { path: 'warehouses', element: <InventoryDashboard /> },
+      { path: 'inventory/adjustments', element: <Navigate to="/inventory" replace /> },
       { path: 'inventory', element: <InventoryAdjustmentsList /> },
       { path: 'inventory/adjustments/new', element: <InventoryAdjustmentForm onClose={() => window.history.back()} /> },
       { path: 'inventory-dashboard', element: <InventoryDashboard /> },
@@ -294,6 +311,7 @@ export const router = createBrowserRouter([
       { path: 'sales-orders/:id/edit', element: <SalesDocumentForm initialDocType="SALES_ORDER" /> },
       { path: 'delivery-challans', element: <DeliveryNotesList /> },
       { path: 'delivery-challans/new', element: <SalesDocumentForm initialDocType="DELIVERY_CHALLAN" /> },
+      { path: 'delivery-notes/:id', element: <DeliveryNoteDetails /> },
       { path: 'delivery-notes', element: <DeliveryNotesList /> },
       { path: 'delivery-notes/new', element: <SalesDocumentForm initialDocType="DELIVERY_CHALLAN" /> },
       { path: 'credit-notes', element: <CreditNotesList /> },
@@ -318,6 +336,8 @@ export const router = createBrowserRouter([
       { path: 'sales/receipts/new', element: <Navigate to="/receipts/new" replace /> },
       { path: 'purchase/receipts/new', element: <Navigate to="/receipts/new" replace /> },
       { path: 'expense/receipts/new', element: <Navigate to="/receipts/new" replace /> },
+      { path: 'recurring-invoices/new', element: <RecurringInvoiceForm /> },
+      { path: 'recurring-invoices/:id/edit', element: <RecurringInvoiceForm /> },
       { path: 'recurring-invoices', element: <RecurringInvoicesList /> },
       { path: 'payments', element: <SalesDashboard /> },
       { path: 'purchases', element: <PurchasesDashboard /> },
@@ -384,8 +404,9 @@ export const router = createBrowserRouter([
       // Filing & Compliance / Taxes Dashboards
       { path: 'gst', element: <TaxesDashboard /> },
       { path: 'taxes', element: <TaxesDashboard /> },
-      { path: 'gstr-1', element: <TaxesDashboard /> },
-      { path: 'gstr-3b', element: <TaxesDashboard /> },
+      { path: 'gstr-1', element: <Navigate to="/gst?tab=gstr1" replace /> },
+      { path: 'gstr-3b', element: <UnavailableReport title="GSTR-3B" /> },
+      { path: 'hsn-summary', element: <UnavailableReport title="HSN Summary" /> },
       { path: 'documents', element: <DocumentsList /> },
       { path: 'documents/:folder', element: <DocumentsList /> },
       { path: 'reports/payroll', element: <PayrollDashboard /> },
@@ -418,6 +439,7 @@ export const router = createBrowserRouter([
       { path: 'currencies', element: <Navigate to="/settings?tab=currencies" replace /> },
       { path: 'integrations', element: <Navigate to="/settings?tab=integrations" replace /> },
       { path: 'profile', element: <UserProfilePage /> },
+      { path: 'backup-restore', element: <Navigate to="/settings?tab=backup" replace /> },
       { path: 'subscription', element: <Navigate to="/settings?tab=subscription" replace /> },
       { path: 'settings/templates', element: <TemplatesList /> },
       { path: 'invoice-engine', element: <Navigate to="/settings/templates?type=invoice" replace /> },

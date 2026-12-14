@@ -40,7 +40,7 @@ export const TableHeader = React.forwardRef<HTMLTableSectionElement, TableHeader
     <thead
       ref={ref}
       className={cn(
-        'sticky top-0 bg-[#34303F] dark:bg-[#1E1C26] text-white font-medium z-20 select-none',
+        'sticky top-0 bg-[var(--table-header-bg)] text-slate-700 dark:text-slate-100 font-medium z-20 select-none',
         embedded ? 'h-11 text-[13px]' : 'h-14 text-[14px]',
         className
       )}
@@ -115,10 +115,10 @@ export const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
         ref={ref}
         scope="col"
         className={cn(
-          'py-3 px-4 font-medium text-white whitespace-nowrap text-[14px]',
+          'py-3 px-4 font-medium text-slate-700 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 whitespace-nowrap text-[14px]',
           align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left',
-          sticky === 'left' && 'sticky left-0 z-20 bg-[#34303F] dark:bg-[#1E1C26]',
-          sticky === 'right' && 'sticky right-0 z-20 bg-[#34303F] dark:bg-[#1E1C26]',
+          sticky === 'left' && 'sticky left-0 z-20 bg-[var(--table-header-bg)]',
+          sticky === 'right' && 'sticky right-0 z-20 bg-[var(--table-header-bg)]',
           className
         )}
         {...props}

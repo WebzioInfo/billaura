@@ -6,25 +6,61 @@ import { Button } from '@/shared/components/ui/Button';
 import apiClient from '@/core/api';
 import { dialog } from '@/core/services/DialogService';
 
+const pageSize = 50;
+
+type AuditRow = {
+  id: string;
+  action: string;
+  tableName: string;
+  createdAt: string;
+  userId?: string;
+  ipAddress?: string;
+  oldValues?: unknown;
+  newValues?: unknown;
+};
+
+type AuditResponse = {
+  items?: AuditRow[];
+  data?: AuditRow[] | AuditResponse;
+  total?: number;
+  totalPages?: number;
+  meta?: { total?: number; totalPages?: number };
+};
+
+// The API client also exposes paginated items as .data. Keep the outer
+// pagination metadata when that alias points directly to the row array.
+function selectAuditPage(response: AuditResponse | AuditRow[]) {
+  const outer = response as AuditResponse;
+  const payload = outer?.items ?? outer?.data ?? response;
+  const rows = Array.isArray(payload) ? payload : payload?.items ?? payload?.data;
+  if (!Array.isArray(rows)) throw new Error('Invalid audit log response');
+  const meta = Array.isArray(payload) ? outer : payload;
+  const total = meta.total ?? meta.meta?.total ?? outer.meta?.total;
+  const pages = meta.totalPages ?? meta.meta?.totalPages ?? outer.meta?.totalPages;
+  return { rows, total, pages: pages ?? (total == null ? undefined : Math.ceil(total / pageSize)) };
+}
+
 export const AuditLogsSettings = () => {
   const [page, setPage] = useState(1);
   const [actionFilter, setActionFilter] = useState('');
   const [entityFilter, setEntityFilter] = useState('');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['audit-logs', page, actionFilter, entityFilter],
     queryFn: async () => {
       const params = new URLSearchParams();
       params.append('page', page.toString());
+      params.append('limit', String(pageSize));
       if (actionFilter) params.append('action', actionFilter);
-      if (entityFilter) params.append('entityType', entityFilter);
+      if (entityFilter) params.append('tableName', entityFilter);
       
-      const res = await apiClient.get(`/audit-logs?${params.toString()}`);
-      return res.data || { items: [], total: 0 };
-    }
+      return apiClient.get<AuditResponse | AuditRow[]>(`/audit-logs?${params.toString()}`);
+    },
+    select: selectAuditPage,
   });
 
-
+  const rows = data?.rows ?? [];
+  const hasNext = data?.pages == null ? rows.length === pageSize : page < data.pages;
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -41,7 +77,8 @@ export const AuditLogsSettings = () => {
           <select 
             className="bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent"
             value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
+            aria-label="Filter by action"
+            onChange={(e) => { setPage(1); setActionFilter(e.target.value); }}
           >
             <option value="">All Actions</option>
             <option value="CREATE">Create</option>
@@ -51,7 +88,8 @@ export const AuditLogsSettings = () => {
           <select 
             className="bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent"
             value={entityFilter}
-            onChange={(e) => setEntityFilter(e.target.value)}
+            aria-label="Filter by entity"
+            onChange={(e) => { setPage(1); setEntityFilter(e.target.value); }}
           >
             <option value="">All Entities</option>
             <option value="INVOICES">Invoices</option>
@@ -75,8 +113,15 @@ export const AuditLogsSettings = () => {
         <TableBody>
           {isLoading ? (
             <TableRow><TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">Loading audit records...</TableCell></TableRow>
-          ) : data?.items?.length > 0 ? (
-            data.items.map((row: any) => (
+          ) : isError ? (
+            <TableRow>
+              <TableCell colSpan={5} className="py-8 text-center text-sm">
+                <span role="alert">Unable to load audit logs.</span>
+                <button type="button" className="ml-3 font-medium text-blue-700 hover:underline" onClick={() => void refetch()}>Try again</button>
+              </TableCell>
+            </TableRow>
+          ) : rows.length > 0 ? (
+            rows.map(row => (
               <TableRow key={row.id}>
                 <TableCell>
                   <div className="flex flex-col">
@@ -99,7 +144,7 @@ export const AuditLogsSettings = () => {
                 <TableCell>
                   <div className="flex flex-col">
                     <span className="text-sm font-medium text-foreground">{row.userId || 'System'}</span>
-                    <span className="text-[11px] text-muted-foreground font-mono">IP: {row.ipAddress}</span>
+                    <span className="text-[11px] text-muted-foreground font-mono">IP: {row.ipAddress || '—'}</span>
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
@@ -120,7 +165,7 @@ export const AuditLogsSettings = () => {
       
       {/* Pagination Footer */}
       <div className="px-6 py-4 flex justify-between items-center text-sm text-muted-foreground">
-        <span>Total Records: {data?.total || 0}</span>
+        <span>Page {page}{data?.total != null && <> · Total records {data.total}</>}</span>
         <div className="flex gap-2">
           <Button 
             variant="outline"
@@ -133,7 +178,7 @@ export const AuditLogsSettings = () => {
           <Button 
             variant="outline"
             size="sm"
-            disabled={!data || data.items.length < 50}
+            disabled={isLoading || isError || !hasNext}
             onClick={() => setPage(p => p + 1)}
           >
             Next

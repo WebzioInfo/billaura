@@ -1,3 +1,4 @@
+import { ContactValidationError, readContactPreferences, useContactPreferenceKey, validateContact } from '../settings/contactPreferences';
 import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -112,6 +113,8 @@ export const VendorForm: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const preferenceKey = useContactPreferenceKey();
+  const [preferences] = useState(() => readContactPreferences(preferenceKey));
   const isEditMode = Boolean(id);
 
   // Active Tab: 1. Other Details, 2. Address, 3. Contact Persons, 4. Bank Details, 5. Custom Fields, 6. Reporting Tags, 7. Remarks
@@ -413,6 +416,7 @@ export const VendorForm: React.FC = () => {
   // Save Mutation
   const saveMutation = useMutation({
     mutationFn: async () => {
+      await validateContact(preferences, true, id, displayName, email, workPhone.trim() || mobile);
       const payload = {
         name: displayName.trim(),
         companyName: companyName.trim() || undefined,
@@ -457,6 +461,10 @@ export const VendorForm: React.FC = () => {
       navigate('/vendors');
     },
     onError: (err: any) => {
+      if (err instanceof ContactValidationError) {
+        notification.error(err.message);
+        return;
+      }
       notification.error(err.response?.data?.message || 'Failed to save vendor');
     },
   });
@@ -563,6 +571,13 @@ export const VendorForm: React.FC = () => {
             </div>
           </div>
 
+          {preferences.vendorNumbers && (
+            <div className="grid grid-cols-[160px_1fr] items-center gap-3 text-xs">
+              <span className="text-slate-600">Vendor Number</span>
+              <span className="text-slate-800">{isEditMode ? vendorData?.bpCode || vendorData?.vendorCode || '—' : 'Assigned automatically on save'}</span>
+            </div>
+          )}
+
           {/* Company Name */}
           <div className="grid grid-cols-[160px_1fr] items-center gap-3">
             <label className="text-xs text-[#4B5563]">Company Name</label>
@@ -625,7 +640,7 @@ export const VendorForm: React.FC = () => {
           {/* Email Address */}
           <div className="grid grid-cols-[160px_1fr] items-center gap-3">
             <label className="text-xs text-[#4B5563] flex items-center gap-1">
-              Email Address <HelpCircle className="w-3.5 h-3.5 text-[#9CA3AF]" />
+              Email Address {preferences.vendorEmail && <span className="text-red-600">*</span>} <HelpCircle className="w-3.5 h-3.5 text-[#9CA3AF]" />
             </label>
             <div className="relative max-w-[420px]">
               <Mail className="w-3.5 h-3.5 text-[#9CA3AF] absolute left-2.5 top-2.5" />
@@ -641,7 +656,7 @@ export const VendorForm: React.FC = () => {
           {/* Phone */}
           <div className="grid grid-cols-[160px_1fr] items-center gap-3">
             <label className="text-xs text-[#4B5563] flex items-center gap-1">
-              Phone <HelpCircle className="w-3.5 h-3.5 text-[#9CA3AF]" />
+              Phone {preferences.vendorPhone && <span className="text-red-600">*</span>} <HelpCircle className="w-3.5 h-3.5 text-[#9CA3AF]" />
             </label>
             <div className="flex items-center gap-4 max-w-[480px]">
               {/* Work Phone */}

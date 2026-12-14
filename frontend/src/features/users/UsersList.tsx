@@ -60,7 +60,7 @@ export const UsersList = () => {
 
   const selectedRole = useWatch({ control, name: 'role' });
 
-  const { data: users = [], isLoading } = useQuery({
+  const { data: users = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['users'],
     queryFn: async () => {
       const response = await apiClient.get<{data?: CompanyUser[]} | CompanyUser[]>('/users');
@@ -161,10 +161,11 @@ export const UsersList = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Search users..."
+            aria-label="Search users"
+            placeholder="Search by name, email or role"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-background border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
+            className="w-full pl-9 pr-4 py-2 bg-background border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
           />
         </div>
         <button
@@ -194,6 +195,15 @@ export const UsersList = () => {
                   <Loader2 className="w-5 h-5 animate-spin" />
                   <span>Loading users...</span>
                 </div>
+              </TableCell>
+            </TableRow>
+          ) : isError ? (
+            <TableRow>
+              <TableCell colSpan={5} className="py-8 text-center text-slate-700">
+                <p role="alert">Unable to load users.</p>
+                <button type="button" onClick={() => void refetch()} className="mt-2 font-medium text-blue-700 hover:underline">
+                  Try again
+                </button>
               </TableCell>
             </TableRow>
           ) : filteredUsers.length === 0 ? (

@@ -1,3 +1,4 @@
+import { invoiceSeries, isInvoiceSeries } from './invoice-series';
 import type { DocumentSequence, Prisma } from '@prisma/client';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
@@ -65,6 +66,12 @@ export class SequenceService {
 
         return this.formatNumberingSeries(updated, now, db);
       }
+    }
+
+    if (isInvoiceSeries(documentType) && !options.customPrefix) {
+      const allocate = (client: Prisma.TransactionClient) => invoiceSeries(client, companyId, documentType, 'allocate');
+      const result = tx ? await allocate(tx) : await this.prisma.$transaction(allocate);
+      return result.nextNumber;
     }
 
     // 2. Fallback to DocumentSequence model
@@ -209,6 +216,7 @@ export class SequenceService {
   }
 
   async getConfig(companyId: string, documentType: string) {
+    if (isInvoiceSeries(documentType)) return invoiceSeries(this.prisma, companyId, documentType, 'preview');
     return this.prisma.documentSequence.findUnique({
       where: {
         companyId_documentType: {
@@ -220,6 +228,9 @@ export class SequenceService {
   }
 
   async updateConfig(companyId: string, documentType: string, data: any) {
+    if (isInvoiceSeries(documentType)) {
+      return this.prisma.$transaction(tx => invoiceSeries(tx, companyId, documentType, 'configure', data));
+    }
     return this.prisma.documentSequence.upsert({
       where: {
         companyId_documentType: {

@@ -1,3 +1,4 @@
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -94,14 +95,7 @@ export const InvoiceDetailPane: React.FC<InvoiceDetailPaneProps> = ({
   });
 
   // 2. Fetch Company Profile
-  const { data: company } = useQuery({
-    queryKey: ['company-profile'],
-    queryFn: async () => {
-      const res = await apiClient.get<any>('/auth/me');
-      return res?.company || res?.data?.company || res?.data || res;
-    },
-    staleTime: 60000,
-  });
+  const { data: company } = useCompanyProfile();
 
   // Financial calculations
   const grandTotal = Number(invoice?.grandTotal || 0);

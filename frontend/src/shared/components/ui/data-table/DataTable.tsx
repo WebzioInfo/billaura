@@ -259,7 +259,7 @@ export function DataTable<TData, TValue>({ columns, data, searchKey, searchPlace
             <table className="w-full text-left border-collapse text-[14px]">
               <thead
                 className={cn(
-                  'sticky top-0 bg-[#34303F] dark:bg-[#1E1C26] text-white font-medium z-20 select-none shadow-xs',
+                  'sticky top-0 bg-[var(--table-header-bg)] text-slate-700 dark:text-slate-100 font-medium z-20 select-none shadow-xs',
                   density === 'compact' ? 'h-10 text-[13px]' : 'h-14 text-[14px]'
                 )}
               >
@@ -275,10 +275,10 @@ export function DataTable<TData, TValue>({ columns, data, searchKey, searchPlace
                           colSpan={header.colSpan}
                           onClick={isSortable ? header.column.getToggleSortingHandler() : undefined}
                           className={cn(
-                            'py-3 px-4 font-medium text-white whitespace-nowrap text-[14px]',
-                            header.id === 'actions' && 'sticky right-0 z-20 bg-[#34303F] dark:bg-[#1E1C26] text-right',
-                            header.id === 'select' && 'sticky left-0 z-20 bg-[#34303F] dark:bg-[#1E1C26] w-12 text-center',
-                            isSortable && 'cursor-pointer hover:text-white/90 select-none group'
+                            'py-3 px-4 font-medium text-slate-700 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 whitespace-nowrap text-[14px]',
+                            header.id === 'actions' && 'sticky right-0 z-20 bg-[var(--table-header-bg)] text-right',
+                            header.id === 'select' && 'sticky left-0 z-20 bg-[var(--table-header-bg)] w-12 text-center',
+                            isSortable && 'cursor-pointer hover:text-blue-700 dark:hover:text-blue-300 select-none group'
                           )}
                           aria-sort={isSorted ? (isSorted === 'asc' ? 'ascending' : 'descending') : undefined}
                         >
@@ -294,9 +294,9 @@ export function DataTable<TData, TValue>({ columns, data, searchKey, searchPlace
                                 )}
                               >
                                 {isSorted === 'desc' ? (
-                                  <ChevronDown className="w-4 h-4 text-white" />
+                                  <ChevronDown className="w-4 h-4 text-current" />
                                 ) : (
-                                  <ChevronUp className="w-4 h-4 text-white" />
+                                  <ChevronUp className="w-4 h-4 text-current" />
                                 )}
                               </span>
                             )}

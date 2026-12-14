@@ -96,7 +96,8 @@ export const InventoryDashboard = () => {
   else activeTab = 'products';
 
   const setActiveTab = (tab: 'products' | 'stocks' | 'warehouses' | 'categories' | 'brands') => {
-    if (tab === 'stocks') navigate('/inventory');
+    if (tab === 'stocks') navigate('/inventory-dashboard');
+    else if (tab === 'warehouses') navigate('/warehouses');
     else if (tab === 'categories') navigate('/categories');
     else if (tab === 'brands') navigate('/brands');
     else navigate('/products');

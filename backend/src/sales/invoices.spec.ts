@@ -74,6 +74,7 @@ describe('InvoicesService - Production Test Matrix (Phase 15)', () => {
     jest.spyOn(CompanyContext, 'getCompanyId').mockReturnValue(mockCompanyId);
 
     mockTx = {
+      $executeRaw: jest.fn(),
       invoice: {
         findFirst: jest.fn().mockImplementation(({ where }) => {
           if (where?.OR && Array.isArray(where.OR)) {

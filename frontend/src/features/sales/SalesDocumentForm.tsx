@@ -103,6 +103,12 @@ export type SalesDocumentType =
   | 'DELIVERY_CHALLAN'
   | 'SALES_ORDER';
 
+function invoiceDocumentType(type?: string) {
+  if (type === 'B2C') return 'RETAIL_INVOICE';
+  if (type === 'NO_TAX') return 'BILL_OF_SUPPLY';
+  return 'TAX_INVOICE';
+}
+
 interface SalesDocumentFormProps {
   initialDocType?: SalesDocumentType;
 }
@@ -127,7 +133,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const [numMode, setNumMode] = useState<'AUTO' | 'MANUAL'>('AUTO');
   const [numPrefix, setNumPrefix] = useState('B2BF/');
   const [numNext, setNumNext] = useState('1');
-  const [numPadding] = useState(5);
+  const [manualInvoice, setManualInvoice] = useState(false);
+  const [seriesChoice, setSeriesChoice] = useState<{ customerId?: string; type: 'B2B' | 'B2C' }>();
   const [attachedFiles, setAttachedFiles] = useState<AttachmentFile[]>([]);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [bulkSearch, setBulkSearch] = useState('');
@@ -252,17 +259,18 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   });
 
   const watchedValues = useWatch({ control });
-  const selectedSalesAccountId = watchedValues.salesAccountId;
+  const selectedSalesAccountId = docType === 'INVOICE' ? undefined : watchedValues.salesAccountId;
+  const previewType = docType === 'INVOICE' ? invoiceDocumentType(watchedValues.invoiceType) : docType;
 
   const { data: nextNoData, isLoading: nextNoLoading, refetch: refetchNextNo } = useQuery<any>({
-    queryKey: ['sales-documents', 'next-number', docType, selectedSalesAccountId],
+    queryKey: ['sales-documents', 'next-number', previewType, selectedSalesAccountId],
     queryFn: async () => {
       let endpoint = '/sales/invoices/next-number';
       const params = new URLSearchParams();
       if (docType === 'QUOTATION') endpoint = '/sales/quotations/next-number';
       else if (docType === 'SALES_ORDER') endpoint = '/sales-orders/next-number';
       else {
-        if (docType === 'PROFORMA') params.set('type', 'PROFORMA');
+        params.set('type', previewType);
         if (selectedSalesAccountId) params.set('salesAccountId', selectedSalesAccountId);
         const queryStr = params.toString();
         if (queryStr) endpoint += `?${queryStr}`;
@@ -311,16 +319,27 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     meLoading ||
     custLoading ||
     prodLoading ||
-    (!isEditMode && nextNoLoading) ||
+    (!isEditMode && docType !== 'INVOICE' && nextNoLoading) ||
     (isEditMode && draftLoading);
 
-  // Assign next sequence number when nextNoData changes or when switching categories
-  useEffect(() => {
-    const nextNum = nextNoData?.nextNumber;
-    if (!isEditMode && nextNum) {
-      setValue('invoiceNo', nextNum);
+  const numPadding = docType === 'INVOICE' ? nextNoData?.padding ?? 1 : 5;
+  const numSuffix = docType === 'INVOICE' && docClassification === 'OFFICIAL' ? nextNoData?.resolvedSuffix ?? '' : '';
+  const openNumberSettings = () => {
+    if (docType === 'INVOICE' && !isEditMode) {
+      setNumMode(manualInvoice || !nextNoData ? 'MANUAL' : 'AUTO');
+      setDocClassification('OFFICIAL');
+      setNumPrefix(nextNoData?.prefix ?? '');
+      setNumNext(String((nextNoData?.currentNumber ?? 0) + 1));
     }
-  }, [nextNoData, setValue, isEditMode]);
+    setIsSettingsOpen(true);
+  };
+
+  useEffect(() => {
+    if (isEditMode || (docType === 'INVOICE' && manualInvoice)) return;
+    if (docType === 'INVOICE' || nextNoData?.nextNumber) {
+      setValue('invoiceNo', nextNoData?.nextNumber ?? '');
+    }
+  }, [nextNoData, setValue, isEditMode, docType, manualInvoice]);
 
   // Pre-populate if editing an existing draft
   useEffect(() => {
@@ -448,7 +467,14 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const handleRestoreSavedForm = () => {
     if (!savedFormState) return;
     if (savedFormState.customerId) setValue('customerId', savedFormState.customerId);
-    if (savedFormState.invoiceNo) setValue('invoiceNo', savedFormState.invoiceNo);
+    if (docType === 'INVOICE' && ['B2B', 'B2C'].includes(savedFormState.invoiceType)) {
+      setSeriesChoice({ customerId: savedFormState.customerId, type: savedFormState.invoiceType });
+      setValue('invoiceType', savedFormState.invoiceType);
+      setManualInvoice(Boolean(savedFormState.manualInvoice));
+    }
+    if (savedFormState.invoiceNo && (docType !== 'INVOICE' || savedFormState.manualInvoice)) {
+      setValue('invoiceNo', savedFormState.invoiceNo);
+    }
     if (savedFormState.notes) setValue('notes', savedFormState.notes);
     if (savedFormState.termsConditions) setValue('termsConditions', savedFormState.termsConditions);
     if (savedFormState.date) setValue('date', savedFormState.date);
@@ -473,10 +499,10 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         watchedValues.customerId ||
         (watchedValues.items && watchedValues.items.some((it: any) => it.productId || it.rate > 0));
       if (hasData) {
-        sessionStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(watchedValues));
+        sessionStorage.setItem(FORM_STORAGE_KEY, JSON.stringify({ ...watchedValues, manualInvoice }));
       }
     }
-  }, [watchedValues, isEditMode, duplicateId, salesOrderId, FORM_STORAGE_KEY]);
+  }, [watchedValues, manualInvoice, isEditMode, duplicateId, salesOrderId, FORM_STORAGE_KEY]);
 
   const customerId = watchedValues.customerId;
   const selectedPlaceOfSupply = watchedValues.placeOfSupply;
@@ -490,6 +516,17 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   const currencySymbol =
     CURRENCIES.find((c) => c.code === selectedCurrencyCode)?.symbol || '₹';
+
+  useEffect(() => {
+    if (isEditMode || docType !== 'INVOICE' || invoiceType === 'NO_TAX') return;
+    if (seriesChoice && seriesChoice.customerId === customerId) return;
+    const customer = customers.find(c => c.id === customerId);
+    if (!customer) return;
+    const business = customer.customerType === 'B2B' || customer.customerType === 'BUSINESS'
+      || customer.gstin || customer.gstNumber;
+    const type = ['B2C', 'INDIVIDUAL'].includes(customer.customerType) || !business ? 'B2C' : 'B2B';
+    if (invoiceType !== type) setValue('invoiceType', type);
+  }, [customerId, customers, docType, invoiceType, isEditMode, seriesChoice, setValue]);
 
   // Sync place of supply when customer changes
   useEffect(() => {
@@ -786,16 +823,17 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         }
       }
 
-      let backendType = 'TAX_INVOICE';
-      if (data.invoiceType === 'B2C') backendType = 'RETAIL_INVOICE';
-      if (data.invoiceType === 'NO_TAX') backendType = 'BILL_OF_SUPPLY';
+      const backendType = invoiceDocumentType(data.invoiceType);
+      // A preview is not a reservation. Allocate automatically inside the create transaction.
+      const explicitNumber = docType === 'INVOICE' && !isEditMode && !manualInvoice
+        ? undefined : data.invoiceNo?.trim() || undefined;
 
       const payload = {
         customerId: data.customerId,
         businessPartnerId: data.customerId,
         templateId: selectedTemplateId || undefined,
-        invoiceNo: data.invoiceNo?.trim() || undefined,
-        documentNo: data.invoiceNo?.trim() || undefined,
+        invoiceNo: explicitNumber,
+        documentNo: explicitNumber,
         date: data.date && !isNaN(new Date(data.date).getTime())
           ? new Date(data.date).toISOString()
           : new Date().toISOString(),
@@ -1339,7 +1377,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                   />
                   <button
                     type="button"
-                    onClick={() => setIsSettingsOpen(true)}
+                    onClick={openNumberSettings}
                     className="absolute right-2 text-[#6B7280] hover:text-[#408DFB] cursor-pointer"
                     title="Configure Preferences"
                   >
@@ -1559,11 +1597,27 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-medium text-[#DC2626] mb-1.5 flex items-center justify-between">
-                <span>Invoice# <span className="text-[#DC2626]">*</span></span>
+                {docType === 'INVOICE' && !isEditMode && invoiceType !== 'NO_TAX' ? (
+                  <span className="flex items-center gap-2 text-slate-800">
+                    Invoice series
+                    <select aria-label="Invoice series" value={invoiceType}
+                      className="rounded border border-blue-200 bg-blue-50 px-2 py-1 text-blue-800"
+                      onChange={e => {
+                        const type = e.target.value as 'B2B' | 'B2C';
+                        setSeriesChoice({ customerId, type });
+                        setValue('invoiceType', type, { shouldDirty: true });
+                        setManualInvoice(false);
+                      }}>
+                      <option value="B2B">B2B</option>
+                      <option value="B2C">B2C</option>
+                    </select>
+                  </span>
+                ) : <span>Invoice# <span className="text-[#DC2626]">*</span></span>}
                 {!isEditMode && (
                   <button
                     type="button"
                     onClick={async () => {
+                      setManualInvoice(false);
                       const res = await refetchNextNo();
                       if (res.data?.nextNumber) setValue('invoiceNo', res.data.nextNumber);
                     }}
@@ -1576,13 +1630,13 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
               <div className="relative flex items-center">
                 <input
                   type="text"
-                  {...register('invoiceNo')}
-                  placeholder="INV-00001"
+                  {...register('invoiceNo', { onChange: () => setManualInvoice(true) })}
+                  placeholder={docType === 'INVOICE' && !isEditMode ? 'Assigned on save' : 'INV-00001'}
                   className="w-full h-8 px-2.5 pr-8 bg-white border border-[#CBD5E1] rounded-[4px] text-xs font-mono text-[#2B2F36] outline-none focus:border-[#408DFB]"
                 />
                 <button
                   type="button"
-                  onClick={() => setIsSettingsOpen(true)}
+                  onClick={openNumberSettings}
                   className="absolute right-2 text-[#6B7280] hover:text-[#408DFB] cursor-pointer"
                   title="Configure Preferences"
                 >
@@ -1650,7 +1704,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                     if (newAccId) {
                       form.clearErrors('salesAccountId');
                     }
-                    if (!isEditMode) {
+                    if (!isEditMode && docType !== 'INVOICE') {
                       const selectedAcc = revenueAccounts.find((a: any) => a.id === newAccId);
                       const accName = (selectedAcc?.name || '').toLowerCase();
                       let targetPrefix = '';
@@ -1977,7 +2031,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
           else if (docType === 'CREDIT_NOTE') navigate('/credit-notes');
           else navigate('/invoices');
         }}
-        onSettings={() => setIsSettingsOpen(true)}
+        onSettings={openNumberSettings}
         headerBand={headerBand}
         fieldsGrid={renderFieldsGrid()}
         itemTable={itemTable}
@@ -2020,8 +2074,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                       type="button"
                       onClick={() => {
                         setDocClassification(cls);
-                        const isB2B = !!(selectedCustomer?.gstNumber || selectedCustomer?.gstin || selectedCustomer?.customerType === 'B2B');
-                        setNumPrefix(cls === 'OFFICIAL' ? (isB2B ? 'B2BF/' : 'B2CF/') : (isB2B ? 'INT-B2B/' : 'INT-B2C/'));
+                        const isB2B = docType === 'INVOICE' ? invoiceType === 'B2B' : !!(selectedCustomer?.gstNumber || selectedCustomer?.gstin || selectedCustomer?.customerType === 'B2B');
+                        setNumPrefix(cls === 'OFFICIAL' ? (nextNoData?.prefix ?? (isB2B ? 'B2BF/' : 'B2CF/')) : (isB2B ? 'INT-B2B/' : 'INT-B2C/'));
                       }}
                       className={`flex-1 h-8 rounded-[5px] text-[12px] font-medium border cursor-pointer ${docClassification === cls
                           ? 'bg-[#ECF5FE] border-[#408DFB] text-[#1567E8]'
@@ -2068,7 +2122,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                       <div className="col-span-2 text-[12px] text-[#64697D]">
                         Preview:{' '}
                         <span className="font-mono font-medium text-[#222536]">
-                          {numPrefix}{String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}
+                          {numPrefix}{String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}{numSuffix}
                         </span>
                       </div>
                     </div>
@@ -2092,8 +2146,12 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                   type="button"
                   onClick={() => {
                     if (numMode === 'AUTO') {
-                      const formatted = `${numPrefix}${String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}`;
+                      const formatted = `${numPrefix}${String(Math.max(1, Number(numNext) || 1)).padStart(numPadding, '0')}${numSuffix}`;
+                      setManualInvoice(formatted !== nextNoData?.nextNumber);
                       setValue('invoiceNo', formatted);
+                    } else {
+                      setManualInvoice(true);
+                      if (!isEditMode && docType === 'INVOICE') setValue('invoiceNo', '');
                     }
                     setIsSettingsOpen(false);
                   }}

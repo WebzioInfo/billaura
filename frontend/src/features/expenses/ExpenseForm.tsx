@@ -2426,7 +2426,7 @@ export const ExpenseForm: React.FC = () => {
                 </button>
               )}
               <a
-                href="/crm/customers/new"
+                href="/customers/new"
                 target="_blank"
                 rel="noreferrer"
                 className="text-blue-600 hover:underline flex items-center gap-1 font-medium"

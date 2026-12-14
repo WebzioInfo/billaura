@@ -1,3 +1,4 @@
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import React, { useState, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -5,7 +6,7 @@ import { IconBuilding as Building2, IconShieldExclamation as ShieldAlert, IconLo
 import notification from '@/core/services/NotificationService';
 import apiClient from '@/core/api';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAsyncForm } from '@/shared/hooks/useAsyncForm';
 import { PageContainer } from '@/shared/components/ui/LayoutComponents';
 import { PageHeader } from '@/shared/components/ui/PageHeader';
@@ -38,15 +39,7 @@ export const CompanyProfilePage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: profileData, isLoading } = useQuery({
-    queryKey: ['company-profile'],
-    queryFn: async () => {
-      const res = await apiClient.get<any>('/auth/me');
-      return res;
-    },
-  });
-
-  const companyData = profileData?.data?.company || profileData?.company;
+  const { data: companyData, isLoading } = useCompanyProfile();
   const companyId = companyData?.id || '';
   const displayLogo = removeLogoRequested
     ? null

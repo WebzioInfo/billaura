@@ -68,8 +68,8 @@ export const SETTINGS_REGISTRY: SettingsCategoryCard[] = [
     headerText: '#1D4ED8',
     iconName: 'tax',
     items: [
-      { id: 'gst-settings', label: 'Taxes (GST)', route: '/gst', keywords: ['gst', 'tax', 'cgst', 'sgst', 'igst', 'hsn'] },
-      { id: 'tds-tcs', label: 'Direct Taxes (TDS)', route: '/gst', keywords: ['tds', 'tcs', 'direct tax', 'withholding'] },
+      { id: 'gst-settings', label: 'Taxes (GST)', route: '/settings?tab=gst', keywords: ['gst', 'tax', 'cgst', 'sgst', 'igst', 'hsn'] },
+      { id: 'tds-tcs', label: 'Direct Taxes (TDS)', route: '/settings?tab=tds', keywords: ['tds', 'tcs', 'direct tax', 'withholding'] },
       { id: 'audit-logs', label: 'Audit Logs', route: '/settings?tab=audit-logs', keywords: ['audit', 'logs', 'compliance', 'history'] },
     ],
   },
@@ -83,10 +83,10 @@ export const SETTINGS_REGISTRY: SettingsCategoryCard[] = [
     iconName: 'sliders',
     items: [
       { id: 'general-prefs', label: 'General', route: '/settings?tab=preferences', keywords: ['general', 'preferences', 'timezone', 'date'] },
-      { id: 'currencies', label: 'Currencies', route: '/currencies', keywords: ['currency', 'inr', 'usd', 'fx', 'exchange'] },
-      { id: 'financial-year', label: 'Financial Year', route: '/financial-year', keywords: ['financial year', 'fy', 'fiscal', 'period'] },
+      { id: 'currencies', label: 'Currencies', route: '/settings?tab=currencies', keywords: ['currency', 'inr', 'usd', 'fx', 'exchange'] },
+      { id: 'financial-year', label: 'Financial Year', route: '/settings?tab=financial-year', keywords: ['financial year', 'fy', 'fiscal', 'period'] },
       { id: 'opening-balances', label: 'Opening Balances', route: '/chart-of-accounts', keywords: ['opening', 'balances', 'ledger', 'coa'] },
-      { id: 'security', label: 'Security & Password', route: '/settings?tab=security', keywords: ['security', 'password', '2fa', 'session'] },
+      { id: 'security', label: 'Security & Access', route: '/settings?tab=security', keywords: ['security', 'password', '2fa', 'session'] },
     ],
   },
   {
@@ -114,7 +114,7 @@ export const SETTINGS_REGISTRY: SettingsCategoryCard[] = [
     headerText: '#1D4ED8',
     iconName: 'trending',
     items: [
-      { id: 'customers', label: 'Customers', route: '/customers', keywords: ['customers', 'clients', 'receivables'] },
+      { id: 'customers', label: 'Customers', route: '/settings?tab=contacts', keywords: ['customers', 'contacts', 'customer preferences', 'clients', 'receivables'] },
       { id: 'quotations', label: 'Quotations', route: '/quotations', keywords: ['quotations', 'estimates', 'quotes'] },
       { id: 'sales-orders', label: 'Sales Orders', route: '/sales-orders', keywords: ['sales orders', 'so'] },
       { id: 'invoices', label: 'Invoices', route: '/invoices', keywords: ['invoices', 'billing', 'sales'] },
@@ -130,7 +130,7 @@ export const SETTINGS_REGISTRY: SettingsCategoryCard[] = [
     headerText: '#6D28D9',
     iconName: 'shopping',
     items: [
-      { id: 'vendors', label: 'Vendors', route: '/vendors', keywords: ['vendors', 'suppliers', 'payables'] },
+      { id: 'vendors', label: 'Vendors', route: '/settings?tab=contacts', keywords: ['vendors', 'vendor preferences', 'suppliers', 'payables'] },
       { id: 'purchase-orders', label: 'Purchase Orders', route: '/purchase-orders', keywords: ['purchase orders', 'po'] },
       { id: 'bills', label: 'Bills', route: '/bills', keywords: ['bills', 'purchases', 'vendor bills'] },
       { id: 'expenses', label: 'Expenses', route: '/expenses', keywords: ['expenses', 'spend'] },
@@ -147,7 +147,7 @@ export const SETTINGS_REGISTRY: SettingsCategoryCard[] = [
     items: [
       { id: 'items', label: 'Items & Products', route: '/products', keywords: ['items', 'products', 'sku', 'hsn'] },
       { id: 'warehouses', label: 'Warehouses', route: '/warehouses', keywords: ['warehouses', 'godown', 'locations'] },
-      { id: 'adjustments', label: 'Inventory Adjustments', route: '/inventory/adjustments', keywords: ['inventory', 'adjustments', 'stock'] },
+      { id: 'adjustments', label: 'Inventory Adjustments', route: '/inventory', keywords: ['inventory', 'adjustments', 'stock'] },
     ],
   },
   {
@@ -174,10 +174,10 @@ export const SETTINGS_REGISTRY: SettingsCategoryCard[] = [
     headerText: '#BE185D',
     iconName: 'briefcase',
     items: [
-      { id: 'employees', label: 'Employees', route: '/hr/employees', keywords: ['employees', 'staff', 'hr'] },
-      { id: 'departments', label: 'Departments & Designations', route: '/hr/departments', keywords: ['departments', 'designations'] },
-      { id: 'attendance', label: 'Attendance & Shifts', route: '/hr/attendance', keywords: ['attendance', 'shifts', 'leave'] },
-      { id: 'payroll', label: 'Payroll & Salary', route: '/hr/payroll', keywords: ['payroll', 'salary', 'payslip'] },
+      { id: 'employees', label: 'Employees', route: '/employees', keywords: ['employees', 'staff', 'hr'] },
+      { id: 'departments', label: 'Departments & Designations', route: '/departments', keywords: ['departments', 'designations'] },
+      { id: 'attendance', label: 'Attendance & Shifts', route: '/attendance', keywords: ['attendance', 'shifts', 'leave'] },
+      { id: 'payroll', label: 'Payroll & Salary', route: '/payroll', keywords: ['payroll', 'salary', 'payslip'] },
     ],
   },
 
@@ -201,7 +201,7 @@ export const SETTINGS_REGISTRY: SettingsCategoryCard[] = [
     headerText: '#334155',
     iconName: 'database',
     items: [
-      { id: 'backup', label: 'Backup & Restore', route: '/settings?tab=backup', keywords: ['backup', 'restore', 'export', 'data'] },
+      { id: 'backup', label: 'Backups', route: '/settings?tab=backup', keywords: ['backup', 'restore', 'export', 'data'] },
       { id: 'audit-history', label: 'Activity & Audit Logs', route: '/settings?tab=audit-logs', keywords: ['activity', 'audit', 'logs'] },
     ],
   },

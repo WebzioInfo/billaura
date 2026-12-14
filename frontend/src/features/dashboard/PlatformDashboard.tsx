@@ -488,6 +488,32 @@ export function PlatformDashboard() {
         );
 
       case 'subscriptions':
+        return (
+          <section className="rounded-xl border border-slate-200 bg-white p-5 text-slate-900">
+            <h2 className="mb-4 text-lg font-semibold">Subscriptions</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 text-slate-700">
+                  <tr>{['Company', 'Plan', 'Status', 'Start date', 'End date'].map(label => (
+                    <th key={label} className="whitespace-nowrap p-3 font-medium">{label}</th>
+                  ))}</tr>
+                </thead>
+                <tbody>
+                  {subscriptions.map(sub => (
+                    <tr key={sub.id} className="border-t border-slate-200">
+                      <td className="p-3">{sub.companyName}</td>
+                      <td className="p-3">{sub.planName}</td>
+                      <td className="p-3">{sub.status?.replaceAll('_', ' ')}</td>
+                      <td className="p-3">{new Date(sub.startDate).toLocaleDateString('en-IN')}</td>
+                      <td className="p-3">{sub.endDate ? new Date(sub.endDate).toLocaleDateString('en-IN') : '—'}</td>
+                    </tr>
+                  ))}
+                  {!subscriptions.length && <tr><td colSpan={5} className="p-6 text-center text-slate-600">No subscriptions found.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        );
       case 'plans':
         return (
           <div className="space-y-8 animate-fadeIn">

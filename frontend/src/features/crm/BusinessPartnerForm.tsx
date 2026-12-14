@@ -1,3 +1,4 @@
+import { ContactValidationError, readContactPreferences, useContactPreferenceKey, validateContact } from '../settings/contactPreferences';
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -38,6 +39,8 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const preferenceKey = useContactPreferenceKey();
+  const [preferences] = useState(() => readContactPreferences(preferenceKey));
 
   const isVendor = window.location.pathname.includes('/vendors');
   const entityPath = isVendor ? 'vendors' : 'customers';
@@ -48,7 +51,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   const [activeTab, setActiveTab] = useState<'other' | 'address' | 'contacts' | 'remarks'>('other');
 
   // Form States
-  const [partnerType, setPartnerType] = useState<'BUSINESS' | 'INDIVIDUAL'>('BUSINESS');
+  const [partnerType, setPartnerType] = useState<'BUSINESS' | 'INDIVIDUAL'>(isEditMode || isVendor ? 'BUSINESS' : preferences.customerType);
   const [salutation, setSalutation] = useState('Mr.');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -220,6 +223,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   // Mutation
   const saveMutation = useMutation({
     mutationFn: async () => {
+      await validateContact(preferences, isVendor, id, displayName, email, workPhone.trim() || mobile);
       const fullAddress = [billingStreet1, billingStreet2, billingCity, billingState, billingPin]
         .filter(Boolean)
         .join(', ');
@@ -300,6 +304,10 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
       navigate(`/${entityPath}`);
     },
     onError: (err: any) => {
+      if (err instanceof ContactValidationError) {
+        notification.error(err.message);
+        return;
+      }
       notification.error(err.response?.data?.message || `Failed to save ${entityLabel}`);
     },
   });
@@ -418,6 +426,13 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
             />
           </div>
 
+          {(isVendor ? preferences.vendorNumbers : preferences.customerNumbers) && (
+            <div className="flex items-center text-xs">
+              <span className="w-44 font-medium text-slate-700">{entityLabel} Number</span>
+              <span className="text-slate-800">{isEditMode ? customerCode || '—' : 'Assigned automatically on save'}</span>
+            </div>
+          )}
+
           {/* Display Name* (Required) */}
           <div className="flex items-center">
             <span className="w-44 text-xs font-medium text-[#2B2F36] zoho-required">
@@ -436,7 +451,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
           {/* Email Address */}
           <div className="flex items-center">
             <span className="w-44 text-xs font-medium text-[#2B2F36]">
-              Email Address
+              Email Address {preferences.customerEmail && <span className="text-red-600">*</span>}
             </span>
             <div className="relative w-full max-w-md">
               <Mail className="w-3.5 h-3.5 text-[#9CA3AF] absolute left-2.5 top-2.5" />
@@ -453,7 +468,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
           {/* Phone: Work Phone + Mobile */}
           <div className="flex items-center">
             <span className="w-44 text-xs font-medium text-[#2B2F36]">
-              Phone
+              Phone {preferences.customerPhone && <span className="text-red-600">*</span>}
             </span>
             <div className="flex items-center gap-3 w-full max-w-md">
               <div className="flex-1 flex items-center border border-[#CBD5E1] rounded-[4px] bg-white h-8 overflow-hidden">

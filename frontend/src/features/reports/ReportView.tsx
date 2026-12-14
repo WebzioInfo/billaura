@@ -147,12 +147,12 @@ export const ReportView = ({ title }: { title: string }) => {
           ) : isInventory ? (
             <Table>
               <TableHeader>
-                <TableRow className="bg-[#34303F] hover:bg-[#34303F] text-white border-none">
-                  <TableHead className="pl-6 pr-4 text-white font-medium">Product</TableHead>
-                  <TableHead className="text-white font-medium">Category / Brand</TableHead>
-                  <TableHead align="right" className="text-white font-medium">Qty</TableHead>
-                  <TableHead align="right" className="text-white font-medium">Avg Cost</TableHead>
-                  <TableHead align="right" className="pr-6 pl-4 text-white font-medium">Valuation</TableHead>
+                <TableRow className="hover:bg-transparent border-none">
+                  <TableHead className="pl-6 pr-4 font-medium">Product</TableHead>
+                  <TableHead className="font-medium">Category / Brand</TableHead>
+                  <TableHead align="right" className="font-medium">Qty</TableHead>
+                  <TableHead align="right" className="font-medium">Avg Cost</TableHead>
+                  <TableHead align="right" className="pr-6 pl-4 font-medium">Valuation</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -177,11 +177,11 @@ export const ReportView = ({ title }: { title: string }) => {
           ) : (
             <Table>
               <TableHeader>
-                <TableRow className="bg-[#34303F] hover:bg-[#34303F] text-white border-none">
-                  <TableHead className="pl-6 pr-4 text-white font-medium">Date</TableHead>
-                  <TableHead className="text-white font-medium">Document No</TableHead>
-                  <TableHead className="text-white font-medium">Party Name</TableHead>
-                  <TableHead align="right" className="pr-6 pl-4 text-white font-medium">Amount</TableHead>
+                <TableRow className="hover:bg-transparent border-none">
+                  <TableHead className="pl-6 pr-4 font-medium">Date</TableHead>
+                  <TableHead className="font-medium">Document No</TableHead>
+                  <TableHead className="font-medium">Party Name</TableHead>
+                  <TableHead align="right" className="pr-6 pl-4 font-medium">Amount</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

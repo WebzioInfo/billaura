@@ -24,7 +24,7 @@ export const RecurringInvoicesList = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['recurring-invoices', debouncedSearch, statusFilter],
     queryFn: async () => {
       const params: any = { limit: 100 };
@@ -32,7 +32,7 @@ export const RecurringInvoicesList = () => {
       if (statusFilter !== 'ALL') params.status = statusFilter;
 
       const res = await apiClient.get('/sales/recurring-invoices', { params });
-      return res.data?.data || res.data || { items: [] };
+      return res.data?.data ?? res.data ?? res;
     }
   });
 
@@ -92,7 +92,7 @@ export const RecurringInvoicesList = () => {
                   ProfileName: inv.profileName || inv.name || '',
                   Customer: inv.businessPartner?.name || inv.customerName || '',
                   Frequency: inv.frequency || '',
-                  NextInvoiceDate: inv.nextInvoiceDate || '',
+                  NextInvoiceDate: inv.nextRunDate || '',
                   Amount: inv.grandTotal ?? inv.amount ?? 0,
                   Status: inv.status || '',
                 })),
@@ -130,6 +130,8 @@ export const RecurringInvoicesList = () => {
 
       {isLoading ? (
         <TableSkeleton rows={8} cols={6} className="mt-6" />
+      ) : isError ? (
+        <p role="alert" className="mt-6 text-sm text-slate-700">Unable to load recurring invoices. <button onClick={() => void refetch()} className="text-blue-700">Retry</button></p>
       ) : invoices.length === 0 ? (
         <div className="mt-6 bg-white rounded-[12px] border border-[#E9EAF5] shadow-[0_2px_10px_rgba(23,26,36,0.04)] overflow-hidden">
           <EmptyState

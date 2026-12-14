@@ -74,6 +74,15 @@
   --card-foreground: #2B2F36;
   --border: #E5E7EB;
   --form-header-band: #F8F9FB;
+  --accent: #1D60D0;
+  --accent-hover: #164DAA;
+  --accent-foreground: #FFFFFF;
+  --accent-muted: #EAF2FF;
+  --primary-muted: #64748B;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #1E293B;
+  --input: #CBD5E1;
+  --muted: #F5F7FA;
 
   /* Required / Error / Accent */
   --label-required: #E54B4B;
@@ -156,6 +165,8 @@
   --text-tertiary: #9CA3AF;
 
   /* Enterprise Dark Theme */
+  --input: #475569;
+  --muted: #1E293B;
   --background: #090d16;
   --surface: #0f172a;
   --card: #17161c;
@@ -283,6 +294,9 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-muted: var(--primary-muted);
   --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-input: var(--input);
+  --color-muted: var(--muted);
   --color-accent-hover: var(--accent-hover);
   --color-accent-muted: var(--accent-muted);
   --color-secondary: var(--secondary);
