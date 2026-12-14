@@ -324,7 +324,7 @@ export const UnifiedReceiptForm = () => {
 
   // Expense categories lookup
   const { data: expenseCategories = [] } = useQuery({
-    queryKey: ['expense-categories-lookup'],
+    queryKey: ['expense-categories'],
     queryFn: async () => {
       const res = await apiClient.get('/expenses/categories');
       return res.data || [];
@@ -332,9 +332,12 @@ export const UnifiedReceiptForm = () => {
     enabled: receiptType === 'EXPENSE'
   });
 
+  const categoryLabel = (c: any) => c.account?.name && c.account.name !== c.name
+    ? c.name + ' (' + c.account.name + ')' : c.name;
   const filteredCategories = useMemo(() => {
     return expenseCategories.filter((c: any) =>
-      (c.name || '').toLowerCase().includes(catSearch.toLowerCase())
+      c.account?.category === 'EXPENSE' && !c.account.isGroup && !c.account.deletedAt &&
+      categoryLabel(c).toLowerCase().includes(catSearch.toLowerCase())
     );
   }, [expenseCategories, catSearch]);
 
@@ -731,7 +734,7 @@ export const UnifiedReceiptForm = () => {
                         onClick={() => setCatOpen(!catOpen)}
                       >
                         <div className="flex-1 truncate pr-4 text-foreground font-semibold text-xs md:text-sm">
-                          {selectedCategory ? selectedCategory.name : <span className="text-muted-foreground font-normal">Select Expense Category...</span>}
+                          {selectedCategory ? categoryLabel(selectedCategory) : <span className="text-muted-foreground font-normal">Select Expense Category...</span>}
                         </div>
                         <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
                       </div>
@@ -764,7 +767,7 @@ export const UnifiedReceiptForm = () => {
                                     setCatSearch('');
                                   }}
                                 >
-                                  {c.name}
+                                  {categoryLabel(c)}
                                 </div>
                               ))
                             ) : (

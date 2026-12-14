@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconX as X, IconArrowLeft as ArrowLeft, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconSettings as Settings, IconHelpCircle as HelpCircle, IconAlertTriangle as AlertTriangle, IconPencil as Pencil } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { ZohoAttachmentUploader } from '@/shared/components/zoho';
@@ -167,10 +168,7 @@ export const PaymentReceivedForm: React.FC = () => {
   // Fetch Customers
   const { data: customers = [] } = useQuery({
     queryKey: ['customers-lookup'],
-    queryFn: async () => {
-      const res = await apiClient.get('/customers', { params: { limit: 100 } });
-      return ensureArray(res.data);
-    },
+    queryFn: () => loadAllPaginated('/customers'),
   });
 
   const selectedCustomer = useMemo(() => {

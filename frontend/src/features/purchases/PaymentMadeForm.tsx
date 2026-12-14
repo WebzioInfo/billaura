@@ -1,8 +1,10 @@
+import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconSettings as Settings, IconX as X, IconFileText as FileText, IconSearch as Search, IconExternalLink as ExternalLink, IconChevronRight as ChevronRight, IconInfoCircle as Info, IconCircleCheck as CheckCircle2, IconAlertTriangle as AlertTriangle, IconPhone as Phone, IconMail as Mail, IconMapPin as MapPin, IconPencil as Pencil, IconPlus as Plus } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import {
@@ -111,7 +113,7 @@ export const PaymentMadeForm: React.FC = () => {
   // 1. Queries
   const { data: vendorsData, isLoading: loadingVendors } = useQuery<any>({
     queryKey: ['vendors'],
-    queryFn: () => apiClient.get('/vendors'),
+    queryFn: () => loadAllPaginated('/vendors'),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -122,9 +124,7 @@ export const PaymentMadeForm: React.FC = () => {
   });
 
   const { data: accountsData } = useQuery<any>({
-    queryKey: ['accounts'],
-    queryFn: () => apiClient.get('/accounts').catch(() => ({ data: [] })),
-    staleTime: 5 * 60 * 1000,
+    ...ledgerOptionsQuery,
   });
 
   const { data: vendorBillsData } = useQuery<any>({

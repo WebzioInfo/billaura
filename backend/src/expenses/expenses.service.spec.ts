@@ -402,6 +402,23 @@ describe('ExpensesService - Zoho Record Expense Integrity', () => {
       expect(result.notes).toBe('Monthly cloud hosting fee');
     });
 
+    it('keeps the selected category when multiple labels share a ledger', async () => {
+      expenseCategoriesStore.push({ ...expenseCategoriesStore[0], id: 'alias', name: 'Commissions & Franchise' });
+      const result = await service.create({
+        date: '2026-10-16', amount: 300, accountId: 'acc-exp-office',
+        categoryId: 'alias', paidThroughAccountId: 'bank-1',
+      });
+      expect(result.categoryId).toBe('alias');
+    });
+
+    it('rejects a stale mapping instead of posting to an unrelated category', async () => {
+      await expect(service.create({
+        date: '2026-10-16', amount: 300, accountId: 'different-ledger',
+        categoryId: 'cat-office', paidThroughAccountId: 'bank-1',
+      })).rejects.toThrow('Select an active expense category');
+      expect(expensesStore).toHaveLength(0);
+    });
+
     it('7. should resolve Chart of Accounts expense ledger accountId seamlessly', async () => {
       const dto: CreateExpenseDto = {
         date: '2026-10-16',

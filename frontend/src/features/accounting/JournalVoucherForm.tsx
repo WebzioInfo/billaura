@@ -8,6 +8,7 @@ import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { apiClient as api, ensureArray } from '@/core/api/apiClient';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
+import { ledgerOptionsQuery } from './accountOptions';
 
 // Indian Currency Formatter
 const formatINR = (val: number, forceDecimals = false) => {
@@ -789,18 +790,11 @@ function JournalEditor({ companyId, draftId }: { companyId?: string | null; draf
     isError: accountsError,
     refetch: refetchAccounts,
   } = useQuery({
-    queryKey: ['accounts-lookup-full'],
-    queryFn: async () => {
-      const res = await api.get('/accounts/lookup', {
-        params: { limit: 100 },
-      });
-      return ensureArray<AccountOption>(res);
-    },
-    staleTime: 60000,
+    ...ledgerOptionsQuery,
   });
 
   const allAccounts: AccountOption[] = useMemo(() => {
-    return Array.isArray(accountsResponse) ? accountsResponse : [];
+    return Array.isArray(accountsResponse) ? (accountsResponse as AccountOption[]) : [];
   }, [accountsResponse]);
 
   // Real Customers & Vendors for Contact Dropdown

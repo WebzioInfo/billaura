@@ -231,7 +231,7 @@ export class AccountsService {
         where,
         skip,
         take,
-        orderBy: { category: 'asc' },
+        orderBy: [{ category: 'asc' }, { name: 'asc' }, { id: 'asc' }],
       }),
       this.prisma.account.count({ where }),
     ]);
@@ -271,18 +271,19 @@ export class AccountsService {
         : query.isGroup !== undefined
         ? { isGroup: query.isGroup }
         : { isGroup: false }),
-      ...(search ? {
-        OR: [
-          { name: { contains: search, mode: 'insensitive' } },
-          { code: { contains: search, mode: 'insensitive' } },
-        ]
-      } : {}),
-      ...(categories.length > 0 || subCategories.length > 0 ? {
-        OR: [
-          ...(categories.length > 0 ? [{ category: { in: categories } }] : []),
-          ...(subCategories.length > 0 ? [{ subCategory: { in: subCategories } }] : []),
-        ]
-      } : {}),
+      AND: [
+        ...(search ? [{ OR: [
+          { name: { contains: search, mode: 'insensitive' as const } },
+          { code: { contains: search, mode: 'insensitive' as const } },
+          { expenseCategories: { some: {
+            companyId, isActive: true, deletedAt: null, name: { contains: search, mode: 'insensitive' as const },
+          } } },
+        ] }] : []),
+        ...(categories.length || subCategories.length ? [{ OR: [
+          ...(categories.length ? [{ category: { in: categories } }] : []),
+          ...(subCategories.length ? [{ subCategory: { in: subCategories } }] : []),
+        ] }] : []),
+      ],
     };
 
     this.logger.log(`Executing lookup query for tenant ${companyId} with filters: ${JSON.stringify(query)}`);
@@ -321,8 +322,7 @@ export class AccountsService {
           if (name.startsWith(term) || code.startsWith(term)) return 8; // Starts with
           
           // Word contains (starts at word boundary)
-          const wordBoundaryRegex = new RegExp('\\b' + term);
-          if (wordBoundaryRegex.test(name) || wordBoundaryRegex.test(code)) return 5;
+          if ([name, code].some(value => value.split(/\b/).some((word: string) => word.startsWith(term)))) return 5;
           
           if (name.includes(term) || code.includes(term)) return 3; // Contains anywhere
           return 0;

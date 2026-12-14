@@ -1,3 +1,4 @@
+import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -243,14 +244,7 @@ export const ExpensesDashboard: React.FC = () => {
 
 
   const { data: accountsData } = useQuery({
-    queryKey: ['accounts'],
-    queryFn: async () => {
-      const res = await apiClient.get('/accounts', { params: { limit: 100 } });
-      return res.data?.data || res.data || [];
-    },
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: 'always',
+    ...ledgerOptionsQuery,
   });
   const accounts = Array.isArray(accountsData) ? accountsData : [];
 
@@ -1407,7 +1401,7 @@ export const ExpensesDashboard: React.FC = () => {
                 >
                   <option value="">Select expense GL account</option>
                   {accounts
-                    .filter((a: any) => a.category === 'EXPENSE' || !a.category)
+                    .filter((a: any) => a.category === 'EXPENSE')
                     .map((a: any) => (
                       <option key={a.id} value={a.id}>
                         {a.name} ({a.code || 'GL'})

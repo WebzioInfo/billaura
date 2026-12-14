@@ -1,3 +1,4 @@
+import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import { useSessionStore } from "@/features/auth/stores/sessionStore";
 import React, { useState, useEffect, useMemo } from 'react';
@@ -245,17 +246,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   });
 
   const { data: revenueAccountsData = [] } = useQuery<any[]>({
-    queryKey: ['revenue-accounts-lookup'],
-    queryFn: async () => {
-      const res = await apiClient.get<any>('/accounts', { params: { limit: 100 } });
-      const list = res?.data?.data || res?.data || res || [];
-      return Array.isArray(list)
-        ? list.filter((a: any) => (a.category === 'REVENUE' || a.categoryName === 'REVENUE') && !a.isGroup)
-        : [];
-    },
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: 'always',
+    ...ledgerOptionsQuery,
+    select: rows => rows.filter(row => row.category === 'REVENUE'),
   });
 
   const watchedValues = useWatch({ control });

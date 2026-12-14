@@ -1,3 +1,4 @@
+import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { IconReceipt as Receipt, IconSearch as Search, IconPlus as Plus } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import {
@@ -149,20 +151,18 @@ export const BillForm: React.FC = () => {
   // 1. Master Data Queries
   const { data: vendorsData, isLoading: loadingVendors } = useQuery<any>({
     queryKey: ['vendors'],
-    queryFn: () => apiClient.get('/vendors'),
+    queryFn: () => loadAllPaginated('/vendors'),
     staleTime: 5 * 60 * 1000,
   });
 
   const { data: productsData, isLoading: loadingProducts } = useQuery<any>({
     queryKey: ['products'],
-    queryFn: () => apiClient.get('/products'),
+    queryFn: () => loadAllPaginated('/products'),
     staleTime: 5 * 60 * 1000,
   });
 
   const { data: accountsData } = useQuery<any>({
-    queryKey: ['accounts'],
-    queryFn: () => apiClient.get('/accounts').catch(() => ({ data: [] })),
-    staleTime: 5 * 60 * 1000,
+    ...ledgerOptionsQuery,
   });
 
   const { data: customersData } = useQuery<any>({

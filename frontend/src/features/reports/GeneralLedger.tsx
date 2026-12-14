@@ -1,3 +1,4 @@
+import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -194,13 +195,7 @@ export const GeneralLedger: React.FC = () => {
 
   // Fetch Account Lookup for filter dropdown
   const { data: accountsLookup = [] } = useQuery<AccountOption[]>({
-    queryKey: ['accounts-lookup-filter'],
-    queryFn: async () => {
-      const res = await apiClient.get('/accounts/lookup', { params: { limit: 100 } });
-      const items = res.data?.data || res.data || [];
-      return Array.isArray(items) ? items : [];
-    },
-    staleTime: 60000,
+    ...ledgerOptionsQuery,
   });
 
   // Client-side filtering

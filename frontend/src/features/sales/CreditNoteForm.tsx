@@ -1,8 +1,10 @@
+import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconX as X, IconSearch as Search, IconPlus as Plus, IconTrash as Trash2, IconSettings as Settings, IconHelpCircle as HelpCircle, IconCalculator as Calculator, IconGripVertical as GripVertical } from '@tabler/icons-react';
 import apiClient from '@/core/api';
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 
@@ -127,32 +129,19 @@ export const CreditNoteForm: React.FC = () => {
   // Fetch Customers
   const { data: customers = [] } = useQuery({
     queryKey: ['customers-lookup'],
-    queryFn: async () => {
-      const res = await apiClient.get('/customers', { params: { limit: 100 } });
-      const list = res.data?.data?.items || res.data?.items || res.data || [];
-      return Array.isArray(list) ? list : [];
-    },
+    queryFn: () => loadAllPaginated('/customers'),
   });
 
 
   // Fetch Products
   const { data: products = [] } = useQuery({
     queryKey: ['products-all'],
-    queryFn: async () => {
-      const res = await apiClient.get('/products', { params: { limit: 100 } });
-      const list = res.data?.data?.items || res.data?.items || res.data || [];
-      return Array.isArray(list) ? list : [];
-    },
+    queryFn: () => loadAllPaginated('/products'),
   });
 
   // Fetch Accounts (Chart of Accounts)
   const { data: accounts = [] } = useQuery({
-    queryKey: ['chart-of-accounts-lookup'],
-    queryFn: async () => {
-      const res = await apiClient.get('/accounts', { params: { limit: 100 } });
-      const list = res.data?.data?.items || res.data?.items || res.data || [];
-      return Array.isArray(list) ? list : [];
-    },
+    ...ledgerOptionsQuery,
   });
 
   // Default sales return / sales accounts

@@ -472,58 +472,46 @@ export class ExpensesService {
     }, tx);
   }
 
+  private async resolveCategory(db: Prisma.TransactionClient, companyId: string, dto: CreateExpenseDto | UpdateExpenseDto) {
+    const accountId = dto.accountId || dto.expenseAccountId;
+    if (dto.categoryId || !accountId) {
+      const category = await db.expenseCategory.findFirst({
+        where: {
+          companyId, isActive: true, deletedAt: null,
+          ...(dto.categoryId ? { id: dto.categoryId } : {}),
+          ...(accountId ? { accountId } : {}),
+          account: { companyId, category: 'EXPENSE', isGroup: false, deletedAt: null },
+        },
+        orderBy: { id: 'asc' },
+      });
+      if (!category) throw new NotFoundException('Select an active expense category linked to the chosen ledger.');
+      return category;
+    }
+
+    const ledger = await db.account.findFirst({
+      where: { id: accountId, companyId, category: 'EXPENSE', isGroup: false, deletedAt: null },
+    });
+    if (!ledger) throw new NotFoundException('Expense ledger unavailable. Refresh and select another account.');
+    const linked = await db.expenseCategory.findFirst({
+      where: { companyId, accountId, isActive: true, deletedAt: null },
+      orderBy: { id: 'asc' },
+    });
+    if (linked) return linked;
+    const category = await db.expenseCategory.upsert({
+      where: { companyId_name: { companyId, name: ledger.name } },
+      create: { companyId, name: ledger.name, accountId, isActive: true },
+      update: {},
+    });
+    if (category.accountId !== accountId || !category.isActive || category.deletedAt) {
+      throw new ConflictException('Check the existing expense category mapping before using this ledger.');
+    }
+    return category;
+  }
+
   async create(dto: CreateExpenseDto, txClient?: Prisma.TransactionClient) {
     const companyId = CompanyContext.getCompanyId();
     if (!companyId) {
       throw new ConflictException('Company context is required');
-    }
-
-    // Verify or resolve Category: prioritize the exact Chart of Accounts ledger account selected
-    const candidateAccountId = dto.accountId || dto.expenseAccountId;
-    let category: any = null;
-
-    if (candidateAccountId) {
-      category = await this.prisma.expenseCategory.findFirst({
-        where: { accountId: candidateAccountId, companyId },
-      });
-      if (!category) {
-        const ledgerAcc = await this.prisma.account.findFirst({
-          where: { id: candidateAccountId, companyId },
-        });
-        if (ledgerAcc) {
-          category = await this.prisma.expenseCategory.upsert({
-            where: { companyId_name: { companyId, name: ledgerAcc.name } },
-            create: {
-              companyId,
-              name: ledgerAcc.name,
-              accountId: ledgerAcc.id,
-              description: `Auto-created for ${ledgerAcc.name}`,
-              isActive: true,
-            },
-            update: {
-              accountId: ledgerAcc.id,
-              isActive: true,
-            },
-          });
-        }
-      }
-    }
-
-    if (!category && dto.categoryId) {
-      category = await this.prisma.expenseCategory.findFirst({
-        where: { id: dto.categoryId, companyId },
-      });
-    }
-
-    if (!category) {
-      // Fallback to first active category
-      category = await this.prisma.expenseCategory.findFirst({
-        where: { companyId, isActive: true },
-      });
-    }
-
-    if (!category) {
-      throw new NotFoundException(`Expense Category or Ledger Account not found`);
     }
 
     let employeeId = dto.employeeId || null;
@@ -532,6 +520,7 @@ export class ExpensesService {
     if (dto.paidFromType === 'VENDOR' && dto.paidFromId) vendorId = dto.paidFromId;
 
     const execute = async (tx: Prisma.TransactionClient) => {
+      const category = await this.resolveCategory(tx, companyId, dto);
       // 1. Resolve payment source (Bank, Cash, or Ledger Account)
       const { bankAccountId, cashAccountId, paidFromType, paidFromId } =
         await this.resolvePaymentSource(companyId, dto, tx);
@@ -787,34 +776,9 @@ export class ExpensesService {
           }
         }
 
-        // Resolve category if needed: prioritize exact Chart of Accounts ledger
-        let categoryId = existing.categoryId;
-        const candidateAccId = dto.accountId || dto.expenseAccountId;
-        if (candidateAccId) {
-          let cat = await tx.expenseCategory.findFirst({ where: { accountId: candidateAccId, companyId } });
-          if (!cat) {
-            const ledgerAcc = await tx.account.findFirst({ where: { id: candidateAccId, companyId } });
-            if (ledgerAcc) {
-              cat = await tx.expenseCategory.upsert({
-                where: { companyId_name: { companyId, name: ledgerAcc.name } },
-                create: {
-                  companyId,
-                  name: ledgerAcc.name,
-                  accountId: ledgerAcc.id,
-                  description: `Auto-created for ${ledgerAcc.name}`,
-                  isActive: true,
-                },
-                update: {
-                  accountId: ledgerAcc.id,
-                  isActive: true,
-                },
-              });
-            }
-          }
-          if (cat) categoryId = cat.id;
-        } else if (dto.categoryId) {
-          categoryId = dto.categoryId;
-        }
+        const categoryId = dto.accountId || dto.expenseAccountId || dto.categoryId
+          ? (await this.resolveCategory(tx, companyId, dto)).id
+          : existing.categoryId;
 
         // Update notes with meta
         let existingMeta: any = {};
@@ -972,40 +936,19 @@ export class ExpensesService {
     const companyId = CompanyContext.getCompanyId();
     if (!companyId) throw new ConflictException('Company context is required');
 
-    // Automatically sync any GL expense accounts that don't have an ExpenseCategory yet
-    const expenseAccounts = await this.prisma.account.findMany({
-      where: {
-        companyId,
-        category: 'EXPENSE',
-        isGroup: false,
-        deletedAt: null,
-      },
+    // Only create missing mappings. Never remap aliases or reactivate archived records.
+    const missing = await this.prisma.account.findMany({
+      where: { companyId, category: 'EXPENSE', isGroup: false, deletedAt: null, expenseCategories: { none: {} } },
+      select: { id: true, name: true },
     });
-
-    for (const acc of expenseAccounts) {
-      await this.prisma.expenseCategory.upsert({
-        where: {
-          companyId_name: {
-            companyId,
-            name: acc.name,
-          },
-        },
-        create: {
-          companyId,
-          name: acc.name,
-          type: 'USER',
-          accountId: acc.id,
-          isActive: true,
-        },
-        update: {
-          accountId: acc.id,
-          isActive: true,
-        },
-      }).catch(() => {});
+    if (missing.length) {
+      await this.prisma.expenseCategory.createMany({
+        data: missing.map(account => ({ companyId, name: account.name, accountId: account.id, type: 'USER' })),
+        skipDuplicates: true,
+      });
     }
-
     return this.prisma.expenseCategory.findMany({
-      where: { companyId, isActive: true },
+      where: { companyId, isActive: true, deletedAt: null },
       include: { account: true },
       orderBy: { name: 'asc' }
     });

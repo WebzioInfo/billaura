@@ -155,15 +155,6 @@ export const ChartOfAccounts: React.FC = () => {
     },
   });
 
-  // Flat Accounts Lookup for parent account selector
-  useQuery<AccountNode[]>({
-    queryKey: ['accounts-lookup-full'],
-    queryFn: async () => {
-      const res = await api.get<any>('/accounts/lookup', { params: { limit: 100 } });
-      return res.data || res || [];
-    },
-  });
-
   // Recent transactions for the selected account in SplitDetail
   const { data: inquiryData, isLoading: loadingInquiry } = useQuery({
     queryKey: ['account-inquiry', selectedAccount?.id],
@@ -371,7 +362,7 @@ export const ChartOfAccounts: React.FC = () => {
       setIsModalOpen(false);
       setModalNameError('');
       queryClient.invalidateQueries({ queryKey: ['accounts-tree'] });
-      queryClient.invalidateQueries({ queryKey: ['accounts-lookup-full'] });
+      queryClient.invalidateQueries({ queryKey: ['ledger-search'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
     },
     onError: (err: any) => {
@@ -401,7 +392,7 @@ export const ChartOfAccounts: React.FC = () => {
       setAccountToDelete(null);
       setSelectedAccount(null);
       queryClient.invalidateQueries({ queryKey: ['accounts-tree'] });
-      queryClient.invalidateQueries({ queryKey: ['accounts-lookup-full'] });
+      queryClient.invalidateQueries({ queryKey: ['ledger-search'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
     },
     onError: (err: any) => {

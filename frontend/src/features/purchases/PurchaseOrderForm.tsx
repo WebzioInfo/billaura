@@ -1,3 +1,4 @@
+import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -7,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { IconShoppingBag as ShoppingBag, IconX as X, IconEdit as Edit2, IconSearch as Search, IconCheck as Check, IconExternalLink as ExternalLink, IconSettings as Settings } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import notification from '@/core/services/NotificationService';
 import { useAuth } from '@/shared/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -137,8 +139,8 @@ export const PurchaseOrderForm: React.FC = () => {
     queryKey: ['vendors'],
     queryFn: async () => {
       try {
-        const res = await apiClient.get('/vendors');
-        return ensureArray(res);
+        const res = await loadAllPaginated('/vendors');
+        return res;
       } catch {
         notification.error('Failed to load vendors');
         return [];
@@ -168,9 +170,7 @@ export const PurchaseOrderForm: React.FC = () => {
   });
 
   const { data: accountsData } = useQuery<any>({
-    queryKey: ['accounts'],
-    queryFn: () => apiClient.get('/accounts').catch(() => ({ data: [] })),
-    staleTime: 5 * 60 * 1000,
+    ...ledgerOptionsQuery,
   });
 
   const { data: meData } = useQuery<any>({

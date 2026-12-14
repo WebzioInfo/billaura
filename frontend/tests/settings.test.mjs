@@ -128,3 +128,23 @@ test('audit logs handle arrays, wrapped responses and the final full page', () =
   assert.match(render(path, false, []), /No audit logs found/);
   assert.match(render(path, false, {}), /Unable to load audit logs/);
 });
+
+test('expense options retain category and ledger IDs across all account pages', async () => {
+  const { loadLedgerOptions } = await vite.ssrLoadModule('/src/features/accounting/accountOptions.ts');
+  const { expenseOptions } = await vite.ssrLoadModule('/src/features/expenses/expenseOptions.ts');
+  const ledger = { id: 'ledger', category: 'EXPENSE', name: 'Franchise Expense' };
+  const accounts = await loadLedgerOptions(async page => ({
+    data: page === 1 ? [{ ...ledger, id: 'group', isGroup: true }, { ...ledger, id: 'old', deletedAt: '2026' }]
+      : [ledger, { ...ledger, id: 'bank', category: 'ASSET' }],
+    meta: { totalPages: 2 },
+  }));
+  const options = expenseOptions(accounts, [
+    { id: 'original', name: ledger.name, accountId: ledger.id },
+    { id: 'alias', name: 'Commissions & Franchise', accountId: ledger.id },
+    { id: 'hidden', name: 'Inactive', accountId: ledger.id, isActive: false },
+  ]);
+  assert.deepEqual(options.map(o => [o.name, o.accountId, o.categoryId]), [
+    ['Commissions & Franchise (Franchise Expense)', 'ledger', 'alias'],
+    ['Franchise Expense', 'ledger', 'original'],
+  ]);
+});

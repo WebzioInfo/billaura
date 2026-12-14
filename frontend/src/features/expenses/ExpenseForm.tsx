@@ -1,8 +1,11 @@
+import { expenseOptions, type ExpenseOption } from './expenseOptions';
+import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { IconCloudUpload as UploadCloud, IconFileText as FileText, IconSearch as Search, IconCheck as Check, IconTrash as Trash2, IconExternalLink as ExternalLink, IconX as X, IconCar as Car, IconReceipt as Receipt, IconTag as Tag, IconCopy as Copy, IconMinus as Minus, IconSquare as Square } from '@tabler/icons-react';
 import apiClient, { ensureArray } from '@/core/api';
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import notification from '@/core/services/NotificationService';
 import { useAuth } from '@/shared/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -48,10 +51,9 @@ export interface ClonedExpenseDraft {
 interface FloatingExpenseCardProps {
   draft: ClonedExpenseDraft;
   index: number;
-  expenseAccounts: Array<{ id: string; name: string; categoryId?: string; code?: string }>;
+  expenseAccounts: ExpenseOption[];
   paidThroughAccounts: Array<{ id: string; name: string; group: string }>;
   vendors: any[];
-  categories: any[];
   onUpdate: (updated: ClonedExpenseDraft) => void;
   onClose: () => void;
   onCloneAnother: (draft: ClonedExpenseDraft) => void;
@@ -63,7 +65,6 @@ const FloatingExpenseCard: React.FC<FloatingExpenseCardProps> = ({
   expenseAccounts,
   paidThroughAccounts,
   vendors,
-  categories,
   onUpdate,
   onClose,
   onCloneAnother,
@@ -118,18 +119,15 @@ const FloatingExpenseCard: React.FC<FloatingExpenseCardProps> = ({
     const toastId = notification.loading(`Processing ${draft.title}...`, { title: 'Processing' });
     try {
       const matchedAccount = expenseAccounts.find((a) => a.id === draft.accountId);
-      const resolvedCategoryId =
-        matchedAccount?.categoryId ||
-        categories.find((c: any) => c.accountId === draft.accountId)?.id ||
-        undefined;
+      if (!matchedAccount) throw new Error('Select an available expense account.');
 
       const cgst = Math.round((totalTax / 2) * 100) / 100;
       const sgst = Math.round((totalTax - cgst) * 100) / 100;
 
       const payload = {
         date: draft.date,
-        accountId: draft.accountId,
-        categoryId: resolvedCategoryId,
+        accountId: matchedAccount.accountId,
+        categoryId: matchedAccount.categoryId,
         amount: rawAmount,
         taxAmount: totalTax,
         totalAmount: finalTotal,
@@ -491,19 +489,12 @@ export const ExpenseForm: React.FC = () => {
   const [clonedModals, setClonedModals] = useState<ClonedExpenseDraft[]>([]);
 
   // Queries
-  const { data: accountsData } = useQuery({
-    queryKey: ['accounts'],
-    queryFn: async () => {
-      const res = await apiClient.get('/accounts', { params: { limit: 100 } });
-      return res.data?.data || res.data || [];
-    },
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: 'always',
+  const { data: accountsData, isError: accountsError, refetch: retryAccounts } = useQuery({
+    ...ledgerOptionsQuery,
   });
   const allAccounts = React.useMemo(() => Array.isArray(accountsData) ? accountsData : [], [accountsData]);
 
-  const { data: categoriesData } = useQuery({
+  const { data: categoriesData, isLoading: categoriesLoading, isError: categoriesError, refetch: retryCategories } = useQuery({
     queryKey: ['expense-categories'],
     queryFn: async () => {
       const res = await apiClient.get('/expenses/categories');
@@ -536,8 +527,7 @@ export const ExpenseForm: React.FC = () => {
     queryKey: ['vendors'],
     queryFn: async () => {
       try {
-        const res = await apiClient.get('/vendors');
-        return ensureArray(res);
+        return await loadAllPaginated('/vendors');
       } catch (err: any) {
         notification.error('Failed to load vendors: ' + (err?.response?.data?.message || err?.message || 'Network error'));
         throw err;
@@ -594,40 +584,10 @@ export const ExpenseForm: React.FC = () => {
     });
   }, [customers, customerSearchTerm]);
 
-  // The Expense Account dropdown MUST show the exact accounts created in Chart of Accounts
-  const expenseAccounts = useMemo(() => {
-    // Map existing categories by accountId or name to maintain backend relational links
-    const categoryByAccountId = new Map<string, string>();
-    const categoryByName = new Map<string, string>();
-    categories.forEach((cat: any) => {
-      if (cat.accountId) categoryByAccountId.set(cat.accountId, cat.id);
-      if (cat.name) categoryByName.set(cat.name.trim().toLowerCase(), cat.id);
-    });
-
-    const list: Array<{ id: string; categoryId?: string; name: string; code?: string }> = [];
-    const seenIds = new Set<string>();
-
-    allAccounts
-      .filter((a: any) =>
-        !a.isGroup &&
-        !a.deletedAt &&
-        (a.category === 'EXPENSE' || a.accountType === 'EXPENSE' || a.subCategory?.includes('EXPENSE'))
-      )
-      .forEach((a: any) => {
-        if (!seenIds.has(a.id)) {
-          seenIds.add(a.id);
-          const matchedCategoryId = categoryByAccountId.get(a.id) || categoryByName.get(a.name.trim().toLowerCase());
-          list.push({
-            id: a.id,
-            categoryId: matchedCategoryId,
-            name: a.name, // EXACT name created in Chart of Accounts
-            code: a.code || '',
-          });
-        }
-      });
-
-    return list.sort((a, b) => a.name.localeCompare(b.name));
-  }, [allAccounts, categories]);
+  const expenseAccounts = useMemo(
+    () => categoriesLoading || categoriesError || accountsError ? [] : expenseOptions(allAccounts, categories),
+    [allAccounts, categories, categoriesLoading, categoriesError, accountsError],
+  );
 
   const paidThroughAccounts = useMemo(() => {
     const list: Array<{ id: string; name: string; group: string }> = [];
@@ -684,10 +644,10 @@ export const ExpenseForm: React.FC = () => {
     }
   }
 
-  // Set default Paid Through and Expense Account if empty (only in Create mode)
+  // Require an explicit expense choice so a refresh cannot change the ledger.
   const paidThroughId = selectedPayment ?? (isEditMode ? '' : paidThroughAccounts[0]?.id ?? '');
 
-  const accountId = selectedExpense ?? (isEditMode ? '' : expenseAccounts[0]?.id ?? '');
+  const accountId = selectedExpense ?? '';
 
   // Fetch expense if editing
   const { data: existingExpense, isLoading: isLoadingExpense } = useQuery({
@@ -707,13 +667,7 @@ export const ExpenseForm: React.FC = () => {
     setPreviousRecord(recordKey);
     if (existingExpense) {
       setDate(existingExpense.date ? new Date(existingExpense.date).toISOString().split('T')[0] : '');
-      const matchedAccount = expenseAccounts.find(
-        (a: any) =>
-          a.id === existingExpense.category?.accountId ||
-          a.id === existingExpense.categoryId ||
-          a.categoryId === existingExpense.categoryId
-      );
-      setAccountId(matchedAccount?.id || existingExpense.category?.accountId || existingExpense.categoryId || '');
+      setAccountId(existingExpense.categoryId || existingExpense.category?.id || '');
       setAmount(existingExpense.amount ? String(existingExpense.amount) : '');
       setPaidThroughId(existingExpense.bankAccountId || existingExpense.cashAccountId || '');
       setExpenseType(existingExpense.expenseType === 'GOODS' ? 'GOODS' : existingExpense.expenseType === 'SERVICES' ? 'SERVICES' : 'NONE');
@@ -1011,7 +965,7 @@ export const ExpenseForm: React.FC = () => {
       id: `draft-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       title: `Expense #${nextIndex}`,
       date: date || new Date().toISOString().split('T')[0],
-      accountId: accountId || (expenseAccounts[0]?.id ?? ''),
+      accountId,
       amount: amount || '',
       currency,
       paidThroughId: paidThroughId || (paidThroughAccounts[0]?.id ?? ''),
@@ -1101,12 +1055,15 @@ export const ExpenseForm: React.FC = () => {
     }
 
     const matchedAccount = expenseAccounts.find((a) => a.id === accountId);
-    const resolvedCategoryId = matchedAccount?.categoryId || categories.find((c: any) => c.accountId === accountId)?.id || existingExpense?.categoryId || undefined;
+    if (!matchedAccount) {
+      notification.error('Select an available expense account.');
+      return;
+    }
 
     const payload = {
       date,
-      accountId,
-      categoryId: resolvedCategoryId,
+      accountId: matchedAccount.accountId,
+      categoryId: matchedAccount.categoryId,
       amount: numAmount,
       taxAmount: calculations.totalTax,
       totalAmount: calculations.finalTotal,
@@ -1280,12 +1237,20 @@ export const ExpenseForm: React.FC = () => {
                       className="w-full h-8 px-2.5 text-xs border border-gray-300 rounded-[4px] bg-white text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
                     >
                       <option value="">Select an account</option>
+                      {accountId && !expenseAccounts.some(option => option.id === accountId) && (
+                        <option value={accountId} disabled>{existingExpense?.category?.name || 'Selected account'} (unavailable)</option>
+                      )}
                       {expenseAccounts.map((acc: any) => (
                         <option key={acc.id} value={acc.id}>
                           {acc.name} {acc.code ? `(${acc.code})` : ''}
                         </option>
                       ))}
                     </select>
+                    {(accountsError || categoriesError) && (
+                      <button type="button" className="text-xs text-red-700" onClick={() => { void retryAccounts(); void retryCategories(); }}>
+                        Unable to load all expense accounts. Retry
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -2450,7 +2415,6 @@ export const ExpenseForm: React.FC = () => {
               expenseAccounts={expenseAccounts}
               paidThroughAccounts={paidThroughAccounts}
               vendors={vendors}
-              categories={categories}
               onUpdate={(updated) => {
                 setClonedModals((prev) =>
                   prev.map((d) => (d.id === draft.id ? updated : d))

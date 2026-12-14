@@ -1,3 +1,4 @@
+import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -111,11 +112,7 @@ export const CapitalDashboard: React.FC = () => {
 
   // 3. Fallback to Chart of Accounts for Equity balances if needed
   const { data: coaAccounts = [] } = useQuery({
-    queryKey: ['accounting', 'accounts'],
-    queryFn: async () => {
-      const res = await api.get('/accounting/accounts');
-      return Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
-    },
+    ...ledgerOptionsQuery,
     enabled: !overviewData?.summary,
   });
 
