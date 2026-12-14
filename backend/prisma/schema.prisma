@@ -219,9 +219,10 @@ model User {
   isActive             Boolean                @default(true)
   phone                String?
   avatarUrl            String?
-  platformAdminEmails  Boolean                @default(true)
-  promotionalEmails    Boolean                @default(true)
-  supportUpdateEmails  Boolean                @default(true)
+  // Let Postgres supply preferences so inserts also work before the profile migration.
+  platformAdminEmails  Boolean                @default(dbgenerated())
+  promotionalEmails    Boolean                @default(dbgenerated())
+  supportUpdateEmails  Boolean                @default(dbgenerated())
   departmentId         String?
   department           Department?            @relation(fields: [departmentId], references: [id])
   createdBy            String?

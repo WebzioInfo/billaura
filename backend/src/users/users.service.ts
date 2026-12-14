@@ -35,7 +35,7 @@ export class UsersService {
 
     return this.prisma.$transaction(async (tx) => {
       // 1. Check if user already exists globally
-      let user = await tx.user.findUnique({ where: { email: dto.email } });
+      let user = await tx.user.findUnique({ where: { email: dto.email }, select: { id: true } });
 
       if (!user) {
         // Generate a random temporary password
@@ -44,6 +44,7 @@ export class UsersService {
         const passwordHash = await bcrypt.hash(tempPassword, salt);
 
         user = await tx.user.create({
+          select: { id: true },
           data: {
             email: dto.email,
             name: dto.name,
@@ -83,6 +84,72 @@ export class UsersService {
       });
 
       return companyUser;
+    });
+  }
+
+  async enterpriseCreateUser(dto: {
+    email: string;
+    fullName?: string;
+    name?: string;
+    role?: string;
+    customRoleId?: string;
+    password?: string;
+  }) {
+    const companyId = CompanyContext.getCompanyId();
+    if (!companyId) throw new ConflictException('Company context is required');
+
+    const mappedRole: UserRole =
+      dto.role === 'ADMIN' ? 'ADMIN' : 'ACCOUNTANT';
+
+    const displayName = (dto.fullName || dto.name || dto.email).trim();
+
+    return this.prisma.$transaction(async (tx) => {
+      let user = await tx.user.findUnique({ where: { email: dto.email }, select: { id: true } });
+
+      if (!user) {
+        const rawPassword = dto.password && dto.password.length >= 8
+          ? dto.password
+          : crypto.randomBytes(8).toString('hex');
+        const salt = await bcrypt.genSalt();
+        const passwordHash = await bcrypt.hash(rawPassword, salt);
+
+        user = await tx.user.create({
+          select: { id: true },
+          data: {
+            email: dto.email,
+            name: displayName,
+            passwordHash,
+            globalRole: mappedRole,
+            emailVerified: true,
+          },
+        });
+      }
+
+      const existingCompanyUser = await tx.companyUser.findUnique({
+        where: {
+          companyId_userId: {
+            companyId,
+            userId: user.id,
+          },
+        },
+      });
+
+      if (existingCompanyUser) {
+        throw new ConflictException('User is already part of this company');
+      }
+
+      return tx.companyUser.create({
+        data: {
+          companyId,
+          userId: user.id,
+          role: mappedRole,
+          customRoleId: dto.customRoleId || null,
+        },
+        include: {
+          user: { select: { id: true, name: true, email: true } },
+          customRole: true,
+        },
+      });
     });
   }
 

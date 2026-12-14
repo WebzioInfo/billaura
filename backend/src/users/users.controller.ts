@@ -43,6 +43,12 @@ export class UsersController {
     return this.usersService.inviteUser(dto);
   }
 
+  @Permissions('users:create')
+  @Post('enterprise-create')
+  async enterpriseCreateUser(@Body() dto: any) {
+    return this.usersService.enterpriseCreateUser(dto);
+  }
+
   @Permissions('users:update')
   @Put(':id/role')
   async updateUserRole(

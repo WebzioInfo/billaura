@@ -173,8 +173,8 @@ export function WorkspaceLayout() {
             );
           })()}
 
-          {/* Main Content Area - Page itself never scrolls; inner table/form body scrolls */}
-          <main className="flex-1 min-h-0 overflow-hidden relative bg-white flex flex-col">
+          {/* Main Content Area */}
+          <main className="flex-1 min-h-0 overflow-y-auto relative bg-white flex flex-col">
             <Suspense
               fallback={
                 <div className="flex-1 min-h-[400px] flex items-center justify-center p-8">

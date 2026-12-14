@@ -353,7 +353,7 @@ export const QuotationDetails: React.FC = () => {
       </aside>
 
       {/* 1b. RIGHT PANE */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-white">
+      <main className="flex-1 flex flex-col h-full overflow-y-auto bg-white">
         {/* Right Pane Top Header: Quote title (18px weight 600) + Actions & Red Close X */}
         <div className="h-12 px-6 border-b border-[#e5e7eb] bg-white flex items-center justify-between shrink-0 print:hidden">
           <div className="flex items-center gap-3">

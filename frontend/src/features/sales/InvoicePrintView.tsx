@@ -45,7 +45,7 @@ export const InvoicePrintView = () => {
         </div>
       </header>
 
-      <main className="flex-1 overflow-hidden p-0">
+      <main className="flex-1 overflow-y-auto p-0">
         {isError ? (
           <button type="button" onClick={() => void refetch()}>Unable to load invoice PDF. Retry</button>
         ) : pdf ? <InvoiceFrame pdf={pdf} /> : <p role="status">Loading invoice PDF…</p>}

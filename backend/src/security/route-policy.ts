@@ -424,6 +424,7 @@ export const ROUTE_POLICY: Record<string, RoutePolicyEntry> = {
   "GET /taxes/summary": { tier: "sensitive", permission: "reports:compliance", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "GET /users": { tier: "sensitive", permission: "users:manage", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "POST /users/invite": { tier: "sensitive", permission: "users:manage", confidentialLevel: 'NONE', stepUp: "always", protectedEntity: false, scoping: 'company' },
+  "POST /users/enterprise-create": { tier: "sensitive", permission: "users:manage", confidentialLevel: 'NONE', stepUp: "always", protectedEntity: false, scoping: 'company' },
   "PUT /users/:id/role": { tier: "sensitive", permission: "users:manage", confidentialLevel: 'NONE', stepUp: "always", protectedEntity: false, scoping: 'company' },
   "DELETE /users/:id": { tier: "sensitive", permission: "users:manage", confidentialLevel: 'NONE', stepUp: "always", protectedEntity: false, scoping: 'company' },
 };

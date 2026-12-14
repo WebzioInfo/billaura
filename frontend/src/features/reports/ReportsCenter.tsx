@@ -231,7 +231,7 @@ export const ReportsCenter: React.FC = () => {
         </aside>
 
         {/* Right Reports Table Panel */}
-        <main className="flex-1 min-w-0 flex flex-col overflow-hidden bg-white">
+        <main className="flex-1 min-w-0 flex flex-col overflow-y-auto bg-white">
           {/* Table Header Row with Title and Count */}
           <div className="shrink-0 flex items-center gap-2 px-6 py-3 border-b border-[#e5e7eb] bg-white">
             <h2 className="text-[15px] font-semibold text-[#333333]">
