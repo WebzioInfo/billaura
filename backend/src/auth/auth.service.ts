@@ -103,7 +103,7 @@ export class AuthService {
         data.lockoutUntil = new Date(Date.now() + 15 * 60 * 1000);
       }
 
-      await this.prisma.user.update({ where: { id: user.id }, data });
+      await this.prisma.user.update({ where: { id: user.id }, data, select: { id: true } });
 
       await this.prisma.loginHistory.create({
         data: { userId: user.id, ipAddress, userAgent, status: 'FAILED' },
@@ -119,6 +119,7 @@ export class AuthService {
     await this.prisma.user.update({
       where: { id: user.id },
       data: { failedLoginAttempts: 0, lockoutUntil: null },
+      select: { id: true },
     });
 
     await this.prisma.loginHistory.create({
@@ -525,12 +526,17 @@ export class AuthService {
       where: { id: userId },
       select: { id: true, email: true, name: true, globalRole: true, emailVerified: true },
     });
+    // During rolling upgrades, an absent JSON key resolves to null on pre-profile schemas.
+    const [profile] = await this.prisma.$queryRaw<Array<{ avatarUrl: string | null }>>`
+      SELECT to_jsonb(u) ->> 'avatarUrl' AS "avatarUrl" FROM public.users u WHERE u.id = ${userId}
+    `;
     const company = await this.prisma.company.findUnique({
       where: { id: tenantId },
       include: { settings: true },
     });
     return {
       ...user,
+      avatarUrl: profile?.avatarUrl ?? null,
       companyId: tenantId,
       company,
     };

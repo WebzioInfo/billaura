@@ -8,6 +8,7 @@ import { dialog } from '@/core/services/DialogService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { ExportService } from '@/core/services/ExportService';
 import { DocumentEngine } from '@/core/reporting/DocumentEngine';
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import { cn } from '@/lib/utils';
 import { ZohoSplitDetail, ZohoStatusText } from '@/shared/components/zoho';
 
@@ -48,6 +49,7 @@ export const CustomerProfile: React.FC = () => {
   });
 
   // 3. Fetch Customer Ledger (Statement)
+  const { data: companyProfile } = useCompanyProfile();
   const { data: ledger } = useQuery({
     queryKey: ['customer', id, 'ledger'],
     queryFn: async () => {
@@ -491,7 +493,7 @@ export const CustomerProfile: React.FC = () => {
                     <div className="flex justify-between py-1">
                       <span className="text-[#6B7280]">Place of Supply</span>
                       <span className="font-medium text-[#2B2F36]">
-                        {customer.placeOfSupply || customer.state || 'Maharashtra'}
+                        {customer.placeOfSupply || customer.state || companyProfile?.state || '—'}
                       </span>
                     </div>
 

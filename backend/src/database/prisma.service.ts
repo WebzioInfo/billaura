@@ -53,6 +53,8 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     const adapter = new PrismaPg(pool);
     super({
       adapter,
+      // Profile fields (including base64 images) are opt-in, even on nested reads and UPDATE RETURNING.
+      omit: { user: { avatarUrl: true, platformAdminEmails: true, promotionalEmails: true, supportUpdateEmails: true } },
       log:
         config.get<string>("NODE_ENV") === "development"
           ? ["query", "error", "warn"]

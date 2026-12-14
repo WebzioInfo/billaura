@@ -65,7 +65,7 @@ export function classifyEnvironment(): DatabaseEnvironment {
  */
 export function analyzeDatabaseTarget(databaseUrl?: string): DatabaseTargetDetails {
   const env = classifyEnvironment();
-  const urlString = databaseUrl || process.env.DATABASE_URL || '';
+  const urlString = databaseUrl ?? process.env.DATABASE_URL ?? '';
 
   if (!urlString) {
     return {

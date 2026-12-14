@@ -154,8 +154,8 @@ export class UsersService {
     const avatarUrl = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
     const updated = await this.prisma.user.update({
       where: { id: userId },
-      data: { avatarUrl } as any,
-      select: { id: true, avatarUrl: true } as any,
+      data: { avatarUrl },
+      select: { id: true, avatarUrl: true },
     });
     return { success: true, data: updated };
   }

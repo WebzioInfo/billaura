@@ -76,7 +76,7 @@ export class SessionService {
     const tokenHash = this.hashToken(rawToken);
     const session = await this.prisma.session.findUnique({
       where: { tokenHash },
-      include: { user: true },
+      include: { user: { select: { isActive: true } } },
     });
 
     if (!session || session.isRevoked || session.expiresAt < new Date() || !session.user.isActive) {

@@ -8,6 +8,7 @@ import { dialog } from '@/core/services/DialogService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { ExportService } from '@/core/services/ExportService';
 import { DocumentEngine } from '@/core/reporting/DocumentEngine';
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import { cn } from '@/lib/utils';
 import { ZohoSplitDetail, ZohoStatusText } from '@/shared/components/zoho';
 
@@ -48,6 +49,7 @@ export const VendorProfile: React.FC = () => {
   });
 
   // 3. Fetch Vendor Bills / Purchases
+  const { data: companyProfile } = useCompanyProfile();
   const { data: purchasesData } = useQuery({
     queryKey: ['vendor-purchases', id],
     queryFn: async () => {
@@ -473,7 +475,7 @@ export const VendorProfile: React.FC = () => {
                     <div className="flex justify-between py-1">
                       <span className="text-[#6B7280]">Source of Supply</span>
                       <span className="font-medium text-[#2B2F36]">
-                        {vendor.placeOfSupply || vendor.state || 'Maharashtra'}
+                        {vendor.placeOfSupply || vendor.state || companyProfile?.state || '—'}
                       </span>
                     </div>
 

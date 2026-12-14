@@ -15,12 +15,12 @@ export class UsersController {
   @Post('me/avatar')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
   async uploadMyAvatar(@Req() req: any, @UploadedFile() file: Express.Multer.File) {
-    return this.usersService.updateAvatar(req.user.id, file);
+    return this.usersService.updateAvatar(req.user.userId, file);
   }
 
   @Get('me/notifications')
   async getMyNotifications(@Req() req: any) {
-    return this.usersService.getNotificationPreferences(req.user.id);
+    return this.usersService.getNotificationPreferences(req.user.userId);
   }
 
   @Put('me/notifications')
@@ -28,7 +28,7 @@ export class UsersController {
     @Req() req: any,
     @Body() dto: { platformAdminEmails?: boolean; promotionalEmails?: boolean; supportUpdateEmails?: boolean },
   ) {
-    return this.usersService.updateNotificationPreferences(req.user.id, dto);
+    return this.usersService.updateNotificationPreferences(req.user.userId, dto);
   }
 
   @Permissions('users:read')

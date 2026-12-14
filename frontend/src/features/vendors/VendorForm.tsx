@@ -8,6 +8,7 @@ import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { isValidGstin, isValidPan, extractPanFromGstin } from '@/shared/utils/business-rules';
 import { cn } from '@/lib/utils';
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 
 export const INDIAN_STATES: { code: string; name: string }[] = [
   { code: '01', name: 'Jammu and Kashmir' },
@@ -116,6 +117,8 @@ export const VendorForm: React.FC = () => {
   const preferenceKey = useContactPreferenceKey();
   const [preferences] = useState(() => readContactPreferences(preferenceKey));
   const isEditMode = Boolean(id);
+  const { data: companyProfile } = useCompanyProfile();
+  const tenantState = companyProfile?.state?.trim() || '';
 
   // Active Tab: 1. Other Details, 2. Address, 3. Contact Persons, 4. Bank Details, 5. Custom Fields, 6. Reporting Tags, 7. Remarks
   const [activeTab, setActiveTab] = useState<
@@ -138,7 +141,7 @@ export const VendorForm: React.FC = () => {
   // Tab 1: Other Details
   const [gstTreatment, setGstTreatment] = useState('Registered Business - Regular');
   const [gstin, setGstin] = useState('');
-  const [sourceOfSupply, setSourceOfSupply] = useState('Maharashtra');
+  const [sourceOfSupply, setSourceOfSupply] = useState(tenantState);
   const [panNumber, setPanNumber] = useState('');
   const [msmeRegistered, setMsmeRegistered] = useState(false);
   const [msmeRegNo, setMsmeRegNo] = useState('');
@@ -156,7 +159,7 @@ export const VendorForm: React.FC = () => {
     street1: '',
     street2: '',
     city: '',
-    state: 'Maharashtra',
+    state: tenantState,
     pinCode: '',
     phone: '',
     fax: '',
@@ -168,11 +171,21 @@ export const VendorForm: React.FC = () => {
     street1: '',
     street2: '',
     city: '',
-    state: 'Maharashtra',
+    state: tenantState,
     pinCode: '',
     phone: '',
     fax: '',
   });
+
+  const [previousTenantState, setPreviousTenantState] = useState(tenantState);
+  if (previousTenantState !== tenantState) {
+    setPreviousTenantState(tenantState);
+    if (!isEditMode && tenantState) {
+      if (!sourceOfSupply) setSourceOfSupply(tenantState);
+      setBillingAddress((prev) => (prev.state ? prev : { ...prev, state: tenantState }));
+      setShippingAddress((prev) => (prev.state ? prev : { ...prev, state: tenantState }));
+    }
+  }
 
   // Tab 3: Contact Persons
   const [contactPersons, setContactPersons] = useState<ContactPerson[]>([]);
@@ -233,7 +246,7 @@ export const VendorForm: React.FC = () => {
       setGstTreatment(vendorData.gstTreatment || vendorData.gstRegistrationStatus || 'Registered Business - Regular');
       setGstin(vendorData.gstin || '');
       setPanNumber(vendorData.panNumber || '');
-      setSourceOfSupply(vendorData.placeOfSupply || vendorData.sourceOfSupply || vendorData.state || 'Maharashtra');
+      setSourceOfSupply(vendorData.placeOfSupply || vendorData.sourceOfSupply || vendorData.state || tenantState);
       setMsmeRegistered(Boolean(vendorData.msmeRegistered));
       setMsmeRegNo(vendorData.msmeRegNo || '');
       setPaymentTerms(vendorData.paymentTerms || 'Due on Receipt');
@@ -256,7 +269,7 @@ export const VendorForm: React.FC = () => {
           street1: vendorData.billingAddress.street1 || '',
           street2: vendorData.billingAddress.street2 || '',
           city: vendorData.billingAddress.city || '',
-          state: vendorData.billingAddress.state || 'Maharashtra',
+          state: vendorData.billingAddress.state || tenantState,
           pinCode: vendorData.billingAddress.pinCode || '',
           phone: vendorData.billingAddress.phone || '',
           fax: vendorData.billingAddress.fax || '',
@@ -265,7 +278,7 @@ export const VendorForm: React.FC = () => {
         setBillingAddress((prev) => ({
           ...prev,
           street1: vendorData.address || '',
-          state: vendorData.state || 'Maharashtra',
+          state: vendorData.state || tenantState,
           pinCode: vendorData.pinCode || '',
         }));
       }
@@ -277,7 +290,7 @@ export const VendorForm: React.FC = () => {
           street1: vendorData.shippingAddress.street1 || '',
           street2: vendorData.shippingAddress.street2 || '',
           city: vendorData.shippingAddress.city || '',
-          state: vendorData.shippingAddress.state || 'Maharashtra',
+          state: vendorData.shippingAddress.state || tenantState,
           pinCode: vendorData.shippingAddress.pinCode || '',
           phone: vendorData.shippingAddress.phone || '',
           fax: vendorData.shippingAddress.fax || '',

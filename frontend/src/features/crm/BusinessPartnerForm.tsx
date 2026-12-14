@@ -9,6 +9,7 @@ import { erpInvalidate } from '@/core/query/erpConsistency';
 import { extractPanFromGstin } from '@/shared/utils/business-rules';
 import { cn } from '@/lib/utils';
 import { ZohoFormFooter } from '@/shared/components/zoho';
+import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -41,6 +42,8 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   const queryClient = useQueryClient();
   const preferenceKey = useContactPreferenceKey();
   const [preferences] = useState(() => readContactPreferences(preferenceKey));
+  const { data: companyProfile } = useCompanyProfile();
+  const tenantState = companyProfile?.state?.trim() || '';
 
   const isVendor = window.location.pathname.includes('/vendors');
   const entityPath = isVendor ? 'vendors' : 'customers';
@@ -66,7 +69,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   const [gstTreatment, setGstTreatment] = useState('REGISTERED');
   const [gstin, setGstin] = useState('');
   const [panNumber, setPanNumber] = useState('');
-  const [placeOfSupply, setPlaceOfSupply] = useState('Maharashtra');
+  const [placeOfSupply, setPlaceOfSupply] = useState(tenantState);
   const [taxPreference, setTaxPreference] = useState<'TAXABLE' | 'EXEMPT'>('TAXABLE');
   const [openingBalanceType, setOpeningBalanceType] = useState<'NONE' | 'DEBIT_BALANCE' | 'CREDIT_BALANCE'>('NONE');
   const [openingBalanceAmount, setOpeningBalanceAmount] = useState('0');
@@ -77,7 +80,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   const [billingStreet1, setBillingStreet1] = useState('');
   const [billingStreet2, setBillingStreet2] = useState('');
   const [billingCity, setBillingCity] = useState('');
-  const [billingState, setBillingState] = useState('Maharashtra');
+  const [billingState, setBillingState] = useState(tenantState);
   const [billingPin, setBillingPin] = useState('');
   const [billingCountry] = useState('India');
   const [billingPhone, setBillingPhone] = useState('');
@@ -86,7 +89,17 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   const [shippingStreet1, setShippingStreet1] = useState('');
   const [shippingStreet2, setShippingStreet2] = useState('');
   const [shippingCity, setShippingCity] = useState('');
-  const [shippingState, setShippingState] = useState('Maharashtra');
+  const [shippingState, setShippingState] = useState(tenantState);
+
+  const [previousTenantState, setPreviousTenantState] = useState(tenantState);
+  if (previousTenantState !== tenantState) {
+    setPreviousTenantState(tenantState);
+    if (!isEditMode && tenantState) {
+      if (!placeOfSupply) setPlaceOfSupply(tenantState);
+      if (!billingState) setBillingState(tenantState);
+      if (!shippingState) setShippingState(tenantState);
+    }
+  }
   const [shippingPin, setShippingPin] = useState('');
   const [shippingCountry, setShippingCountry] = useState('India');
   const [shippingPhone, setShippingPhone] = useState('');
@@ -128,7 +141,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
       setGstTreatment(partnerData.gstRegistrationStatus || 'REGISTERED');
       setGstin(partnerData.gstin || '');
       setPanNumber(partnerData.panNumber || '');
-      setPlaceOfSupply(partnerData.placeOfSupply || partnerData.state || 'Maharashtra');
+      setPlaceOfSupply(partnerData.placeOfSupply || partnerData.state || tenantState);
       setTaxPreference(partnerData.taxPreference === 'EXEMPT' || partnerData.taxPreference === 'TAX_EXEMPT' ? 'EXEMPT' : 'TAXABLE');
       setRemarks(partnerData.notes || '');
       setCreditLimit(partnerData.creditLimit ? String(partnerData.creditLimit) : '');
