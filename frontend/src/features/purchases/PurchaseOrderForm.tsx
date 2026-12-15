@@ -1,3 +1,4 @@
+import { usePaymentTerms } from '@/shared/hooks/usePaymentTerms';
 import { InternalNumber } from '../security/internalAccess';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
@@ -17,14 +18,6 @@ import { ZohoTransactionForm, ZohoItemTable, ZohoTotalsBox, ZohoFormFooter, Zoho
 import { ZohoModal } from '@/shared/components/zoho/ZohoModal';
 import { PageLoader } from '@/shared/components/ui';
 import { formatAddress } from '@/shared/utils/addressFormatter';
-
-const PAYMENT_TERMS_LIST = [
-  { value: 'Due on Receipt', days: 0 },
-  { value: 'Net 15', days: 15 },
-  { value: 'Net 30', days: 30 },
-  { value: 'Net 45', days: 45 },
-  { value: 'Net 60', days: 60 },
-];
 
 const SHIPMENT_PREFERENCES = [
   'Courier',
@@ -166,7 +159,7 @@ export const PurchaseOrderForm: React.FC = () => {
 
   const { data: productsData, isLoading: loadingProducts } = useQuery<any>({
     queryKey: ['products'],
-    queryFn: () => apiClient.get('/products'),
+    queryFn: () => loadAllPaginated('/products'),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -306,11 +299,12 @@ export const PurchaseOrderForm: React.FC = () => {
     }
   };
 
+  const termOptions = usePaymentTerms(watchedPaymentTerms);
   const handlePaymentTermsChange = (term: string) => {
     setValue('paymentTerms', term);
     const d = getValues('date') ? new Date(getValues('date')) : new Date();
     if (isNaN(d.getTime())) return;
-    const opt = PAYMENT_TERMS_LIST.find((o) => o.value === term);
+    const opt = termOptions.find((o) => o.name === term);
     d.setDate(d.getDate() + (opt ? opt.days : 0));
     setValue('deliveryDate', d.toISOString().split('T')[0]);
   };
@@ -846,9 +840,9 @@ export const PurchaseOrderForm: React.FC = () => {
               onChange={(e) => handlePaymentTermsChange(e.target.value)}
               className="h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB] cursor-pointer"
             >
-              {PAYMENT_TERMS_LIST.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.value}
+              {termOptions.map(({name: value}) => (
+                <option key={value} value={value}>
+                  {value}
                 </option>
               ))}
             </select>

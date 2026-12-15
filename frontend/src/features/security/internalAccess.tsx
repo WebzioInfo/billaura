@@ -30,7 +30,7 @@ if (typeof window !== 'undefined') {
     if (Date.now() >= useInternalAccess.getState().expires) lockInternal();
   };
   window.addEventListener('pageshow', check);
-  document.addEventListener('visibilitychange', check);
+  document.addEventListener?.('visibilitychange', check);
 }
 
 export function useInternalEntry(editing: boolean) {

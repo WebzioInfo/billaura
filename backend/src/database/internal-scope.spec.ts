@@ -7,7 +7,7 @@ describe('internal data boundary', () => {
   it('filters detail, list, update, delete and lines while preserving the original criteria', () => {
     CompanyContext.run('tenant', 'actor', () => {
       CompanyContext.setInternalAccess(false);
-      for (const model of ['Invoice', 'Product', 'Expense', 'Purchase', 'JournalEntry', 'BusinessPartner', 'InvoiceItem', 'PurchaseAttachment']) {
+      for (const model of ['Invoice', 'Product', 'Expense', 'Purchase', 'JournalEntry', 'BusinessPartner', 'InvoiceItem', 'PurchaseAttachment', 'ReceiptAllocation', 'PaymentAllocation']) {
         for (const operation of ['findUnique','findMany','count','update','delete']) {
           const args: any = { where: { id: 'record', AND: { companyId: 'tenant' } } };
           scopeInternal(model, operation, args);
@@ -36,6 +36,23 @@ describe('internal data boundary', () => {
       expect(args.where).toEqual({ companyId: 'tenant' });
     });
   });
+  it('preserves complete tax and financial statements without granting internal write access', async () => {
+    const interceptor = new InternalDataInterceptor({} as any);
+    for (const path of ['/api/taxes/gstr-1', '/api/taxes/gstr-2', '/api/taxes/summary', '/api/accounts/trial-balance', '/api/reports/ledger']) {
+      const ctx = {switchToHttp:()=>({getRequest:()=>({headers:{}, path, method:'GET'})})};
+      await CompanyContext.run('company', 'user', async () => {
+        await interceptor.intercept(ctx as any,{handle:()=>of({})});
+        expect(CompanyContext.access()).toMatchObject({ reporting: true, unlocked: false });
+        const read: any = {};
+        scopeInternal('Invoice', 'findMany', read);
+        expect(read.where).toBeUndefined();
+        const write: any = {};
+        scopeInternal('Invoice', 'delete', write);
+        expect(write.where.AND).toBeDefined();
+      });
+    }
+  });
+
   it('removes nested restricted records and legacy internal numbers', () => {
     expect(hideInternal({rows:[{invoiceNo:'INT-X/1'}, {id:1,product:{confidentialityLevel:'CONFIDENTIAL'}}]}))
       .toEqual({rows:[{id:1,product:null}]});

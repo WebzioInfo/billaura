@@ -1,3 +1,4 @@
+import { lookups, lookupResource, lookupWritten } from './lookupCache';
 import { lockInternal, useInternalAccess } from '../../features/security/internalAccess';
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig } from "axios";
 import { useSessionStore } from "../../features/auth/stores/sessionStore";
@@ -87,6 +88,8 @@ export class ApiClient {
     // Response interceptor to handle token rotation on 401s and network failures
     this.instance.interceptors.response.use(
       (response) => {
+        if (['post','put','patch','delete'].includes(response.config.method ?? '') &&
+            response.data?.success !== false) lookupWritten(response.config.url || '');
         // Log incoming API Response
         if (!response.config.headers['x-internal-token']) logApiResponse(response as any);
 
@@ -201,8 +204,21 @@ export class ApiClient {
   }
 
   async get<TData = any>(url: string, config?: RequestOptions): Promise<TData> {
-    const response = await this.instance.get(url, config);
-    return this.unwrap<TData>(response.data);
+    const load = async () => (await this.instance.get(url, config)).data;
+    const { user } = useSessionStore.getState();
+    const company = user?.companyId || user?.tenantId;
+    // Preserve cancellation, custom headers and explicit refresh requests.
+    if (!company || !user?.id || !lookupResource(url) || Object.keys(config ?? {}).some(k => k !== 'params')) {
+      return this.unwrap<TData>(await load());
+    }
+    const internal = useInternalAccess.getState();
+    if (internal.token && internal.expires <= Date.now()) {
+      lockInternal();
+      throw new Error('Internal access expired');
+    }
+    const scope = JSON.stringify([company, user.tenantId, user.id, internal.expires]);
+    const key = this.instance.getUri({ url, params: config?.params });
+    return this.unwrap<TData>(await lookups.read(scope, url, key, load));
   }
 
   async post<TData = any, TBody = unknown>(

@@ -1,3 +1,4 @@
+import { usePaymentTerms } from '@/shared/hooks/usePaymentTerms';
 import { useInternalEntry } from '../security/internalAccess';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -189,27 +190,7 @@ export const BillForm: React.FC = () => {
     enabled: !isEditMode,
   });
 
-  const { data: paymentTermsData = [] } = useQuery<Array<{ name: string; days: number }>>({
-    queryKey: ['purchases', 'payment-terms'],
-    queryFn: async () => {
-      try {
-        const res = await apiClient.get('/purchases/payment-terms');
-        const data = res?.data?.data || res?.data || [];
-        return Array.isArray(data) ? data : [];
-      } catch {
-        return [
-          { name: 'Due on Receipt', days: 0 },
-          { name: 'Net 15', days: 15 },
-          { name: 'Net 30', days: 30 },
-          { name: 'Net 45', days: 45 },
-          { name: 'Net 60', days: 60 },
-          { name: 'Due end of the month', days: 30 },
-          { name: 'Due end of next month', days: 60 },
-        ];
-      }
-    },
-  });
-
+  const paymentTermsData = usePaymentTerms(watchedPaymentTerms);
 
   // Edit Data Query
   const { data: existingBill, isLoading: loadingExisting } = useQuery<any>({
@@ -363,12 +344,12 @@ export const BillForm: React.FC = () => {
   };
 
   // Payment terms and due date recalculation
-  function handlePaymentTermsChange(term: string) {
+  function handlePaymentTermsChange(term: string, newDays?: number) {
     setValue('paymentTerms', term);
     const d = getValues('date') ? new Date(getValues('date')) : new Date();
     if (isNaN(d.getTime())) return;
     const opt = paymentTermsData.find((o) => o.name === term);
-    const daysToAdd = opt ? opt.days : 0;
+    const daysToAdd = newDays ?? opt?.days ?? 0;
     d.setDate(d.getDate() + daysToAdd);
     setValue('dueDate', d.toISOString().split('T')[0]);
   };
@@ -438,9 +419,9 @@ export const BillForm: React.FC = () => {
         termName: newTermName.trim(),
         dueAfter: daysNum,
       });
-      await queryClient.invalidateQueries({ queryKey: ['purchases', 'payment-terms'] });
+      await queryClient.invalidateQueries({ queryKey: ['payment-terms'] });
       notification.success(`Payment Term "${newTermName.trim()}" created successfully`);
-      handlePaymentTermsChange(newTermName.trim());
+      handlePaymentTermsChange(newTermName.trim(), daysNum);
       setNewTermName('');
       setNewTermDays('');
       setIsCreateTermModalOpen(false);

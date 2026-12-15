@@ -62,3 +62,15 @@ export class PurchasesController {
     await this.purchasesService.remove(id);
   }
 }
+
+/** Sales and contact forms need term names and days without access to purchase records. */
+@UseGuards(JwtAuthGuard, TenantGuard)
+@Controller('lookups')
+export class PaymentTermsLookupController {
+  constructor(private readonly purchases: PurchasesService) {}
+
+  @Get('payment-terms')
+  list() {
+    return this.purchases.getPaymentTerms();
+  }
+}

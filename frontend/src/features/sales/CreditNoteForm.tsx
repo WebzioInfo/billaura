@@ -158,7 +158,7 @@ export const CreditNoteForm: React.FC = () => {
   const { data: employees = [] } = useQuery({
     queryKey: ['employees-lookup'],
     queryFn: async () => {
-      const res = await apiClient.get('/employees', { params: { limit: 50 } });
+      const res = await apiClient.get('/hr/employees');
       const list = res.data?.data?.items || res.data?.items || res.data || [];
       return Array.isArray(list) ? list : [];
     },

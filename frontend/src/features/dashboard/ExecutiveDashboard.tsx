@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { StepUpVerificationModal } from '../security/StepUpVerificationModal';
 import { avatarTap, lockInternal, unlockInternal, useInternalAccess } from '../security/internalAccess';
 import { useQueryClient } from '@tanstack/react-query';
@@ -301,6 +302,8 @@ export const ExecutiveDashboard: React.FC = () => {
         onVerified={(token, seconds) => {
           setPrompt(false);
           unlockInternal(token, seconds);
+          if (useInternalAccess.getState().token !== token) return;
+          toast.success('Expanded view enabled.', { id: 'dashboard-view', duration: 2500 });
           void cache.invalidateQueries();
         }}
       />}
@@ -313,7 +316,7 @@ export const ExecutiveDashboard: React.FC = () => {
             </button>
             {unlocked && <button type="button" onClick={() => lockInternal()}
               className="rounded-md bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">
-              Lock internal data
+              Return to standard view
             </button>}
             <div>
               <h1 className="text-lg font-bold text-[#1E2540] leading-tight">

@@ -1,3 +1,4 @@
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import { useInternalEntry } from '../security/internalAccess';
 import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -19,17 +20,6 @@ export interface ProductFormProps {
   onSuccess?: (item?: any) => void;
 }
 
-const COMMON_UNITS = [
-  { value: 'PCS', label: 'PCS - Pieces' },
-  { value: 'BOX', label: 'BOX - Box' },
-  { value: 'KG', label: 'KG - Kilograms' },
-  { value: 'GM', label: 'GM - Grams' },
-  { value: 'MTR', label: 'MTR - Meters' },
-  { value: 'LTR', label: 'LTR - Litres' },
-  { value: 'SET', label: 'SET - Sets' },
-  { value: 'NOS', label: 'NOS - Numbers' },
-  { value: 'BTL', label: 'BTL - Bottles' },
-];
 
 export const ProductForm: React.FC<ProductFormProps> = ({
   initialData,
@@ -110,7 +100,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   );
 
   // Fetch Units from API
-  const { data: dbUnits = [] } = useQuery<any[]>({
+  const { data: dbUnits = [], isError: unitsFailed, refetch: retryUnits } = useQuery<any[]>({
     queryKey: ['units'],
     queryFn: async () => {
       const res = await apiClient.get('/units');
@@ -119,14 +109,13 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   });
 
   const availableUnits = useMemo(() => {
-    if (dbUnits && dbUnits.length > 0) {
-      return dbUnits.map((u: any) => ({
-        value: u.code,
-        label: `${u.name} (${u.abbreviation || u.symbol || u.code})`,
-      }));
-    }
-    return COMMON_UNITS;
-  }, [dbUnits]);
+    const options = dbUnits.map(u => ({
+      value: u.code,
+      label: `${u.name} (${u.abbreviation || u.symbol || u.code})`,
+    }));
+    if (unit && !options.some(option => option.value === unit)) options.push({ value: unit, label: unit });
+    return options;
+  }, [dbUnits, unit]);
 
   // Fetch Categories for options
   const { data: categories = [] } = useQuery<any[]>({
@@ -141,16 +130,12 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   // Fetch Brands for options
   const { data: brands = [] } = useQuery<any[]>({
     queryKey: ['brands-options'],
-    queryFn: async () => {
-      const res = await apiClient.get('/inventory/brands', { params: { limit: 100 } });
-      const items = res.data?.data?.items || res.data || [];
-      return Array.isArray(items) ? items : [];
-    },
+    queryFn: () => loadAllPaginated('/inventory/brands'),
   });
 
   const { data: vendors = [] } = useQuery({
     queryKey: ['vendors-options'],
-    queryFn: () => apiClient.get('/vendors').then((res) => res.data?.data?.items || res.data?.data || res.data || []),
+    queryFn: () => loadAllPaginated('/vendors'),
   });
 
   // Populate data when loaded
@@ -393,6 +378,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
                     </option>
                   ))}
                 </select>
+                {unitsFailed && <button type="button" className="text-xs text-blue-700" onClick={() => void retryUnits()}>Units unavailable. Retry</button>}
               </div>
             </div>
 

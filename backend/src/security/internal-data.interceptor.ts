@@ -36,7 +36,7 @@ export class InternalDataInterceptor implements NestInterceptor {
         throw new ForbiddenException('Internal access expired');
       }
     }
-    const path = req.path.replace(/^\/api(?=\/)/, '').replace(/\/$/, '');
+    const path = req.path.toLowerCase().replace(/^\/api(?=\/)/, '').replace(/\/$/, '');
     const department = Boolean(req.body?.internalDepartmentId);
     const numbered = [req.body?.orderNo, req.body?.receiptNo, req.body?.quotationNo, req.body?.invoiceNo]
       .some(n => /^INT-/i.test(String(n || '').trim()));
@@ -48,7 +48,7 @@ export class InternalDataInterceptor implements NestInterceptor {
       throw new ForbiddenException('Internal access required');
     }
     // Preserve complete statutory calculations and immutable audit records.
-    const reporting = /^\/(reports|gst|tax-reports|audit-logs)(\/|$)/.test(path) ||
+    const reporting = /^\/(reports|gst|taxes|tax-reports|audit-logs)(\/|$)/.test(path) ||
       /^\/accounts\/(trial-balance|profit-loss|balance-sheet|cash-flow)$/.test(path);
     CompanyContext.setInternalAccess(unlocked, entry ? entries[path] : numbered ? 'JournalEntry' : undefined, reporting);
     if (unlocked) http.getResponse().setHeader('Cache-Control', 'private, no-store');

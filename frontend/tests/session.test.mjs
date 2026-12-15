@@ -87,3 +87,63 @@ test('temporary API failure preserves the session, rejected credentials clear it
   await assert.rejects(apiClient.refresh());
   assert.equal(TokenService.getAccessToken(), null);
 });
+
+test('tenant lookup requests coalesce, isolate params and refresh after master edits', async () => {
+  const { ApiClient } = await server.ssrLoadModule('/src/core/api/apiClient.ts');
+  const { lockInternal, unlockInternal } = await server.ssrLoadModule('/src/features/security/internalAccess.tsx');
+  const { setSession, clearSession } = useSessionStore.getState();
+  const previous = axios.defaults.adapter;
+  let reads = 0;
+  let name = 'Institute';
+  axios.defaults.adapter = async config => {
+    if (config.method === 'get') reads++;
+    return { status:200, config, data:{success:true,data:[{name}]} };
+  };
+  const client = new ApiClient({baseURL:'https://example.invalid'});
+  try {
+    setSession({id:'one',companyId:'a'},'old');
+    unlockInternal('synthetic',300);
+    const get = () => client.get('/sequences/invoice-departments');
+    const [first, second] = await Promise.all([get(), get()]);
+    first[0].name = 'modified';
+    assert.equal(second[0].name, 'Institute');
+    assert.equal((await get()).data[0].name, 'Institute');
+    assert.equal(reads, 1);
+    queryClient.setQueryData(['invoice-departments'], second);
+    name = 'Updated';
+    await client.put('/hr-masters/departments/d1', {name});
+    assert.equal(queryClient.getQueryState(['invoice-departments']).isInvalidated, true);
+    assert.equal((await get())[0].name, 'Updated');
+    assert.equal(reads, 2);
+    await client.get('/hr-masters/designations',{params:{departmentId:'a'}});
+    await client.get('/hr-masters/designations',{params:{departmentId:'b'}});
+    await client.get('/hr-masters/designations',{params:{departmentId:'a'}});
+    assert.equal(reads, 4);
+    lockInternal(false);
+    await get();
+    setSession({id:'one',companyId:'b'}, 'other');
+    await get();
+    assert.equal(reads, 6);
+    await client.get('/sales/invoices/next-number');
+    await client.get('/sales/invoices/next-number');
+    assert.equal(reads, 8);
+  } finally {
+    clearSession();
+    axios.defaults.adapter = previous;
+  }
+});
+
+test('empty lists, failed requests and invalidated in-flight reads cannot poison lookup data', async () => {
+  const { LookupCache } = await server.ssrLoadModule('/src/core/api/lookupCache.ts');
+  const cache = new LookupCache();
+  const get = load => cache.read('tenant','/units','/units',load);
+  assert.deepEqual(await get(async () => []), []);
+  await assert.rejects(get(async () => { throw Error('offline'); }));
+  let complete;
+  const stale = get(() => new Promise(resolve => { complete = resolve; }));
+  cache.invalidate(['units']);
+  assert.deepEqual(await get(async () => ['new']), ['new']);
+  complete(['old']);
+  await stale;
+  assert.deepEqual(await get(async () => ['wrong']), ['new']);
+});

@@ -1,3 +1,4 @@
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -61,10 +62,7 @@ export const ProductsList: React.FC = () => {
   // Query Products
   const { data: rawProducts = [], isLoading: loading, refetch } = useQuery<any[]>({
     queryKey: ['products'],
-    queryFn: async () => {
-      const res = await apiClient.get('/products');
-      return ensureArray(res);
-    },
+    queryFn: () => loadAllPaginated('/products'),
   });
 
   // Query Selected Product Details if opened directly

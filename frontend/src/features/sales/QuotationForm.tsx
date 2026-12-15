@@ -1,3 +1,4 @@
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import { InternalNumber } from '../security/internalAccess';
 import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import { supplyState } from '@/shared/indianStates';
@@ -124,11 +125,8 @@ export const QuotationForm: React.FC = () => {
 
   // Fetch Products with complete catalog support
   const { data: products = [] } = useQuery({
-    queryKey: ['products-full-list'],
-    queryFn: async () => {
-      const res: any = await apiClient.get('/products', { params: { limit: 100 } });
-      return ensureArray<ProductItem>(res);
-    },
+    queryKey: ['products'],
+    queryFn: () => loadAllPaginated('/products'),
   });
 
   // Fetch Employees for Salesperson from /hr/employees API

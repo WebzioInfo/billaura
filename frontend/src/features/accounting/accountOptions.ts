@@ -31,6 +31,5 @@ export async function loadLedgerOptions(fetchPage = (page: number) =>
 export const ledgerOptionsQuery = {
   queryKey: ['accounts', 'posting-options'],
   queryFn: () => loadLedgerOptions(),
-  staleTime: 0,
-  refetchOnMount: 'always' as const,
+  staleTime: 30_000,
 };

@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from "async_hooks";
 export class CompanyContext {
   private static storage = new AsyncLocalStorage<Map<string, any>>();
 
-  static run(companyId: string | null, userId: string | null, fn: () => void) {
+  static run<T>(companyId: string | null, userId: string | null, fn: () => T) {
     const store = new Map<string, any>();
     store.set("companyId", companyId);
     store.set("userId", userId);

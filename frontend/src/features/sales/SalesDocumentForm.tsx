@@ -1,3 +1,5 @@
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
+import { usePaymentTerms } from '@/shared/hooks/usePaymentTerms';
 import { InternalNumber } from '../security/internalAccess';
 import { useInternalAccess } from '../security/internalAccess';
 import { DocumentNumbering } from '../settings/pages/DocumentNumbering';
@@ -34,14 +36,6 @@ const CURRENCIES = [
   { code: 'USD', symbol: '$', label: 'US Dollar (USD)' },
   { code: 'EUR', symbol: '€', label: 'Euro (EUR)' },
   { code: 'GBP', symbol: '£', label: 'British Pound (GBP)' },
-];
-
-const PAYMENT_TERMS_LIST = [
-  { value: 'Due on Receipt', days: 0 },
-  { value: 'Net 15', days: 15 },
-  { value: 'Net 30', days: 30 },
-  { value: 'Net 45', days: 45 },
-  { value: 'Net 60', days: 60 },
 ];
 
 const invoiceItemSchema = z.object({
@@ -225,7 +219,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   const { data: productsData, isLoading: prodLoading } = useQuery<any>({
     queryKey: ['products'],
-    queryFn: () => apiClient.get('/products'),
+    queryFn: () => loadAllPaginated('/products'),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -247,7 +241,6 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   });
 
   const watchedValues = useWatch({ control });
-  const selectedSalesAccountId = docType === 'INVOICE' ? undefined : watchedValues.salesAccountId;
   const unlocked = useInternalAccess(state => Boolean(state.token));
   const newInvoice = docType === 'INVOICE' && !isEditMode;
   const internalId = unlocked && newInvoice ? watchedValues.internalDepartmentId : undefined;
@@ -266,7 +259,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const previewType = docType === 'INVOICE' ? invoiceDocumentType(watchedValues.invoiceType) : docType;
 
   const { data: nextNoData, isLoading: nextNoLoading, refetch: refetchNextNo } = useQuery<any>({
-    queryKey: ['sales-documents', 'next-number', previewType, selectedSalesAccountId, internalId],
+    queryKey: ['sales-documents', 'next-number', previewType, internalId],
     queryFn: async () => {
       if (internalId) {
         const res = await apiClient.get<any>('/sequences/config/INTERNAL:' + encodeURIComponent(internalId));
@@ -279,7 +272,6 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       else if (docType === 'SALES_ORDER') endpoint = '/sales-orders/next-number';
       else {
         params.set('type', previewType);
-        if (selectedSalesAccountId) params.set('salesAccountId', selectedSalesAccountId);
         const queryStr = params.toString();
         if (queryStr) endpoint += `?${queryStr}`;
       }
@@ -557,11 +549,12 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   }, [customerId, customers]);
 
   // Payment terms & due date calculation
+  const termOptions = usePaymentTerms(watchedValues.paymentTerms);
   const handlePaymentTermsChange = (term: string) => {
     setValue('paymentTerms', term);
     const currentDate = getValues('date') ? new Date(getValues('date')) : new Date();
     if (isNaN(currentDate.getTime())) return;
-    const option = PAYMENT_TERMS_LIST.find((o) => o.value === term);
+    const option = termOptions.find((o) => o.name === term);
     const daysToAdd = option ? option.days : 0;
     currentDate.setDate(currentDate.getDate() + daysToAdd);
     setValue('dueDate', currentDate.toISOString().split('T')[0]);
@@ -1454,9 +1447,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                   onChange={(e) => handlePaymentTermsChange(e.target.value)}
                   className="w-full h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB] cursor-pointer"
                 >
-                  {PAYMENT_TERMS_LIST.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.value}
+                  {termOptions.map(({name: value}) => (
+                    <option key={value} value={value}>
+                      {value}
                     </option>
                   ))}
                 </select>
@@ -1764,33 +1757,11 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
               <div className="relative">
                 <select
                   {...register('salesAccountId')}
-                  onChange={async (e) => {
+                  onChange={(e) => {
                     const newAccId = e.target.value;
                     setValue('salesAccountId', newAccId, { shouldValidate: true, shouldDirty: true });
                     if (newAccId) {
                       form.clearErrors('salesAccountId');
-                    }
-                    if (!isEditMode && docType !== 'INVOICE') {
-                      const selectedAcc = revenueAccounts.find((a: any) => a.id === newAccId);
-                      const accName = (selectedAcc?.name || '').toLowerCase();
-                      let targetPrefix = '';
-                      if (accName.includes('solution')) targetPrefix = 'INV-BFSR';
-                      else if (accName.includes('chemical')) targetPrefix = 'INV-BFCS';
-                      else if (accName.includes('course') || accName.includes('institute')) targetPrefix = 'INV-BFCF';
-                      else if (accName.includes('water') || accName.includes('test')) targetPrefix = 'INV-BFWT';
-
-                      try {
-                        const params = new URLSearchParams();
-                        if (newAccId) params.set('salesAccountId', newAccId);
-                        if (targetPrefix) params.set('prefix', targetPrefix);
-                        const res = await apiClient.get<any>(`/sales/invoices/next-number?${params.toString()}`);
-                        const nextNum = res?.data?.data?.nextNumber || res?.data?.nextNumber;
-                        if (nextNum) {
-                          setValue('invoiceNo', nextNum);
-                        }
-                      } catch (err) {
-                        console.error('Failed to update invoice number for revenue account', err);
-                      }
                     }
                   }}
                   className={`w-full h-8 px-2.5 pr-8 bg-white border ${errors.salesAccountId ? 'border-[#DC2626] ring-1 ring-[#DC2626]' : 'border-[#CBD5E1]'
@@ -1853,9 +1824,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                   onChange={(e) => handlePaymentTermsChange(e.target.value)}
                   className="h-8 px-2.5 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB] cursor-pointer"
                 >
-                  {PAYMENT_TERMS_LIST.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.value}
+                  {termOptions.map(({name: value}) => (
+                    <option key={value} value={value}>
+                      {value}
                     </option>
                   ))}
                 </select>

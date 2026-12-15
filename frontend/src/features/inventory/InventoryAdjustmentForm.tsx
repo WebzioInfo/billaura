@@ -1,3 +1,4 @@
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import { useSessionStore } from '@/features/auth/stores/sessionStore';
 import { saveLocalDrafts } from '@/shared/hooks/useLocalDrafts';
 import React, { useState } from 'react';
@@ -113,11 +114,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
   // Fetch products
   const { data: products = [] } = useQuery({
     queryKey: ['products'],
-    queryFn: async () => {
-      const res: any = await api.get('/products');
-      const items = res.data || res || [];
-      return Array.isArray(items) ? items : [];
-    },
+    queryFn: () => loadAllPaginated('/products'),
   });
 
   // Set default warehouse

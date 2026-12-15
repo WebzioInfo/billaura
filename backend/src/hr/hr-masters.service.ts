@@ -178,7 +178,6 @@ export class HrMastersService {
   // --- DEPARTMENT CRUD ---
   async getDepartments(query: string = "", includeDeleted = false) {
     const companyId = this.getCompanyId();
-    await this.seedDefaults(); // Proactive auto-seed
     return this.prisma.department.findMany({
       where: {
         companyId,
@@ -256,7 +255,6 @@ export class HrMastersService {
   // --- DESIGNATION CRUD ---
   async getDesignations(query: string = "", includeDeleted = false, departmentId?: string) {
     const companyId = this.getCompanyId();
-    await this.seedDefaults();
     return this.prisma.designation.findMany({
       where: {
         companyId,
@@ -332,7 +330,6 @@ export class HrMastersService {
   // --- SHIFTS CRUD ---
   async getShifts() {
     const companyId = this.getCompanyId();
-    await this.seedDefaults();
     return this.prisma.shift.findMany({
       where: { companyId },
       orderBy: { name: "asc" },
@@ -387,7 +384,6 @@ export class HrMastersService {
   // --- EMPLOYMENT TYPES CRUD ---
   async getEmploymentTypes(includeDeleted = false) {
     const companyId = this.getCompanyId();
-    await this.seedDefaults();
     return this.prisma.employmentType.findMany({
       where: { companyId, deletedAt: includeDeleted ? undefined : null },
       orderBy: { name: "asc" },
@@ -450,7 +446,6 @@ export class HrMastersService {
   // --- LEAVE TYPES CRUD ---
   async getLeaveTypes(includeDeleted = false) {
     const companyId = this.getCompanyId();
-    await this.seedDefaults();
     return this.prisma.leaveType.findMany({
       where: { companyId, deletedAt: includeDeleted ? undefined : null },
       orderBy: { name: "asc" },
@@ -505,7 +500,6 @@ export class HrMastersService {
   // --- SALARY COMPONENTS CRUD ---
   async getSalaryComponents(includeDeleted = false) {
     const companyId = this.getCompanyId();
-    await this.seedDefaults();
     return this.prisma.salaryComponent.findMany({
       where: { companyId, deletedAt: includeDeleted ? undefined : null },
       orderBy: { name: "asc" },

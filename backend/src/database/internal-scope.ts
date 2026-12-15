@@ -13,13 +13,22 @@ const parents: Record<string, [string, string]> = {
   PurchaseOrderItem: ['order','PurchaseOrder'], SalesOrderItem: ['order','SalesOrder'],
   QuotationItem: ['quotation','Quotation'], ReceiptPayment: ['receipt','Receipt'],
   ReceiptAttachment: ['receipt','Receipt'], ReceiptAudit: ['receipt','Receipt'],
-  InvoiceItem: ['invoice', 'Invoice'], ReceiptAllocation: ['invoice', 'Invoice'],
+  InvoiceItem: ['invoice', 'Invoice'],
   PurchaseItem: ['purchase', 'Purchase'], PurchaseAttachment: ['purchase', 'Purchase'],
   ExpenseAttachment: ['expense', 'Expense'], ExpenseHistory: ['expense', 'Expense'],
   ExpenseComment: ['expense', 'Expense'], JournalLine: ['journalEntry', 'JournalEntry'],
 };
 
 function visibility(model: string): any {
+  if (model === 'ReceiptAllocation') {
+    return { receipt: { is: visibility('Receipt') }, invoice: { is: visibility('Invoice') } };
+  }
+  if (model === 'PaymentAllocation') {
+    return { AND: [
+      { OR: [{ invoiceId: null }, { invoice: { is: visibility('Invoice') } }] },
+      { OR: [{ purchaseId: null }, { purchase: { is: visibility('Purchase') } }] },
+    ] };
+  }
   const parent = parents[model];
   if (parent) {
     const [relation, target] = parent;

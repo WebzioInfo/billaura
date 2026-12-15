@@ -2675,7 +2675,7 @@ export class InvoicesService {
     });
   }
 
-  async getNextInvoiceNumber(type?: string, salesAccountId?: string, customPrefix?: string) {
+  async getNextInvoiceNumber(type?: string, _salesAccountId?: string, customPrefix?: string) {
     const companyId = CompanyContext.getCompanyId();
     if (!companyId) {
       throw new ConflictException('Company context is required');
@@ -2714,28 +2714,8 @@ export class InvoicesService {
           })
         : null;
 
-    // 2. Determine target prefix based on customPrefix or salesAccountId
-    let detectedPrefix = sequence?.prefix || `${defaultPrefix}-`;
-    if (customPrefix && customPrefix.trim()) {
-      detectedPrefix = customPrefix.trim();
-    } else if (salesAccountId && salesAccountId.trim()) {
-      const account = await this.prisma.account.findFirst({
-        where: { id: salesAccountId.trim(), companyId },
-        select: { name: true },
-      });
-      if (account) {
-        const lower = account.name.toLowerCase();
-        if (lower.includes('solution')) {
-          detectedPrefix = 'INV-BFSR';
-        } else if (lower.includes('chemical')) {
-          detectedPrefix = 'INV-BFCS';
-        } else if (lower.includes('course') || lower.includes('institute')) {
-          detectedPrefix = 'INV-BFCF';
-        } else if (lower.includes('water') || lower.includes('testing') || lower.includes('test')) {
-          detectedPrefix = 'INV-BFWT';
-        }
-      }
-    }
+    // Tenant numbering rules are independent of revenue account display names.
+    const detectedPrefix = customPrefix?.trim() || sequence?.prefix || `${defaultPrefix}-`;
 
     // 3. Scan existing invoices for this tenant starting with detectedPrefix
     const matchingInvoices =

@@ -1,3 +1,4 @@
+import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import React, { useState } from 'react';
 import { IconPlus as Plus, IconEdit as Edit, IconTrash as Trash2, IconSearch as Search, IconDownload as Download, IconArrowUpRight as ArrowUpRight } from '@tabler/icons-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -24,16 +25,15 @@ export const BrandsList: React.FC = () => {
   const { data, isLoading } = useQuery({
     queryKey: ['brands', debouncedSearch, statusFilter],
     queryFn: async () => {
-      const params: any = { limit: 100 };
+      const params: Record<string, string> = {};
       if (debouncedSearch) params.search = debouncedSearch;
       if (statusFilter !== 'ALL') params.status = statusFilter;
 
-      const res = await apiClient.get('/inventory/brands', { params });
-      return res.data?.data || res.data || { items: [] };
+      return loadAllPaginated('/inventory/brands', params);
     },
   });
 
-  const brands = Array.isArray(data) ? data : data?.items || [];
+  const brands = data ?? [];
 
   // Calculate stats
   const totalBrands = brands.length;

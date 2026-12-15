@@ -1,3 +1,4 @@
+import { usePaymentTerms } from '@/shared/hooks/usePaymentTerms';
 import { useInternalEntry } from '../security/internalAccess';
 import { ContactValidationError, readContactPreferences, useContactPreferenceKey, validateContact } from '../settings/contactPreferences';
 import React, { useState } from 'react';
@@ -69,6 +70,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
   const [openingBalanceType, setOpeningBalanceType] = useState<'NONE' | 'DEBIT_BALANCE' | 'CREDIT_BALANCE'>('NONE');
   const [openingBalanceAmount, setOpeningBalanceAmount] = useState('0');
   const [paymentTerms, setPaymentTerms] = useState('Due on Receipt');
+  const termOptions = usePaymentTerms(paymentTerms);
 
   // Address Details
   const [billingAttention, setBillingAttention] = useState('');
@@ -128,6 +130,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
     setPreviousRecord(recordKey);
     if (partnerData) {
       setCompanyName(partnerData.tradeName || partnerData.companyName || partnerData.name || '');
+      setPaymentTerms(partnerData.paymentTerms || 'Due on Receipt');
       setDisplayName(partnerData.name || '');
       setCustomerCode(partnerData.bpCode || partnerData.customerCode || partnerData.vendorCode || '');
       setEmail(partnerData.email || '');
@@ -285,6 +288,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
       };
 
       if (isVendor) {
+        payload.paymentTerms = paymentTerms;
         payload.type = 'VENDOR';
         payload.vendorCode = customerCode;
         payload.vendorType = partnerType === 'BUSINESS' ? 'B2B' : 'INDIVIDUAL';
@@ -741,11 +745,7 @@ export const BusinessPartnerForm: React.FC<BusinessPartnerFormProps> = ({ isModa
                 onChange={(e) => setPaymentTerms(e.target.value)}
                 className="w-full max-w-md h-8 px-2 bg-white border border-[#CBD5E1] rounded-[4px] text-xs text-[#2B2F36] outline-none focus:border-[#408DFB]"
               >
-                <option value="Due on Receipt">Due on Receipt</option>
-                <option value="Net 15">Net 15</option>
-                <option value="Net 30">Net 30</option>
-                <option value="Net 45">Net 45</option>
-                <option value="Net 60">Net 60</option>
+                {termOptions.map(({ name }) => <option key={name} value={name}>{name}</option>)}
               </select>
             </div>
           </div>

@@ -297,6 +297,7 @@ export const ROUTE_POLICY: Record<string, RoutePolicyEntry> = {
   "POST /purchases/documents/:documentId/verify": { tier: "module", permission: "purchases:write", confidentialLevel: 'NONE', stepUp: "policy", protectedEntity: true, scoping: 'company' },
   "GET /purchases": { tier: "module", permission: "purchases:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
   "GET /purchases/next-number": { tier: "module", permission: "purchases:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
+  "GET /lookups/payment-terms": { tier: "authenticated", permission: null, confidentialLevel: 'NONE', stepUp: "never", protectedEntity: false, scoping: 'company' },
   "GET /purchases/payment-terms": { tier: "module", permission: "purchases:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },
   "POST /purchases/payment-terms": { tier: "module", permission: "purchases:write", confidentialLevel: 'NONE', stepUp: "policy", protectedEntity: true, scoping: 'company' },
   "GET /purchases/:id": { tier: "module", permission: "purchases:read", confidentialLevel: 'NONE', stepUp: "never", protectedEntity: true, scoping: 'company' },

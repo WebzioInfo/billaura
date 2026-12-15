@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { PurchasesService } from "./purchases.service";
-import { PurchasesController } from "./purchases.controller";
+import { PurchasesController, PaymentTermsLookupController } from "./purchases.controller";
 import { PurchasePaymentsService } from "./purchase-payments.service";
 import { PurchasePaymentsController } from "./purchase-payments.controller";
 import { VendorsController } from "./vendors.controller";
@@ -25,6 +25,7 @@ import { BillMatcherService } from "./ocr/bill-matcher.service";
     PurchasePaymentsController,
     PurchasesDocumentController,
     PurchasesController,
+    PaymentTermsLookupController,
     VendorsController,
     PurchaseOrdersController,
     GoodsReceiptsController,

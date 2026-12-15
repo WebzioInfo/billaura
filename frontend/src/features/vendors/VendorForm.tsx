@@ -1,3 +1,4 @@
+import { usePaymentTerms } from '@/shared/hooks/usePaymentTerms';
 import { useInternalEntry } from '../security/internalAccess';
 import { ContactValidationError, readContactPreferences, useContactPreferenceKey, validateContact } from '../settings/contactPreferences';
 import React, { useState, useMemo } from 'react';
@@ -22,16 +23,6 @@ export const GST_TREATMENTS = [
   'Overseas',
   'Special Economic Zone (SEZ)',
   'Deemed Export',
-];
-
-export const PAYMENT_TERMS_OPTIONS = [
-  'Due on Receipt',
-  'Net 15',
-  'Net 30',
-  'Net 45',
-  'Net 60',
-  'Due end of the month',
-  'Due end of next month',
 ];
 
 export const TDS_TAX_OPTIONS = [
@@ -115,6 +106,7 @@ export const VendorForm: React.FC = () => {
   const [openingBalanceType, setOpeningBalanceType] = useState<'CREDIT_BALANCE' | 'DEBIT_BALANCE'>('CREDIT_BALANCE');
   const [openingBalanceAmount, setOpeningBalanceAmount] = useState<string>('0');
   const [paymentTerms, setPaymentTerms] = useState('Due on Receipt');
+  const termOptions = usePaymentTerms(paymentTerms);
   const [tdsTaxId, setTdsTaxId] = useState('');
   const [uploadedFiles, setUploadedFiles] = useState<{ name: string; size: number }[]>([]);
 
@@ -850,7 +842,7 @@ export const VendorForm: React.FC = () => {
                 onChange={(e) => setPaymentTerms(e.target.value)}
                 className="max-w-[340px] border border-[#CBD5E1] rounded-[4px] px-2.5 py-1.5 bg-white text-xs text-[#2B2F36] focus:outline-none focus:border-[#408DFB]"
               >
-                {PAYMENT_TERMS_OPTIONS.map((opt) => (
+                {termOptions.map(({ name: opt }) => (
                   <option key={opt} value={opt}>
                     {opt}
                   </option>
