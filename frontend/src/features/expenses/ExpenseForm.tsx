@@ -588,8 +588,8 @@ export const ExpenseForm: React.FC = () => {
   }, [customers, customerSearchTerm]);
 
   const expenseAccounts = useMemo(
-    () => categoriesLoading || categoriesError || accountsError ? [] : expenseOptions(allAccounts, categories),
-    [allAccounts, categories, categoriesLoading, categoriesError, accountsError],
+    () => categoriesLoading || categoriesError || accountsError ? [] : expenseOptions(allAccounts, categories, selectedExpense),
+    [allAccounts, categories, selectedExpense, categoriesLoading, categoriesError, accountsError],
   );
 
   const paidThroughAccounts = useMemo(() => {

@@ -149,6 +149,24 @@ test('expense options retain category and ledger IDs across all account pages', 
   ]);
 });
 
+test('expense aliases collapse only on the same ledger and preserve historical category IDs', async () => {
+  const { expenseOptions } = await vite.ssrLoadModule('/src/features/expenses/expenseOptions.ts');
+  for (const name of ['Rent', 'Salary', 'Commission']) {
+    const ledger = { id: 'one', name: name + ' Expense', category: 'EXPENSE' };
+    const categories = [
+      { id: 'automatic', name: ledger.name, accountId: ledger.id },
+      { id: 'short', name: ' ' + name.toUpperCase() + ' ', accountId: ledger.id },
+    ];
+    for (const rows of [categories, [...categories].reverse()]) {
+      const options = expenseOptions([ledger], rows);
+      assert.deepEqual(options.map(o => [o.name, o.accountId, o.categoryId]), [[ledger.name, 'one', 'short']]);
+      const edit = expenseOptions([ledger], rows, 'automatic');
+      assert.deepEqual(edit.map(o => [o.id, o.categoryId]), [['automatic', 'automatic']]);
+    }
+    assert.equal(expenseOptions([ledger, { ...ledger, id: 'two' }], categories).length, 2);
+  }
+});
+
 test('state defaults respect selections and tenant state before Kerala', async () => {
   const { supplyState, STATE_GST_CODES } = await vite.ssrLoadModule('/src/shared/indianStates.ts');
   assert.equal(supplyState('', 'Tamil Nadu', 'Kerala'), 'Tamil Nadu');
