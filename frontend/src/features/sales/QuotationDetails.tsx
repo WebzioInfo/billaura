@@ -1,3 +1,4 @@
+import { SavedPdfPreview } from '@/shared/components/documents/SavedPdfPreview';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -878,12 +879,14 @@ export const QuotationDetails: React.FC = () => {
               {/* SEGMENT 2: "PDF" (Reference 1) */}
               {viewSegment === 'PDF' && (
                 <div className="py-8 px-4 bg-[#f5f6fa] min-h-full flex justify-center items-start">
-                  <SpreadsheetQuoteDocument
+                  {activeTemplate.theme === 'ledger-grid' ? (
+                    <SavedPdfPreview id={quotation.id} version={quotation.updatedAt} quote />
+                  ) : <SpreadsheetQuoteDocument
                     quote={quotation}
                     company={quotation?.company}
                     template={activeTemplate}
                     showStatusRibbon={activeTemplate?.config?.showStatusRibbon !== false}
-                  />
+                  />}
                 </div>
               )}
             </>

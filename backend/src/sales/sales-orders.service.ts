@@ -1,3 +1,4 @@
+import { salesTotals } from '../common/utils/round-off.util';
 import { tenantLocation } from '../common/utils/supply-state';
 import {
   Injectable,
@@ -198,17 +199,14 @@ export class SalesOrdersService {
     if (!partner) throw new NotFoundException('Customer not found for this tenant');
 
     const subTotal = dto.items.reduce(
-      (sum, item) => sum + Number(item.qty) * Number(item.rate),
+      (sum, item) => sum + Number((Number(item.qty) * Number(item.rate)).toFixed(2)),
       0
     );
     const taxTotal = dto.items.reduce((sum, item) => {
-      const lineTax = (Number(item.qty) * Number(item.rate) * Number(item.taxPercent || 0)) / 100;
-      return sum + lineTax;
+      const lineTax = (Number((Number(item.qty) * Number(item.rate)).toFixed(2)) * Number(item.taxPercent || 0)) / 100;
+      return sum + Number(lineTax.toFixed(2));
     }, 0);
-    const grandTotal = Math.max(
-      0,
-      Number((subTotal + taxTotal + Number(dto.adjustment || 0)).toFixed(2))
-    );
+    const { grandTotal, metadata } = salesTotals(subTotal, taxTotal, dto);
 
     const gstBreakup = {
       salesperson: dto.salesperson,
@@ -219,7 +217,7 @@ export class SalesOrdersService {
       paymentTerms: dto.paymentTerms,
       expectedShipmentDate: dto.expectedShipmentDate,
       deliveryMethod: dto.deliveryMethod,
-      adjustment: dto.adjustment,
+      ...metadata,
       notes: dto.notes,
       termsConditions: dto.termsConditions,
       templateId: dto.templateId,
@@ -319,31 +317,22 @@ export class SalesOrdersService {
 
     let subTotal = Number(existing.subTotal);
     let taxTotal = Number(existing.taxTotal);
-    let grandTotal = Number(existing.grandTotal);
+
 
     if (dto.items && dto.items.length > 0) {
       subTotal = dto.items.reduce(
-        (sum, item) => sum + Number(item.qty) * Number(item.rate),
+        (sum, item) => sum + Number((Number(item.qty) * Number(item.rate)).toFixed(2)),
         0
       );
       taxTotal = dto.items.reduce((sum, item) => {
-        const lineTax = (Number(item.qty) * Number(item.rate) * Number(item.taxPercent || 0)) / 100;
-        return sum + lineTax;
+        const lineTax = (Number((Number(item.qty) * Number(item.rate)).toFixed(2)) * Number(item.taxPercent || 0)) / 100;
+        return sum + Number(lineTax.toFixed(2));
       }, 0);
-      grandTotal = Math.max(
-        0,
-        Number(
-          (
-            subTotal +
-            taxTotal +
-            Number(dto.adjustment ?? existingMeta.adjustment ?? 0)
-          ).toFixed(2)
-        )
-      );
-
       await this.prisma.salesOrderItem.deleteMany({ where: { orderId: id } });
     }
 
+    const { grandTotal, metadata } = salesTotals(subTotal, taxTotal, dto, existingMeta);
+    Object.assign(updatedGstBreakup, metadata);
     const updated = await this.prisma.salesOrder.update({
       where: { id },
       data: {

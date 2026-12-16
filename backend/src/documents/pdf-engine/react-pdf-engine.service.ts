@@ -1,5 +1,6 @@
 import { Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
 import React from 'react';
+import QRCode from 'qrcode';
 import { UniversalPdfDocument, ReactPdfModule } from './UniversalPdfDocument';
 import { PdfDocumentData } from './pdf-document.types';
 
@@ -47,6 +48,14 @@ export class ReactPdfEngineService {
         throw new Error(`ReactPDF.renderToBuffer is not available. Available keys: ${Object.keys(pdf).join(', ')}`);
       }
 
+      const upi = data.company.bankInfo?.upiId?.trim();
+      const due = data.totals.balanceDue;
+      if (data.template?.theme === 'ledger-grid' && upi && /^[a-z0-9._-]+@[a-z0-9.-]+$/i.test(upi)
+        && due && due > 0 && !['DRAFT', 'CANCELLED', 'VOID', 'PAID'].includes(data.document.status || '')
+        && data.template.config?.footer?.showBankDetails !== false && !data.template.config?.bankDetailsOverride) {
+        const params = new URLSearchParams({ pa: upi, pn: data.company.name, am: due.toFixed(2), cu: 'INR', tn: data.document.documentNo });
+        data = { ...data, paymentQr: await QRCode.toDataURL('upi://pay?' + params.toString().replace(/\+/g, '%20'), { margin: 2 }) };
+      }
       const element = React.createElement(UniversalPdfDocument, { data, pdf });
       const pdfBuffer: Buffer = await renderFn(element as any);
 

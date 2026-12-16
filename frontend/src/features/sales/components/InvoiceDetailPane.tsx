@@ -1,3 +1,5 @@
+import { RoundOffRow } from '@/shared/components/documents/RoundOffRow';
+import { SavedPdfPreview } from '@/shared/components/documents/SavedPdfPreview';
 import { useCompanyProfile } from '@/shared/hooks/useCompanyProfile';
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +10,7 @@ import notification from '@/core/services/NotificationService';
 import { erpInvalidate } from '@/core/query/erpConsistency';
 import { downloadInvoicePdf, printInvoicePdf } from '@/shared/utils/invoicePdf';
 import { formatAddress } from '@/shared/utils/addressFormatter';
-import { SpreadsheetInvoiceDocument, formatPlaceOfSupply } from '@/shared/components/documents/SpreadsheetInvoiceDocument';
+import { formatPlaceOfSupply } from '@/shared/components/documents/SpreadsheetInvoiceDocument';
 import { ConfirmDialog } from '@/shared/components/ui';
 
 interface InvoiceDetailPaneProps {
@@ -498,14 +500,7 @@ export const InvoiceDetailPane: React.FC<InvoiceDetailPaneProps> = ({
         <div className="max-w-[800px] mx-auto space-y-6">
           {/* Main Document / Alternative Details View */}
           {showPdfView ? (
-            /* A. FORMATTED PAPER DOCUMENT (Spreadsheet Template) */
-            <div className="transition-all duration-200">
-              <SpreadsheetInvoiceDocument
-                invoice={invoice}
-                company={company}
-                showStatusRibbon={true}
-              />
-            </div>
+            <SavedPdfPreview id={invoice.id} version={invoice.updatedAt} />
           ) : (
             /* B. STRUCTURED ACCOUNTING DETAILS CARD (When PDF View is unchecked — NEVER BLANK!) */
             <div className="bg-white border border-[#E5E7EB] rounded-[4px] p-6 shadow-xs space-y-6 text-xs text-[#1E2540]">
@@ -518,6 +513,7 @@ export const InvoiceDetailPane: React.FC<InvoiceDetailPaneProps> = ({
                   <span className="text-base font-bold text-[#1E2540]">
                     ₹ {grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </span>
+                  <RoundOffRow value={invoice.gstBreakup?.roundOff} />
                 </div>
                 <div>
                   <span className="text-[11px] text-[#6B7280] uppercase tracking-wider block">
@@ -659,10 +655,10 @@ export const InvoiceDetailPane: React.FC<InvoiceDetailPaneProps> = ({
 
           {/* Template Info Link (Matching Zoho Screenshot) */}
           <div className="text-right text-xs text-[#6B7280] pt-1">
-            <span>PDF Template: &apos;Spreadsheet Template&apos; </span>
+            <span>PDF Template: {invoice.template?.name || 'Company default'} </span>
             <button
               type="button"
-              onClick={() => navigate('/settings/templates?type=INVOICE')}
+              onClick={() => navigate('/settings/templates?type=invoice')}
               className="text-[#408DFB] hover:underline font-medium cursor-pointer"
             >
               Change

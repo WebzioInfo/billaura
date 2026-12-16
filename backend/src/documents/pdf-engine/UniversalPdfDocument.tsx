@@ -1,4 +1,5 @@
 import React from 'react';
+import { LedgerGridDocument } from './LedgerGridDocument';
 import { PdfDocumentData } from './pdf-document.types';
 
 export interface ReactPdfModule {
@@ -411,7 +412,7 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
   const items = data?.items || [];
   const totals = data?.totals || {};
   const taxBreakup = data?.taxBreakup || [];
-  const currency = totals.currency || '₹';
+  const currency = totals.currency && totals.currency !== '₹' ? totals.currency : 'INR';
 
   const isBillOfSupply = document.docType === 'BILL_OF_SUPPLY';
   const isInterstate = Number(totals.igstAmount || 0) > 0;
@@ -431,6 +432,16 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
       company.logoUrl.startsWith('https://'))
   );
 
+  const adjustments: [string, number][] = [
+    ['Adjustment', totals.adjustment || 0],
+    ['TDS', totals.tdsTcsType === 'TDS' ? -Number(totals.tdsTcsAmount || 0) : 0],
+    ['TCS', totals.tdsTcsType === 'TCS' ? Number(totals.tdsTcsAmount || 0) : 0],
+    ['Round Off', totals.roundOff || 0],
+  ];
+  const rows = adjustments.filter(([, amount]) => amount !== 0);
+  if (template?.theme === 'ledger-grid') {
+    return <LedgerGridDocument data={data} pdf={pdf} adjustments={rows} />;
+  }
   const primaryColor = template?.colors?.primary || '#1e3a8a';
 
   if (
@@ -776,17 +787,15 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
                   </View>
                 ) : null}
 
-                <View style={{ marginBottom: 6 }}>
-                  <Text style={{ fontFamily: 'Times-Bold', fontSize: 7.5, textTransform: 'uppercase' }}>
-                    {company.name || 'BIOFIX TECHNOLOGY'}
+                {template?.config?.footer?.showBankDetails !== false && (company.bankInfo?.accountNumber || company.bankDetails) ? (
+                  <Text style={{ fontSize: 7.5, marginBottom: 6 }}>
+                    {company.bankInfo?.accountNumber ? [
+                      company.bankInfo.accountName, 'Account Number: ' + company.bankInfo.accountNumber,
+                      company.bankInfo.bankName, company.bankInfo.ifsc && 'IFSC: ' + company.bankInfo.ifsc,
+                      company.bankInfo.branch,
+                    ].filter(Boolean).join('\n') : company.bankDetails}
                   </Text>
-                  <Text style={{ fontSize: 7.5 }}>
-                    ACCOUNT NUMBER : {company.bankInfo?.accountNumber || '2510201002100'}
-                  </Text>
-                  <Text style={{ fontSize: 7.5 }}>{company.bankInfo?.bankName || 'FEDERAL BANK'}</Text>
-                  <Text style={{ fontSize: 7.5 }}>IFSC : {company.bankInfo?.ifsc || 'FDRL0002510'}</Text>
-                  <Text style={{ fontSize: 7.5 }}>{company.bankInfo?.branch || 'KONDOTTY'} BRANCH</Text>
-                </View>
+                ) : null}
 
                 {document.terms ? (
                   <View>
@@ -819,9 +828,14 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
                       <Text>{fmt(totals.igstAmount || 0)}</Text>
                     </View>
                   )}
+                  {rows.map(([label, amount]) => (
+                    <View key={label} style={ssStyles.totalsRow}>
+                      <Text>{label}</Text><Text>{amount > 0 ? '+' : ''}{fmt(amount)}</Text>
+                    </View>
+                  ))}
                   <View style={[ssStyles.totalsRow, { fontFamily: 'Times-Bold', fontSize: 9.5 }]}>
                     <Text>Total</Text>
-                    <Text>{currency}{fmt(totals.grandTotal)}</Text>
+                    <Text>{currency} {fmt(totals.grandTotal)}</Text>
                   </View>
                 </View>
 
@@ -1026,7 +1040,7 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
             ) : null}
 
             {/* Bank details */}
-            {(company.bankInfo || company.bankDetails) ? (
+            {template?.config?.footer?.showBankDetails !== false && (company.bankInfo || company.bankDetails) ? (
               <View style={styles.bankDetailsBox}>
                 <Text style={styles.bankTitle}>Bank & Payment Details</Text>
                 {company.bankInfo ? (
@@ -1098,6 +1112,12 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
               </View>
             ) : null}
 
+            {rows.map(([label, amount]) => (
+              <View key={label} style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>{label}</Text>
+                <Text style={styles.summaryValue}>{amount > 0 ? '+' : ''}{fmt(amount)}</Text>
+              </View>
+            ))}
             <View style={styles.grandTotalRow}>
               <Text style={styles.grandTotalLabel}>Grand Total</Text>
               <Text style={styles.grandTotalValue}>{currency} {fmt(totals.grandTotal)}</Text>

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { PdfDataBuilder } from '../documents/pdf-engine/pdf-data.builder';
 import { InvoicesService } from './invoices.service';
 import { PrismaService } from '../database/prisma.service';
 import { AccountingEngineService } from '../accounting/accounting-engine.service';
@@ -421,6 +422,22 @@ describe('InvoicesService - Production Test Matrix (Phase 15)', () => {
     expect(invoice.cgstAmount).toBe(0);
     expect(invoice.sgstAmount).toBe(0);
     expect(invoice.igstAmount).toBe(0);
+  });
+
+  it.each([
+    [100.2, true, 100, -0.2],
+    [100.5, true, 101, 0.5],
+    [100.8, false, 100.8, 0],
+    [100, true, 100, 0],
+  ] as const)('saves and renders %s with automatic rounding %s', async (rate, autoRoundOff, total, roundOff) => {
+    const invoice = await service.create({
+      customerId: mockCustomer.id, date: '2026-10-06T10:00:00.000Z', placeOfSupply: '27', autoRoundOff,
+      items: [{ productId: mockProduct.id, description: 'Sensor', qty: 1, rate, taxPercent: 0 }],
+    });
+    expect(invoice.gstBreakup).toMatchObject({ autoRoundOff, roundOff });
+    const pdf = PdfDataBuilder.fromInvoiceModel({ ...invoice, items: [], amountPaid: 25 }, mockCompany);
+    expect(pdf.totals).toMatchObject({ grandTotal: total, roundOff, balanceDue: total - 25 });
+    expect(journalTransactions[0].lines.reduce((sum: number, line: any) => sum + line.debit - line.credit, 0)).toBeCloseTo(0);
   });
 
   // TEST 2: B2B GST invoice, CGST + SGST (intra-state)
@@ -987,6 +1004,14 @@ describe('InvoicesService - Production Test Matrix (Phase 15)', () => {
     expect(updated.status).toBe('DRAFT');
     expect(updated.subTotal).toBe(14960); // 88 * 170
     expect(updated.grandTotal).toBe(17652.8);
+
+    const items = [{ productId: mockProduct.id, description: 'Updated', qty: 88, rate: 170, taxPercent: 18 }];
+    const rounded = await service.update(draftRecord.id, { items, status: 'DRAFT', autoRoundOff: true }, mockUserId);
+    expect(rounded.grandTotal).toBe(17653);
+    expect(rounded.gstBreakup).toMatchObject({ roundOff: 0.2, autoRoundOff: true });
+    const exact = await service.update(draftRecord.id, { items, status: 'DRAFT', autoRoundOff: false }, mockUserId);
+    expect(exact.grandTotal).toBe(17652.8);
+    expect(exact.gstBreakup).toMatchObject({ roundOff: 0, autoRoundOff: false });
 
     // Still strictly non-posting
     expect(stockMovements).toHaveLength(0);

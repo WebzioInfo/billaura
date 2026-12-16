@@ -1,3 +1,4 @@
+import { computeRoundOff } from '@/shared/utils/roundOff';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -163,8 +164,7 @@ export const VendorCreditForm: React.FC = () => {
     if (tdsTcsType === 'TDS') exactGrandTotal -= Number(tdsTcsAmount || 0);
     if (tdsTcsType === 'TCS') exactGrandTotal += Number(tdsTcsAmount || 0);
 
-    const roundedGrandTotal = Math.round(exactGrandTotal);
-    const roundOff = roundedGrandTotal - exactGrandTotal;
+    const { finalTotal: roundedGrandTotal, roundOff } = computeRoundOff(exactGrandTotal, true);
 
     return {
       subtotal,
@@ -235,6 +235,7 @@ export const VendorCreditForm: React.FC = () => {
         subject: data.subject,
         notes: data.notes,
         status: submitStatus === 'DRAFT' ? 'DRAFT' : 'OPEN',
+        autoRoundOff: true,
         adjustment: data.adjustment,
         items: data.items.map((it) => ({
           productId: it.productId || undefined,

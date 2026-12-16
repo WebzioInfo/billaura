@@ -91,6 +91,7 @@ describe('Purchase Order & Goods Receipt Stock Integration Test Suite', () => {
     };
 
     const createTxMock = () => ({
+      company: { findUnique: jest.fn().mockResolvedValue({ state: 'Kerala' }) },
       purchaseOrder: {
         findFirst: jest.fn().mockImplementation(({ where }) => {
           const po = inMemoryDb.purchaseOrders.find(p => {

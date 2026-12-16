@@ -95,13 +95,14 @@ export class PdfDataBuilder {
 
     // Default Bank Account resolution
     const bankAcct = (company?.bankAccounts && company.bankAccounts[0]) || null;
-    const bankInfo = bankAcct
+    const bankInfo = bankAcct && (bankAcct.accountNumber?.trim() || bankAcct.upiId?.trim())
       ? {
           bankName: bankAcct.bankName || undefined,
-          accountName: bankAcct.accountName || company?.companyName || undefined,
+          accountName: bankAcct.accountName || undefined,
           accountNumber: bankAcct.accountNumber || undefined,
           ifsc: bankAcct.ifsc || undefined,
           upiId: bankAcct.upiId || undefined,
+          branch: bankAcct.branch || undefined,
         }
       : undefined;
 
@@ -205,7 +206,9 @@ export class PdfDataBuilder {
         phone: invoice.businessPartner?.phone || '',
       },
       document: {
-        title: template?.config?.documentTitle || (docType === 'BILL_OF_SUPPLY' ? 'BILL OF SUPPLY' : 'TAX INVOICE'),
+        title: template?.theme === 'ledger-grid' && !['TAX_INVOICE', 'INVOICE'].includes(docType)
+          ? docType.replace(/_/g, ' ')
+          : template?.config?.documentTitle || (docType === 'BILL_OF_SUPPLY' ? 'BILL OF SUPPLY' : 'TAX INVOICE'),
         documentNo: invoice.invoiceNo || '-',
         date: formatDateIndian(invoice.date),
         dueDate: invoice.dueDate ? formatDateIndian(invoice.dueDate) : undefined,
@@ -213,11 +216,14 @@ export class PdfDataBuilder {
         docType,
         placeOfSupply: invoice.placeOfSupply || undefined,
         reverseCharge: invoice.isRcm || false,
+        reference: gstBreakup.referenceNo || invoice.orderNumber,
+        salesperson: gstBreakup.salesperson || invoice.salesperson,
+        paymentTerms: gstBreakup.paymentTerms || invoice.paymentTerms,
         paymentMode: gstBreakup.paymentMode || undefined,
         paymentReference: gstBreakup.paymentReference || undefined,
         watermark: invoice.status === 'DRAFT' ? 'DRAFT' : invoice.status === 'CANCELLED' ? 'CANCELLED' : undefined,
-        notes: gstBreakup.notes || undefined,
-        terms: gstBreakup.termsConditions || undefined,
+        notes: gstBreakup.notes || template?.notes || undefined,
+        terms: gstBreakup.termsConditions || template?.terms || undefined,
       },
       items,
       totals: {
@@ -227,6 +233,10 @@ export class PdfDataBuilder {
         sgstAmount: sgstAmount > 0 ? sgstAmount : undefined,
         igstAmount: igstAmount > 0 ? igstAmount : undefined,
         cessAmount: cessAmount > 0 ? cessAmount : undefined,
+        adjustment: Number(gstBreakup.adjustment || 0),
+        tdsTcsType: gstBreakup.tdsTcsType,
+        tdsTcsAmount: Number(gstBreakup.tdsTcsAmount || 0),
+        roundOff: Number(gstBreakup.roundOff || 0),
         grandTotal,
         amountPaid,
         balanceDue,
@@ -253,7 +263,7 @@ export class PdfDataBuilder {
       return {
         index: idx + 1,
         description: inv
-          ? `Payment against Invoice #${invNo} (${invDate}) - Total: ₹${invTotal.toFixed(2)}, Balance: ₹${invBalance.toFixed(2)}`
+          ? `Payment against Invoice #${invNo} (${invDate}) - Total: INR ${invTotal.toFixed(2)}, Balance: INR ${invBalance.toFixed(2)}`
           : 'Payment Received on Account',
         hsn: invNo,
         qty: 1,
@@ -342,10 +352,10 @@ export class PdfDataBuilder {
     const taxTotal = Math.max(Number(quotation.taxTotal || quotation.totalTaxAmount || 0), sumGst);
 
     const bankAcct = (company?.bankAccounts && company.bankAccounts[0]) || null;
-    const bankInfo = bankAcct
+    const bankInfo = bankAcct && (bankAcct.accountNumber?.trim() || bankAcct.upiId?.trim())
       ? {
           bankName: bankAcct.bankName || undefined,
-          accountName: bankAcct.accountName || company?.companyName || undefined,
+          accountName: bankAcct.accountName || undefined,
           accountNumber: bankAcct.accountNumber || undefined,
           ifsc: bankAcct.ifsc || undefined,
           upiId: bankAcct.upiId || undefined,
@@ -435,6 +445,10 @@ export class PdfDataBuilder {
         sgstAmount: sgstAmount > 0 ? sgstAmount : undefined,
         igstAmount: igstAmount > 0 ? igstAmount : undefined,
         cessAmount: cessAmount > 0 ? cessAmount : undefined,
+        adjustment: Number(gstBreakup.adjustment || 0),
+        tdsTcsType: gstBreakup.tdsTcsType,
+        tdsTcsAmount: Number(gstBreakup.tdsTcsAmount || 0),
+        roundOff: Number(gstBreakup.roundOff || 0),
         grandTotal,
         amountInWords: numberToWordsIndian(grandTotal),
         currency: '₹',

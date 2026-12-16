@@ -172,6 +172,10 @@ export class CreatePurchaseDto {
   @IsOptional()
   adjustment?: number;
 
+  @IsOptional()
+  @IsBoolean()
+  autoRoundOff?: boolean;
+
   @IsString()
   @IsOptional()
   tdsTcsType?: string;

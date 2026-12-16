@@ -1,3 +1,4 @@
+import { RoundOffRow } from '@/shared/components/documents/RoundOffRow';
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -28,6 +29,7 @@ interface PurchaseOrder {
   subTotal: number;
   taxTotal: number;
   grandTotal: number;
+  gstBreakup?: { roundOff?: number };
   notes?: string;
   businessPartner?: {
     name: string;
@@ -416,6 +418,7 @@ export const PurchaseOrdersList: React.FC = () => {
                           <span>Tax Total</span>
                           <span className="font-medium text-[#2B2F36]">₹{Number(selectedPo.taxTotal || 0).toFixed(2)}</span>
                         </div>
+                        <RoundOffRow value={selectedPo.gstBreakup?.roundOff} />
                         <div className="flex justify-between font-bold text-sm text-[#2B2F36] pt-1.5 border-t border-[#CBD5E1]">
                           <span>Total (₹)</span>
                           <span>₹{Number(selectedPo.grandTotal || 0).toFixed(2)}</span>

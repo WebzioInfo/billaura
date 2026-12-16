@@ -27,10 +27,12 @@ export class PdfEngineService {
 
     let template = (invoice as any).template;
     if (!template) {
+      const type = invoice.invoiceType === 'CREDIT_NOTE' ? 'credit_note'
+        : invoice.invoiceType === 'DELIVERY_CHALLAN' ? 'delivery_challan' : 'invoice';
       template = await this.prisma.documentTemplate.findFirst({
         where: {
           companyId,
-          OR: [{ docType: 'invoice' }, { type: 'invoice' }],
+          OR: [{ docType: type }, { type }],
           isDefault: true,
         },
       });
@@ -41,7 +43,7 @@ export class PdfEngineService {
       include: {
         settings: true,
         bankAccounts: {
-          where: { deletedAt: null },
+          where: { deletedAt: null, status: 'ACTIVE', OR: [{ accountNumber: { not: null } }, { upiId: { not: null } }] },
           orderBy: { isDefault: 'desc' },
           take: 1,
         },
@@ -69,6 +71,9 @@ export class PdfEngineService {
     });
 
     const pdfData = PdfDataBuilder.fromReceiptModel(receipt, company);
+    pdfData.template = await this.prisma.documentTemplate.findFirst({
+      where: { companyId, docType: 'receipt', isDefault: true },
+    });
     return await this.reactPdfEngine.renderDocumentPdf(pdfData);
   }
 
@@ -100,7 +105,7 @@ export class PdfEngineService {
       include: {
         settings: true,
         bankAccounts: {
-          where: { deletedAt: null },
+          where: { deletedAt: null, status: 'ACTIVE', OR: [{ accountNumber: { not: null } }, { upiId: { not: null } }] },
           orderBy: { isDefault: 'desc' },
           take: 1,
         },

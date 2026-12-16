@@ -139,6 +139,21 @@ describe('PurchasesService - Bills Module Functionality', () => {
     });
   });
 
+  it.each([[true, 101, 0.25], [false, 100.75, 0]] as const)(
+    'stores bill totals and adjustment with autoRoundOff=%s',
+    async (autoRoundOff, grandTotal, roundOff) => {
+      prisma.businessPartner.findFirst.mockResolvedValue({ id: 'ven-1', state: 'MH', taxPreference: 'TAXABLE' });
+      prisma.purchase.findFirst.mockResolvedValue(null);
+      prisma.purchase.create.mockImplementation(({ data }: any) => ({ id: 'bill-round', ...data }));
+      const result = await service.create({
+        vendorId: 'ven-1', purchaseNo: 'BILL-ROUND', status: 'DRAFT', date: '2026-06-18',
+        items: [{ qty: 1, rate: 100.75, taxPercent: 0 }], autoRoundOff,
+      });
+      expect(result.grandTotal).toBe(grandTotal);
+      expect(result.gstBreakup).toMatchObject({ autoRoundOff, roundOff });
+    },
+  );
+
   describe('2. Draft Lifecycle Protection', () => {
     it('should save as DRAFT without posting to vendor payable, stock, or general ledger', async () => {
       prisma.businessPartner.findFirst.mockResolvedValue({

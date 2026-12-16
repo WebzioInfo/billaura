@@ -565,10 +565,10 @@ export const SpreadsheetQuoteDocument: React.FC<SpreadsheetQuoteDocumentProps> =
                     <div className="text-black text-[7.5pt] whitespace-pre-line leading-tight">
                       {overrideBankDetails}
                     </div>
-                  ) : bankAcct ? (
+                  ) : bankAcct?.accountNumber && !bankAcct.deletedAt && (!bankAcct.status || bankAcct.status === 'ACTIVE') ? (
                     <div className="text-black text-[7.5pt] leading-tight space-y-0.5">
                       <div className="font-bold uppercase">
-                        {bankAcct.accountName || comp.companyName || 'BIOFIX TECHNOLOGY'}
+                        {bankAcct.accountName}
                       </div>
                       {bankAcct.accountNumber && (
                         <div>ACCOUNT NUMBER : {bankAcct.accountNumber}</div>
@@ -579,17 +579,7 @@ export const SpreadsheetQuoteDocument: React.FC<SpreadsheetQuoteDocumentProps> =
                         <div className="uppercase">{bankAcct.branch} BRANCH</div>
                       )}
                     </div>
-                  ) : (
-                    <div className="text-black text-[7.5pt] leading-tight space-y-0.5">
-                      <div className="font-bold uppercase">
-                        {comp.companyName || 'BIOFIX TECHNOLOGY'}
-                      </div>
-                      <div>ACCOUNT NUMBER : 2510201002100</div>
-                      <div>FEDERAL BANK</div>
-                      <div>IFSC: FDRL0002510</div>
-                      <div>KONDOTTY BRANCH</div>
-                    </div>
-                  )}
+                  ) : null}
                 </div>
               )}
 

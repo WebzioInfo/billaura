@@ -1,3 +1,4 @@
+import { computeRoundOff } from '@/shared/utils/roundOff';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -461,12 +462,11 @@ export const UnifiedReceiptForm = () => {
 
       subTotal += lineSub;
       discountTotal += lineDiscount;
-      taxTotal += lineTax;
+      taxTotal += Number(lineTax.toFixed(2));
     });
 
     const rawGrand = subTotal - discountTotal + taxTotal;
-    const roundedGrand = Math.round(rawGrand);
-    const roundOff = Number((roundedGrand - rawGrand).toFixed(2));
+    const { finalTotal: roundedGrand, roundOff } = computeRoundOff(rawGrand, true);
 
     return {
       subTotal: Number(subTotal.toFixed(2)),
@@ -485,7 +485,7 @@ export const UnifiedReceiptForm = () => {
       paymentMethod,
       accountId,
       businessPartnerId,
-      items: items.map(i => ({ productId: i.productId, qty: i.qty, rate: i.rate, taxPercent: i.taxPercent })),
+      items: items.map(i => ({ productId: i.productId, qty: i.qty, rate: i.rate * (1 - Number(i.discount || 0) / 100), taxPercent: i.taxPercent })),
       categoryId,
       amount,
       taxAmount: 0
@@ -502,7 +502,7 @@ export const UnifiedReceiptForm = () => {
       }
       try {
         const res = await apiClient.post('/receipts/preview', previewPayload);
-        return res.data?.data?.lines || [];
+        return res.data?.data?.lines || res.data?.lines || res.lines || [];
       } catch {
         return null;
       }
@@ -576,7 +576,7 @@ export const UnifiedReceiptForm = () => {
       payload.items = items.map(i => ({
         productId: i.productId,
         qty: i.qty,
-        rate: i.rate,
+        rate: i.rate * (1 - Number(i.discount || 0) / 100),
         taxPercent: i.taxPercent,
         description: i.description
       }));
@@ -585,7 +585,7 @@ export const UnifiedReceiptForm = () => {
       payload.items = items.map(i => ({
         productId: i.productId,
         qty: i.qty,
-        rate: i.rate,
+        rate: i.rate * (1 - Number(i.discount || 0) / 100),
         taxPercent: i.taxPercent,
         description: i.description
       }));

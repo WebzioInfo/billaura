@@ -1,3 +1,4 @@
+import { computeRoundOff } from '@/shared/utils/roundOff';
 import { loadAllPaginated } from '@/core/api/paginatedOptions';
 import { usePaymentTerms } from '@/shared/hooks/usePaymentTerms';
 import { InternalNumber } from '../security/internalAccess';
@@ -379,6 +380,11 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
             }
           })()
           : draftData.gstBreakup || {};
+      setValue('salesperson', extraMeta.salesperson ?? draftData.salesperson ?? '');
+      setValue('orderNumber', extraMeta.referenceNo ?? draftData.orderNumber ?? '');
+      setValue('adjustment', Number(extraMeta.adjustment ?? draftData.adjustment ?? 0));
+      setValue('tdsTcsType', extraMeta.tdsTcsType ?? 'NONE');
+      setValue('tdsTcsAmount', Number(extraMeta.tdsTcsAmount ?? 0));
       setValue('notes', extraMeta.notes || draftData.notes || 'Thanks for your business.');
       setValue(
         'termsConditions',
@@ -583,7 +589,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
       const lineTotal = rate * qty;
       const lineDiscount = lineTotal * (discountPercent / 100);
-      const taxableValue = Math.max(0, lineTotal - lineDiscount);
+      const taxableValue = Math.max(0, Number((lineTotal - lineDiscount).toFixed(2)));
 
       const isNonGst =
         docType === 'BILL_OF_SUPPLY' ||
@@ -598,21 +604,23 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       }
 
       rawSubTotal += lineTotal;
-      totalDiscountAmount += lineDiscount;
-      totalTaxAmount += lineTax;
+      totalDiscountAmount += lineTotal - taxableValue;
+      const taxPart = Number((lineTax / (isInterState || docType === 'SALES_ORDER' ? 1 : 2)).toFixed(2));
+      totalTaxAmount += isInterState || docType === 'SALES_ORDER' ? taxPart : taxPart * 2;
       totalQty += qty;
 
       if (!isNonGst) {
         if (isInterState) {
-          totalIgstAmount += lineTax;
+          totalIgstAmount += taxPart;
         } else {
-          totalCgstAmount += lineTax / 2;
-          totalSgstAmount += lineTax / 2;
+          totalCgstAmount += docType === 'SALES_ORDER' ? taxPart / 2 : taxPart;
+          totalSgstAmount = totalCgstAmount;
         }
       }
     });
 
-    const finalSubTotal = rawSubTotal - totalDiscountAmount;
+    const finalSubTotal = Number((rawSubTotal - totalDiscountAmount).toFixed(2));
+    totalTaxAmount = Number(totalTaxAmount.toFixed(2));
     let exactGrandTotal = finalSubTotal + totalTaxAmount + Number(adjustmentValue || 0);
 
     if (tdsTcsType === 'TDS') {
@@ -621,8 +629,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       exactGrandTotal += Number(tdsTcsAmount || 0);
     }
 
-    const roundedGrandTotal = autoRoundOff ? Math.round(exactGrandTotal) : Number(exactGrandTotal.toFixed(2));
-    const roundOff = autoRoundOff ? Number((roundedGrandTotal - exactGrandTotal).toFixed(2)) : 0;
+    const { finalTotal: roundedGrandTotal, roundOff } = computeRoundOff(Math.max(0, exactGrandTotal), autoRoundOff);
 
     return {
       rawSubTotal,
@@ -865,6 +872,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
           : undefined,
         deliveryMethod: data.deliveryMethod || undefined,
         adjustment: data.adjustment,
+        autoRoundOff,
+        tdsTcsType: data.tdsTcsType,
+        tdsTcsAmount: data.tdsTcsAmount,
         items: data.items.map((item) => {
           const discountPercent = Number(item.discount) || 0;
           const rate = Number(item.rate);

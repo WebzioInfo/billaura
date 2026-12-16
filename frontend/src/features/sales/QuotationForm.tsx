@@ -145,7 +145,7 @@ export const QuotationForm: React.FC = () => {
     queryFn: async () => {
       try {
         const res: any = await apiClient.get('/document-templates?docType=quote');
-        const items = res.data?.data || res.data || [];
+        const items = res.data?.data || res.data || res;
         return Array.isArray(items) ? items : [];
       } catch {
         return [];
@@ -1339,10 +1339,10 @@ export const QuotationForm: React.FC = () => {
         </div>
 
         <div className="text-[11px] text-[#6B7280]">
-          PDF Template: <span className="text-[#2B2F36] font-medium">'Spreadsheet Template'</span>{' '}
+          PDF Template: <span className="text-[#2B2F36] font-medium">{quoteTemplates.find((t: any) => t.id === templateId)?.name || 'Company default'}</span>{' '}
           <button
             type="button"
-            onClick={() => notification.info('Template preference is set to default spreadsheet format.')}
+            onClick={() => navigate('/settings/templates?type=quote')}
             className="text-[#408DFB] hover:underline cursor-pointer ml-1"
           >
             Change

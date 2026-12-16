@@ -1,4 +1,19 @@
-import { computeRoundOff } from './round-off.util';
+import { computeRoundOff, salesTotals } from './round-off.util';
+
+describe('salesTotals', () => {
+  it('applies TDS and adjustment before rounding and preserves the choice on edit', () => {
+    const saved = salesTotals(100, 18, { adjustment: 0.7, tdsTcsType: 'TDS', tdsTcsAmount: 2, autoRoundOff: true });
+    expect(saved.grandTotal).toBe(117);
+    expect(saved.metadata.roundOff).toBe(0.3);
+    expect(salesTotals(100, 18, {}, saved.metadata)).toEqual(saved);
+    expect(salesTotals(100, 18, { autoRoundOff: false }, saved.metadata).grandTotal).toBe(116.7);
+  });
+
+  it('rounds after TCS and leaves legacy exact totals unchanged', () => {
+    expect(salesTotals(100, 18, { tdsTcsType: 'TCS', tdsTcsAmount: 1.5, autoRoundOff: true }).grandTotal).toBe(120);
+    expect(salesTotals(100, 18.75, {}).grandTotal).toBe(118.75);
+  });
+});
 
 describe('computeRoundOff', () => {
   it('rounds 100.20 down to 100.00 with -0.20 adjustment', () => {

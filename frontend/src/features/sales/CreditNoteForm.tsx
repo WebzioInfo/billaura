@@ -1,3 +1,4 @@
+import { templateService } from '@/features/settings/services/templateService';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
@@ -64,6 +65,12 @@ export const CreditNoteForm: React.FC = () => {
 
   // Form Fields
   const queryCustomerId = searchParams.get('customerId');
+  const { data: templates = [] } = useQuery({
+    queryKey: ['document-templates', 'credit_note'],
+    queryFn: () => templateService.getTemplates('credit_note'),
+  });
+  const [chosenTemplate, setChosenTemplate] = useState('');
+  const templateId = chosenTemplate || templates.find(t => t.isDefault)?.id || '';
   const [customerId, setCustomerId] = useState<string>(queryCustomerId || '');
   const [reason, setReason] = useState<string>('Sales Return');
   const [creditNoteNumber, setCreditNoteNumber] = useState<string>('');
@@ -172,6 +179,7 @@ export const CreditNoteForm: React.FC = () => {
         const doc = res.data?.data || res.data;
         if (!doc) return;
         setCustomerId(doc.businessPartnerId || doc.customerId || '');
+        setChosenTemplate(doc.templateId || '');
         setCreditNoteNumber(doc.invoiceNo || '');
         setReferenceNumber(doc.referenceNo || doc.orderNumber || '');
         if (doc.date) setCreditNoteDate(new Date(doc.date).toISOString().split('T')[0]);
@@ -365,6 +373,7 @@ export const CreditNoteForm: React.FC = () => {
         invoiceNo: creditNoteNumber.trim(),
         documentNo: creditNoteNumber.trim(),
         date: creditNoteDate ? new Date(creditNoteDate).toISOString() : new Date().toISOString(),
+        templateId: templateId || undefined,
         invoiceType: 'CREDIT_NOTE',
         documentType: 'CREDIT_NOTE',
         status: submitStatus,
@@ -945,10 +954,11 @@ export const CreditNoteForm: React.FC = () => {
         </div>
 
         <div className="text-[11px] text-[#6B7280] flex items-center gap-1.5">
-          <span>PDF Template: &apos;Spreadsheet Template&apos;</span>
-          <button type="button" className="text-[#408DFB] hover:underline cursor-pointer font-medium">
-            Change
-          </button>
+          <label htmlFor="credit-template">PDF Template</label>
+          <select id="credit-template" value={templateId} onChange={e => setChosenTemplate(e.target.value)}
+            className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-xs">
+            {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
         </div>
       </div>
 

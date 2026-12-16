@@ -1,3 +1,4 @@
+import { computeRoundOff } from '../common/utils/round-off.util';
 import { tenantLocation } from '../common/utils/supply-state';
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
@@ -803,6 +804,7 @@ export class ReceiptsService {
     return this.prisma.$transaction(async (tx) => {
       // 1. Create Invoice
       const invoiceDto: any = {
+        autoRoundOff: true,
         customerId: dto.businessPartnerId,
         businessPartnerId: dto.businessPartnerId,
         date: dto.date,
@@ -861,6 +863,7 @@ export class ReceiptsService {
     return this.prisma.$transaction(async (tx) => {
       // 1. Create Purchase Bill
       const purchaseDto = {
+        autoRoundOff: true,
         vendorId: dto.businessPartnerId,
         date: dto.date,
         reference: dto.referenceNo || null,
@@ -1014,13 +1017,17 @@ export class ReceiptsService {
           const rate = Number(item.rate || 0);
           const qty = Number(item.qty || 0);
           const lineTotal = rate * qty;
-          const taxRate = Number(item.taxPercent || 18);
+          const taxRate = Number(item.taxPercent ?? 18);
           const taxAmount = (lineTotal * taxRate) / 100;
-          subTotal += lineTotal;
-          taxTotal += taxAmount;
+          subTotal += Number(lineTotal.toFixed(2));
+          taxTotal += Number(taxAmount.toFixed(2));
         }
       }
-      const grandTotal = subTotal + taxTotal;
+      const { finalTotal: grandTotal, roundOff } = computeRoundOff(subTotal + taxTotal);
+      if (roundOff) {
+        const debit = dto.type === 'SALES' ? -roundOff : roundOff;
+        previewLines.push({ ledgerName: 'Round Off', debit: Math.max(0, debit), credit: Math.max(0, -debit) });
+      }
 
       const debitAccount = paymentMethod === 'CREDIT' ? 'Accounts Receivable' : targetAccountName;
       previewLines.push({ ledgerName: debitAccount, debit: grandTotal, credit: 0 });
@@ -1037,13 +1044,17 @@ export class ReceiptsService {
           const rate = Number(item.rate || 0);
           const qty = Number(item.qty || 0);
           const lineTotal = rate * qty;
-          const taxRate = Number(item.taxPercent || 18);
+          const taxRate = Number(item.taxPercent ?? 18);
           const taxAmount = (lineTotal * taxRate) / 100;
-          subTotal += lineTotal;
-          taxTotal += taxAmount;
+          subTotal += Number(lineTotal.toFixed(2));
+          taxTotal += Number(taxAmount.toFixed(2));
         }
       }
-      const grandTotal = subTotal + taxTotal;
+      const { finalTotal: grandTotal, roundOff } = computeRoundOff(subTotal + taxTotal);
+      if (roundOff) {
+        const debit = dto.type === 'SALES' ? -roundOff : roundOff;
+        previewLines.push({ ledgerName: 'Round Off', debit: Math.max(0, debit), credit: Math.max(0, -debit) });
+      }
 
       let purchaseAccountName = 'Purchases';
       if (dto.accountId) {

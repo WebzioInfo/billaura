@@ -1,3 +1,4 @@
+import { computeRoundOff } from '@/shared/utils/roundOff';
 import { usePaymentTerms } from '@/shared/hooks/usePaymentTerms';
 import { useInternalEntry } from '../security/internalAccess';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
@@ -268,6 +269,9 @@ export const BillForm: React.FC = () => {
       if (existingBill.subject) setValue('subject', existingBill.subject);
       if (existingBill.notes) setValue('notes', existingBill.notes);
       if (existingBill.termsConditions) setValue('termsConditions', existingBill.termsConditions);
+      setValue('discount', Number(existingBill.discount || 0));
+      setValue('discountType', existingBill.discountType || '%');
+      setAutoRoundOff(existingBill.gstBreakup?.autoRoundOff ?? true);
       if (existingBill.adjustment !== undefined) setValue('adjustment', Number(existingBill.adjustment));
       if (existingBill.tdsTcsType) setValue('tdsTcsType', existingBill.tdsTcsType);
       if (existingBill.tdsTcsRate) setValue('tdsTcsRate', Number(existingBill.tdsTcsRate));
@@ -283,7 +287,7 @@ export const BillForm: React.FC = () => {
             description: it.description || '',
             qty: Number(it.qty || 1),
             rate: Number(it.rate || 0),
-            taxPercent: Number(it.taxPercent || 18),
+            taxPercent: Number(it.taxPercent ?? 18),
             discount: Number(it.discount || 0),
             unit: it.unit || 'Pcs',
           }))
@@ -459,9 +463,9 @@ export const BillForm: React.FC = () => {
       const taxable = Math.max(0, lineTotal - lineDisc);
       const lineTax = (taxable * taxRate) / 100;
 
-      subtotal += taxable;
+      subtotal += Number(taxable.toFixed(2));
       lineDiscountTotal += lineDisc;
-      taxTotal += lineTax;
+      taxTotal += Number(lineTax.toFixed(2));
       totalQty += qty;
     });
 
@@ -474,6 +478,7 @@ export const BillForm: React.FC = () => {
       }
     }
 
+    txnDiscountAmount = Number(txnDiscountAmount.toFixed(2));
     const netTaxable = Math.max(0, subtotal - txnDiscountAmount);
 
     let tdsTcsAmt = 0;
@@ -488,9 +493,7 @@ export const BillForm: React.FC = () => {
       exactGrandTotal += tdsTcsAmt;
     }
 
-    exactGrandTotal = Math.max(0, exactGrandTotal);
-    const roundedGrandTotal = autoRoundOff ? Math.round(exactGrandTotal) : Number(exactGrandTotal.toFixed(2));
-    const roundOff = autoRoundOff ? Number((roundedGrandTotal - exactGrandTotal).toFixed(2)) : 0;
+    const { finalTotal: roundedGrandTotal, roundOff } = computeRoundOff(Math.max(0, exactGrandTotal), autoRoundOff);
 
     return {
       subtotal,
@@ -659,6 +662,7 @@ export const BillForm: React.FC = () => {
         discountType: data.discountType,
         discountAmount: totals.txnDiscountAmount,
         adjustment: data.adjustment,
+        autoRoundOff,
         tdsTcsType: data.tdsTcsType,
         tdsTcsRate: data.tdsTcsRate,
         tdsTcsAmount: totals.tdsTcsAmount,

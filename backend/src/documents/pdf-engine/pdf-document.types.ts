@@ -44,6 +44,7 @@ export interface PdfDocumentMeta {
   docType?: string;
   placeOfSupply?: string;
   reverseCharge?: boolean;
+  paymentTerms?: string;
   paymentMode?: string;
   paymentReference?: string;
   watermark?: string;
@@ -93,6 +94,9 @@ export interface PdfTotalsData {
   amountPaid?: number;
   balanceDue?: number;
   roundOff?: number;
+  adjustment?: number;
+  tdsTcsType?: string;
+  tdsTcsAmount?: number;
   amountInWords?: string;
   currency?: string;
 }
@@ -104,5 +108,6 @@ export interface PdfDocumentData {
   items: PdfLineItem[];
   totals: PdfTotalsData;
   taxBreakup?: PdfTaxBreakupItem[];
+  paymentQr?: string;
   template?: any;
 }

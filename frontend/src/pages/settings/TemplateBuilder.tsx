@@ -52,6 +52,7 @@ function TemplateEditor() {
   // Template State
   const initialTitle = DOC_TYPE_LABELS[queryType] || 'Invoice';
   const [name, setName] = useState('Custom ' + initialTitle + ' Template');
+  const [theme, setTheme] = useState('classic');
   const [docType, setDocType] = useState(queryType);
   const [isDefault, setIsDefault] = useState(false);
   const [isSystem, setIsSystem] = useState(false);
@@ -141,6 +142,7 @@ function TemplateEditor() {
     try {
       const data = await templateService.getTemplate(templateId);
       if (!active) return;
+      setTheme(data.theme || 'classic');
       setName(data.name || 'Untitled Template');
       const loadedDocType = data.docType || data.type || 'invoice';
       setDocType(loadedDocType);
@@ -266,6 +268,7 @@ function TemplateEditor() {
 
   // Compile active template snapshot for DocumentRenderer
   const currentTemplateSnapshot: Partial<DocumentTemplate> = {
+    theme,
     name,
     docType,
     type: docType,

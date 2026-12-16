@@ -23,9 +23,30 @@ export class DocumentTemplatesService {
   async ensureStarterTemplates(companyId: string) {
     if (!companyId) return;
 
+    const grids = await this.prisma.documentTemplate.findMany({
+      where: { companyId, theme: 'ledger-grid', isSystem: true },
+      select: { docType: true },
+    });
+    const missing = SUPPORTED_DOC_TYPES.filter(dt => !grids.some(grid => grid.docType === dt.key));
+    if (missing.length) {
+      await this.prisma.documentTemplate.createMany({
+        data: missing.map(dt => ({
+          id: `ledger-grid-${companyId}-${dt.key}`,
+          companyId, name: 'Ledger Grid', type: dt.key, docType: dt.key,
+          theme: 'ledger-grid', isDefault: false, isSystem: true,
+          colors: { primary: '#171717', tableHeaderBg: '#f2f2f2', tableHeaderText: '#111111' },
+          typography: { fontFamily: 'Helvetica', fontSize: '8pt' },
+          layout: { orientation: 'PORTRAIT', pageSize: 'A4', margins: '14mm' },
+          logoSettings: { showLogo: true, useOrgLogo: true, position: 'left', width: 100 },
+          config: { documentTitle: dt.title, totals: { showRoundOff: true } },
+        })),
+        skipDuplicates: true,
+      });
+    }
     for (const dt of SUPPORTED_DOC_TYPES) {
       const existing = await this.prisma.documentTemplate.findFirst({
         where: {
+          NOT: { theme: 'ledger-grid' },
           companyId,
           OR: [{ docType: dt.key }, { type: dt.key }],
         },

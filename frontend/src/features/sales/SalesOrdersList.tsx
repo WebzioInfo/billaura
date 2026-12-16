@@ -1,3 +1,4 @@
+import { RoundOffRow } from '@/shared/components/documents/RoundOffRow';
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -278,6 +279,7 @@ export const SalesOrdersList: React.FC = () => {
                   <span className="text-[#6B7280]">Status</span>
                   <ZohoStatusText status={selectedOrder.status || 'OPEN'} />
                 </div>
+                <RoundOffRow value={selectedOrder.gstBreakup?.roundOff} />
                 <div className="flex justify-between items-center">
                   <span className="text-[#6B7280]">Grand Total</span>
                   <span className="text-base font-bold text-[#1E2540] tabular-nums">

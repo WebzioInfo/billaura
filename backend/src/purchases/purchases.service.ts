@@ -1,3 +1,4 @@
+import { computeRoundOff } from '../common/utils/round-off.util';
 import { supplyLocation } from '../common/utils/supply-state';
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
@@ -431,7 +432,7 @@ export class PurchasesService {
           debitAccountId = targetAccount?.id || 'acc-direct-expense';
         }
         
-        accountDebits[debitAccountId] = (accountDebits[debitAccountId] || 0) + lineTotalAfterDiscount;
+        accountDebits[debitAccountId] = (accountDebits[debitAccountId] || 0) + gstResult.taxableAmount;
       }
 
       const adjustment = Number(dto.adjustment || 0);
@@ -443,10 +444,16 @@ export class PurchasesService {
         tcsAmount = dto.tdsTcsAmount !== undefined ? Number(dto.tdsTcsAmount) : (subTotal * Number(dto.tdsTcsRate || 0)) / 100;
       }
 
-      const grandTotal = Number((subTotal + taxTotal + adjustment - tdsAmount + tcsAmount).toFixed(2));
+      const autoRoundOff = dto.autoRoundOff ?? false;
+      const discount = Math.min(subTotal, Math.max(0, Number(dto.discountAmount || 0)));
+      const { finalTotal: grandTotal, roundOff } = computeRoundOff(
+        subTotal - discount + taxTotal + adjustment - tdsAmount + tcsAmount, autoRoundOff,
+      );
 
       const metaBundle = {
         ...(typeof dto.gstBreakup === 'object' ? dto.gstBreakup : {}),
+        autoRoundOff,
+        roundOff,
         poId: dto.poId || undefined,
         orderNumber: dto.orderNumber || undefined,
         paymentTerms: dto.paymentTerms || 'Due on Receipt',
@@ -607,7 +614,7 @@ export class PurchasesService {
           });
         }
 
-        const getTaxAccount = async (name: string, category: 'ASSET' | 'LIABILITY' = 'ASSET') => {
+        const getTaxAccount = async (name: string, category: 'ASSET' | 'LIABILITY' | 'EXPENSE' = 'ASSET') => {
           let acc = await tx.account.findFirst({ where: { companyId, name } });
           if (!acc) {
             acc = await tx.account.create({
@@ -655,6 +662,14 @@ export class PurchasesService {
         }
 
         // Adjustment balancing
+        if (discount) {
+          const account = await getTaxAccount('Purchase Discounts', 'EXPENSE');
+          journalLines.push({ accountId: account.id, debit: 0, credit: discount });
+        }
+        if (roundOff !== 0) {
+          const account = await getTaxAccount('Round Off', 'EXPENSE');
+          journalLines.push({ accountId: account.id, debit: Math.max(roundOff, 0), credit: Math.max(-roundOff, 0) });
+        }
         if (adjustment !== 0) {
           const adjAcc = await getTaxAccount('Expense Adjustments', 'LIABILITY');
           if (adjustment > 0) {
@@ -909,7 +924,7 @@ export class PurchasesService {
           debitAccountId = targetAccount?.id || 'acc-direct-expense';
         }
         
-        accountDebits[debitAccountId] = (accountDebits[debitAccountId] || 0) + lineTotalAfterDiscount;
+        accountDebits[debitAccountId] = (accountDebits[debitAccountId] || 0) + gstResult.taxableAmount;
       }
 
       const adjustment = Number(dto.adjustment || 0);
@@ -921,13 +936,19 @@ export class PurchasesService {
         tcsAmount = dto.tdsTcsAmount !== undefined ? Number(dto.tdsTcsAmount) : (subTotal * Number(dto.tdsTcsRate || 0)) / 100;
       }
 
-      const grandTotal = Number((subTotal + taxTotal + adjustment - tdsAmount + tcsAmount).toFixed(2));
+      const autoRoundOff = dto.autoRoundOff ?? (purchase.gstBreakup as any)?.autoRoundOff ?? false;
+      const discount = Math.min(subTotal, Math.max(0, Number(dto.discountAmount || 0)));
+      const { finalTotal: grandTotal, roundOff } = computeRoundOff(
+        subTotal - discount + taxTotal + adjustment - tdsAmount + tcsAmount, autoRoundOff,
+      );
       const newDocStatus = dto.status === 'DRAFT' ? 'DRAFT' : 'SENT';
 
       const existingMeta = (purchase.gstBreakup as any) || {};
       const metaBundle = {
         ...existingMeta,
         ...(typeof dto.gstBreakup === 'object' ? dto.gstBreakup : {}),
+        autoRoundOff,
+        roundOff,
         poId: dto.poId !== undefined ? dto.poId : existingMeta.poId,
         orderNumber: dto.orderNumber !== undefined ? dto.orderNumber : existingMeta.orderNumber,
         paymentTerms: dto.paymentTerms || existingMeta.paymentTerms || 'Due on Receipt',
@@ -1074,7 +1095,7 @@ export class PurchasesService {
           });
         }
 
-        const getTaxAccount = async (name: string, category: 'ASSET' | 'LIABILITY' = 'ASSET') => {
+        const getTaxAccount = async (name: string, category: 'ASSET' | 'LIABILITY' | 'EXPENSE' = 'ASSET') => {
           let acc = await tx.account.findFirst({ where: { companyId, name } });
           if (!acc) {
             acc = await tx.account.create({
@@ -1117,6 +1138,14 @@ export class PurchasesService {
           journalLines.push({ accountId: tcsAcc.id, debit: tcsAmount, credit: 0 });
         }
 
+        if (discount) {
+          const account = await getTaxAccount('Purchase Discounts', 'EXPENSE');
+          journalLines.push({ accountId: account.id, debit: 0, credit: discount });
+        }
+        if (roundOff !== 0) {
+          const account = await getTaxAccount('Round Off', 'EXPENSE');
+          journalLines.push({ accountId: account.id, debit: Math.max(roundOff, 0), credit: Math.max(-roundOff, 0) });
+        }
         if (adjustment !== 0) {
           const adjAcc = await getTaxAccount('Expense Adjustments', 'LIABILITY');
           if (adjustment > 0) {

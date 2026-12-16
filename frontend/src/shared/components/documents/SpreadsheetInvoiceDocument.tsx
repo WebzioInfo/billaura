@@ -1,5 +1,5 @@
+import { RoundOffRow } from './RoundOffRow';
 import React from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import { numberToWordsIndian } from '@/shared/utils/numberToWords';
 import { formatAddress } from '@/shared/utils/addressFormatter';
 
@@ -97,13 +97,7 @@ export const SpreadsheetInvoiceDocument: React.FC<SpreadsheetInvoiceDocumentProp
       : comp.settings?.logoBase64 || comp.logo || '/logo.png';
 
   // Bank details
-  const bankAcct = (comp.bankAccounts && comp.bankAccounts[0]) || {
-    accountName: 'BIOFIX TECHNOLOGY',
-    accountNumber: '2510200002107',
-    bankName: 'FEDERAL BANK',
-    ifsc: 'FDRL0002510',
-    branch: 'KIZHISSERI',
-  };
+  const bankAcct = comp.bankAccounts?.[0];
   const overrideBankDetails = template?.config?.bankDetailsOverride;
   const showBankBlock = template?.config?.footer?.showBankDetails !== false;
 
@@ -139,11 +133,6 @@ export const SpreadsheetInvoiceDocument: React.FC<SpreadsheetInvoiceDocumentProp
 
   // Number in words
   const words = numberToWordsIndian(grandTotal);
-
-  // UPI QR String
-  const upiId = comp.upiId || bankAcct?.upiId || 'biofix@fedbank';
-  const payeeName = encodeURIComponent(comp.companyName || bankAcct?.accountName || 'BIOFIX TECHNOLOGY');
-  const upiString = `upi://pay?pa=${upiId}&pn=${payeeName}&am=${grandTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.invoiceNo || 'Invoice')}`;
 
   return (
     <div className="spreadsheet-invoice-document-container relative my-0 mx-auto select-none print:m-0 print:p-0">
@@ -184,7 +173,7 @@ export const SpreadsheetInvoiceDocument: React.FC<SpreadsheetInvoiceDocumentProp
           width: '210mm',
           minHeight: '297mm',
           padding: '12mm',
-          fontFamily: "'Times New Roman', Times, 'Liberation Serif', Georgia, serif",
+          fontFamily: template?.theme === 'ledger-grid' ? 'Arial, sans-serif' : "'Times New Roman', Times, 'Liberation Serif', Georgia, serif",
           fontSize: '9pt',
           lineHeight: '1.25',
           boxShadow: '0 4px 16px rgba(0, 0, 0, 0.08)',
@@ -252,7 +241,7 @@ export const SpreadsheetInvoiceDocument: React.FC<SpreadsheetInvoiceDocumentProp
 
                 <div className="text-right">
                   <span className="text-[20pt] font-normal tracking-wide text-black leading-none block">
-                    TAX INVOICE
+                    {template?.config?.documentTitle || 'TAX INVOICE'}
                   </span>
                 </div>
               </div>
@@ -596,10 +585,10 @@ export const SpreadsheetInvoiceDocument: React.FC<SpreadsheetInvoiceDocumentProp
                     <div className="text-black text-[7.5pt] whitespace-pre-line leading-tight">
                       {overrideBankDetails}
                     </div>
-                  ) : bankAcct ? (
+                  ) : bankAcct?.accountNumber && !bankAcct.deletedAt && (!bankAcct.status || bankAcct.status === 'ACTIVE') ? (
                     <div className="text-black text-[7.5pt] leading-tight space-y-0.5">
                       <div className="font-bold uppercase">
-                        {bankAcct.accountName || comp.companyName || 'BIOFIX TECHNOLOGY'}
+                        {bankAcct.accountName}
                       </div>
                       {bankAcct.accountNumber && (
                         <div>ACCOUNT NUMBER : {bankAcct.accountNumber}</div>
@@ -626,13 +615,6 @@ export const SpreadsheetInvoiceDocument: React.FC<SpreadsheetInvoiceDocumentProp
                 </div>
               )}
 
-              {/* QR Code Block */}
-              <div className="pt-2 flex items-center gap-3">
-                <div className="p-1 border border-black bg-white inline-block">
-                  <QRCodeSVG value={upiString} size={64} />
-                </div>
-                <span className="text-[7.5pt] text-gray-700 font-sans">Scan to Pay</span>
-              </div>
             </div>
 
             {/* Right Column (~38%) */}
@@ -664,6 +646,15 @@ export const SpreadsheetInvoiceDocument: React.FC<SpreadsheetInvoiceDocumentProp
                   </div>
                 )}
 
+                {['TDS', 'TCS'].includes(gstBreakup.tdsTcsType) && !!gstBreakup.tdsTcsAmount && (
+                  <div className="flex justify-between px-3 py-1.5 border-b border-black">
+                    <span>{gstBreakup.tdsTcsType}</span>
+                    <span>{gstBreakup.tdsTcsType === 'TDS' ? '-' : '+'}{fmt(gstBreakup.tdsTcsAmount)}</span>
+                  </div>
+                )}
+                {!!gstBreakup.roundOff && <div className="px-3 py-1.5 border-b border-black">
+                  <RoundOffRow value={gstBreakup.roundOff} />
+                </div>}
                 {adjustment !== 0 && (
                   <div className="flex justify-between items-center px-3 py-1.5 border-b border-black">
                     <span className="text-black">Adjustment</span>

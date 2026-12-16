@@ -1,3 +1,4 @@
+import { salesTotals } from '../common/utils/round-off.util';
 import { supplyLocation } from '../common/utils/supply-state';
 import { invoiceSeries, isInvoiceSeries } from '../shared/sequence/invoice-series';
 import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
@@ -510,6 +511,7 @@ export class InvoicesService {
         },
         taxTreatment: true,
         numberingSeries: true,
+        template: true,
         salesReturns: true,
       },
     });
@@ -608,7 +610,7 @@ export class InvoicesService {
   private async postInvoiceJournal(
     tx: Prisma.TransactionClient,
     companyId: string,
-    invoice: { id: string; invoiceNo: string; invoiceType: string },
+    invoice: { id: string; invoiceNo: string; invoiceType: string; gstBreakup?: unknown },
     lineAccountingDetails: {
       productId?: string | null;
       productName?: string;
@@ -778,7 +780,21 @@ export class InvoicesService {
     }
 
     const exactTaxSum = isInterState ? totalIgst + totalCess : totalCgst + totalSgst + totalCess;
-    const exactSum = Number((subTotal + exactTaxSum).toFixed(2));
+    const meta = (invoice.gstBreakup || {}) as { adjustment?: number; tdsTcsType?: string; tdsTcsAmount?: number };
+    const adjustment = Number(meta.adjustment || 0);
+    const withholding = meta.tdsTcsType === 'TDS' ? -Number(meta.tdsTcsAmount || 0)
+      : meta.tdsTcsType === 'TCS' ? Number(meta.tdsTcsAmount || 0) : 0;
+    for (const [name, value] of [['Sales Adjustments', adjustment], [meta.tdsTcsType === 'TDS' ? 'TDS Receivable' : 'TCS Payable', withholding]] as const) {
+      if (!value) continue;
+      let account = await tx.account.findFirst({ where: { companyId, name } });
+      if (!account) {
+        const category = name === 'TDS Receivable' ? 'ASSET' : name === 'TCS Payable' ? 'LIABILITY' : 'REVENUE';
+        account = await tx.account.create({ data: { companyId, name, category, balance: 0 } });
+      }
+      const credit = isCreditNote ? -value : value;
+      journalLines.push({ accountId: account.id, debit: Math.max(0, -credit), credit: Math.max(0, credit) });
+    }
+    const exactSum = Number((subTotal + exactTaxSum + adjustment + withholding).toFixed(2));
     const roundOff = Number((grandTotal - exactSum).toFixed(2));
 
     if (roundOff !== 0) {
@@ -1415,22 +1431,17 @@ export class InvoicesService {
       const taxTotal = isInterState
         ? Number((totalIgst + totalCess).toFixed(2))
         : Number((totalCgst + totalSgst + totalCess).toFixed(2));
-      const adjustment = dto.adjustment ? Number(dto.adjustment) : 0;
-      const tdsTcsAmount = dto.tdsTcsAmount ? Number(dto.tdsTcsAmount) : 0;
-      const tdsTcsMultiplier = dto.tdsTcsType === 'TDS' ? -1 : dto.tdsTcsType === 'TCS' ? 1 : 0;
-      const exactGrandTotal = Math.max(0, Number((subTotal + taxTotal + adjustment + (tdsTcsAmount * tdsTcsMultiplier)).toFixed(2)));
-      let grandTotal = exactGrandTotal;
-      if (dto.autoRoundOff === false) {
-        grandTotal = exactGrandTotal;
-      } else if (dto.autoRoundOff === true) {
-        grandTotal = Math.round(exactGrandTotal);
-      } else if (dto.grandTotal !== undefined && !isNaN(Number(dto.grandTotal))) {
-        const diff = Math.abs(Number(dto.grandTotal) - exactGrandTotal);
-        if (diff <= 1.0) {
+      const totals = salesTotals(subTotal, taxTotal, dto);
+      let grandTotal = totals.grandTotal;
+      // Older clients sent a total or an explicit adjustment instead of the switch.
+      if (dto.autoRoundOff == null) {
+        if (dto.grandTotal !== undefined && Math.abs(Number(dto.grandTotal) - grandTotal) <= 1) {
           grandTotal = Number(Number(dto.grandTotal).toFixed(2));
+        } else if (dto.grandTotal === undefined && Number.isFinite(dto.roundOff)) {
+          grandTotal = Number((grandTotal + Number(dto.roundOff)).toFixed(2));
         }
-      } else if (dto.roundOff !== undefined && !isNaN(Number(dto.roundOff))) {
-        grandTotal = Number((exactGrandTotal + Number(dto.roundOff)).toFixed(2));
+        totals.metadata.roundOff = Number((grandTotal - totals.grandTotal).toFixed(2));
+        totals.metadata.autoRoundOff = grandTotal !== totals.grandTotal && grandTotal === Math.round(totals.grandTotal);
       }
 
       // Validate payment amount
@@ -1517,9 +1528,7 @@ export class InvoicesService {
               subject: dto.subject,
               salesperson: dto.salesperson,
               referenceNo: dto.referenceNo || dto.orderNumber,
-              adjustment: dto.adjustment,
-              tdsTcsType: dto.tdsTcsType,
-              tdsTcsAmount: dto.tdsTcsAmount,
+              ...totals.metadata,
               tdsTcsTaxId: dto.tdsTcsTaxId,
               originalInvoiceNo: dto.originalInvoiceNo,
             },
@@ -2309,7 +2318,7 @@ export class InvoicesService {
       const taxTotal = isInterState
         ? Number((totalIgst + totalCess).toFixed(2))
         : Number((totalCgst + totalSgst + totalCess).toFixed(2));
-      const grandTotal = Number((subTotal + taxTotal).toFixed(2));
+      const { grandTotal, metadata } = salesTotals(subTotal, taxTotal, dto, (invoice.gstBreakup as any) || {});
 
       if (Number(invoice.amountPaid) > 0 && grandTotal < Number(invoice.amountPaid)) {
         throw new BadRequestException(
@@ -2352,6 +2361,9 @@ export class InvoicesService {
           totalTaxAmount: taxTotal,
           gstBreakup: {
             ...(typeof invoice.gstBreakup === 'object' && invoice.gstBreakup !== null ? invoice.gstBreakup : {}),
+            ...metadata,
+            salesperson: dto.salesperson ?? (invoice.gstBreakup as any)?.salesperson,
+            referenceNo: dto.referenceNo ?? dto.orderNumber ?? (invoice.gstBreakup as any)?.referenceNo,
             notes: dto.notes ?? (invoice.gstBreakup as any)?.notes,
             termsConditions: dto.termsConditions ?? (invoice.gstBreakup as any)?.termsConditions,
             paymentTerms: dto.paymentTerms ?? (invoice.gstBreakup as any)?.paymentTerms,

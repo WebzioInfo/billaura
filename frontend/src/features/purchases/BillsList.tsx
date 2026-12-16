@@ -1,3 +1,4 @@
+import { RoundOffRow } from '@/shared/components/documents/RoundOffRow';
 import { useDraftValue } from '@/shared/hooks/useDraftValue';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -41,6 +42,7 @@ interface PurchaseItem {
 }
 
 interface Purchase {
+  gstBreakup?: { roundOff?: number };
   id: string;
   purchaseNo: string;
   vendorId: string;
@@ -623,6 +625,7 @@ export const BillsList: React.FC = () => {
                         <span>Taxes (GST)</span>
                         <span className="font-medium text-[#2B2F36]">₹{Number(selectedBill.taxTotal || 0).toFixed(2)}</span>
                       </div>
+                      <RoundOffRow value={selectedBill.gstBreakup?.roundOff} />
                       <div className="flex justify-between font-bold text-sm text-[#2B2F36] pt-1.5 border-t border-[#CBD5E1]">
                         <span>Total (₹)</span>
                         <span>₹{Number(selectedBill.grandTotal || 0).toFixed(2)}</span>

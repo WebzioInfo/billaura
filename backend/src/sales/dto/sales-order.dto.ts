@@ -1,5 +1,6 @@
 import {
   IsString,
+  IsBoolean,
   IsNotEmpty,
   IsOptional,
   IsEnum,
@@ -157,6 +158,10 @@ export class CreateSalesOrderDto {
   @IsNumber()
   @IsOptional()
   adjustment?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  autoRoundOff?: boolean;
 
   @IsString()
   @IsOptional()

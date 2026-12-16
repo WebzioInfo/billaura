@@ -1,3 +1,4 @@
+import { computeRoundOff } from '../common/utils/round-off.util';
 import { tenantLocation } from '../common/utils/supply-state';
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
@@ -201,9 +202,11 @@ export class PurchaseOrdersService {
       } else if (dto.tdsTcsType === 'TCS') {
         grandTotal += Number(dto.tdsTcsAmount || 0);
       }
-      grandTotal = Math.max(0, Math.round(grandTotal));
+      const rounded = computeRoundOff(Math.max(0, grandTotal));
+      grandTotal = rounded.finalTotal;
 
       const metadata = {
+        roundOff: rounded.roundOff,
         expectedDeliveryDate: dto.expectedDeliveryDate,
         warehouseId: dto.warehouseId,
         buyer: dto.buyer,
@@ -400,7 +403,9 @@ export class PurchaseOrdersService {
       const ttAmt = dto.tdsTcsAmount ?? newMeta.tdsTcsAmount ?? 0;
       if (ttType === 'TDS') grandTotal -= Number(ttAmt);
       else if (ttType === 'TCS') grandTotal += Number(ttAmt);
-      grandTotal = Math.max(0, Math.round(grandTotal));
+      const rounded = computeRoundOff(Math.max(0, grandTotal));
+      grandTotal = rounded.finalTotal;
+      newMeta.roundOff = rounded.roundOff;
 
       updateData.subTotal = subTotal;
       updateData.taxTotal = taxTotal;

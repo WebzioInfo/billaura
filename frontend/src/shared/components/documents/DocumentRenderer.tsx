@@ -1,4 +1,5 @@
 import React from 'react';
+import { SpreadsheetInvoiceDocument } from './SpreadsheetInvoiceDocument';
 import { DocumentTemplate } from '@/features/settings/types/template';
 import { SpreadsheetQuoteDocument } from './SpreadsheetQuoteDocument';
 
@@ -8,6 +9,17 @@ interface DocumentRendererProps {
 }
 
 export function DocumentRenderer({ template, data = {} }: DocumentRendererProps) {
+  if (template.theme === 'ledger-grid') {
+    const sample = {
+      invoiceNo: data.invoiceNo || 'INV-00042', date: data.date || new Date(), status: 'SENT',
+      businessPartner: { name: data.customerName || 'City Services', address: data.customerAddress || 'Market Street, Kochi' },
+      items: [{ description: 'Stainless steel probe', hsn: '90318025', qty: 5, unit: 'pcs', rate: 207, taxPercent: 18, taxAmount: 186.3 }],
+      subTotal: 1035, taxTotal: 186.30, cgstAmount: 93.15, sgstAmount: 93.15, grandTotal: 1221,
+      gstBreakup: { roundOff: -0.30 },
+    };
+    return <SpreadsheetInvoiceDocument invoice={data.invoice || sample} company={data.company}
+      template={template} showStatusRibbon={false} />;
+  }
   const isSpreadsheet =
     template.theme === 'spreadsheet' ||
     template.name === 'Spreadsheet Template' ||
@@ -64,15 +76,6 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
         gstin: '32ABDFB0485M1Z0',
         phone: '91-7510510947',
         email: 'biofixofficial@gmail.com',
-        bankAccounts: [
-          {
-            accountName: 'BIOFIX TECHNOLOGY',
-            accountNumber: '2510201002100',
-            bankName: 'FEDERAL BANK',
-            ifsc: 'FDRL0002510',
-            branch: 'KONDOTTY',
-          },
-        ],
       },
     };
 
@@ -420,15 +423,12 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
       <div className="mt-5 flex justify-between items-start gap-8">
         {/* Left Footer: Bank Details & Notes */}
         <div className="flex-1 space-y-4 text-[12px]">
-          {footerConfig.showBankDetails !== false && elements.showBankDetails && (
+          {footerConfig.showBankDetails !== false && elements.showBankDetails && typeof data.company?.bankDetails === 'string' && data.company.bankDetails.trim() && (
             <div className="bg-[#f8fafc] p-3 rounded-[4px] border border-[#e2e8f0]">
               <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-1.5">
                 Bank Details
               </h4>
-              <p className="text-[#333333]">Bank: HDFC Bank Ltd</p>
-              <p className="text-[#333333]">Account Name: Bill Aura ERP Pvt Ltd</p>
-              <p className="text-[#333333] font-mono">A/C No: 50200012345678</p>
-              <p className="text-[#333333] font-mono">IFSC: HDFC0000123 &bull; Branch: Nariman Point</p>
+              <p className="whitespace-pre-line">{data.company.bankDetails}</p>
             </div>
           )}
 

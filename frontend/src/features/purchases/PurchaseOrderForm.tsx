@@ -1,3 +1,4 @@
+import { computeRoundOff } from '@/shared/utils/roundOff';
 import { usePaymentTerms } from '@/shared/hooks/usePaymentTerms';
 import { InternalNumber } from '../security/internalAccess';
 import { ledgerOptionsQuery } from '../accounting/accountOptions';
@@ -356,8 +357,7 @@ export const PurchaseOrderForm: React.FC = () => {
     }
 
     exactGrandTotal = Math.max(0, exactGrandTotal);
-    const roundedGrandTotal = Math.round(exactGrandTotal);
-    const roundOff = Number((roundedGrandTotal - exactGrandTotal).toFixed(2));
+    const { finalTotal: roundedGrandTotal, roundOff } = computeRoundOff(exactGrandTotal, true);
 
     return {
       subtotal,
