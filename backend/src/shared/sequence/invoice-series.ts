@@ -58,6 +58,22 @@ async function readRules(db: Prisma.TransactionClient, companyId: string, docume
   };
 }
 
+export async function matchesInternalInvoiceNumber(
+  db: Prisma.TransactionClient, companyId: string, invoiceNo: string, now = new Date(),
+) {
+  const sequences = await db.documentSequence.findMany({
+    where: { companyId, documentType: { startsWith: 'INTERNAL:' } },
+    select: { prefix: true, suffix: true },
+  });
+  const number = invoiceNo.toUpperCase();
+  return sequences.some(rule => {
+    const prefix = expand(rule.prefix ?? '', now).toUpperCase();
+    const suffix = expand(rule.suffix ?? '', now).toUpperCase();
+    return number.startsWith(prefix) && number.endsWith(suffix)
+      && /^\d+$/.test(number.slice(prefix.length, number.length - suffix.length));
+  });
+}
+
 // Preview and allocation use the same rules, including manual and archived numbers.
 export async function invoiceSeries(db: Prisma.TransactionClient, companyId: string, documentType: InvoiceSeries,
   mode: 'preview' | 'allocate' | 'configure', input?: Rules, now = new Date()) {

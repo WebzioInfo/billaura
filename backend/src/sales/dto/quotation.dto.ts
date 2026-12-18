@@ -8,6 +8,7 @@ import {
   IsDateString,
   ArrayMinSize,
   IsEnum,
+  IsBoolean,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { PartialType } from "@nestjs/mapped-types";
@@ -104,6 +105,22 @@ export class CreateQuotationDto {
   @IsString()
   @IsOptional()
   placeOfSupply?: string;
+
+  @IsString()
+  @IsOptional()
+  billingAddress?: string;
+
+  @IsString()
+  @IsOptional()
+  shippingAddress?: string;
+
+  @IsString()
+  @IsOptional()
+  currency?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  autoRoundOff?: boolean;
 
   @IsString()
   @IsOptional()

@@ -152,6 +152,7 @@ export const erpInvalidate = {
     if (meta?.invoiceId) {
       queryClient.removeQueries({ queryKey: ['invoices', meta.invoiceId] });
       queryClient.removeQueries({ queryKey: ['invoice', meta.invoiceId] });
+      queryClient.invalidateQueries({ queryKey: ['sales-draft-edit', meta.invoiceId] });
       queryClient.invalidateQueries({ queryKey: ['journal-entries-reference'], refetchType: 'all' });
     }
 
@@ -177,6 +178,11 @@ export const erpInvalidate = {
     queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     queryClient.invalidateQueries({ queryKey: ['reports'] });
+    queryClient.invalidateQueries({ queryKey: ['trial-balance'] });
+    queryClient.invalidateQueries({ queryKey: ['profit-loss'] });
+    queryClient.invalidateQueries({ queryKey: ['balance-sheet'] });
+    queryClient.invalidateQueries({ queryKey: ['cash-flow'] });
+    queryClient.invalidateQueries({ queryKey: ['ledger-inquiry'] });
   },
 
   /**

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { supplyLocation } from '../common/utils/supply-state';
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
@@ -5,8 +6,7 @@ import { CreateQuotationDto, UpdateQuotationDto, QuotationQueryDto } from './dto
 import { getPagination, toPaginatedResult } from '../common/pagination';
 import { CompanyContext } from '../common/context/company-context';
 import { GSTEngine } from '../common/utils/gst-engine.util';
-import type { Prisma } from '@prisma/client';
-import { DocumentStatus } from '@prisma/client';
+import { DocumentStatus, Prisma } from '@prisma/client';
 import { SequenceService } from '../shared/sequence/sequence.service';
 
 @Injectable()
@@ -16,6 +16,22 @@ export class QuotationsService {
     private readonly sequenceService: SequenceService
   ) {}
 
+  private async convertedQuotationIds(companyId: string, quoteIds?: string[]) {
+    if (quoteIds?.length === 0) return [];
+    const filter = quoteIds
+      ? Prisma.sql`AND "gstBreakup"->>'sourceDocumentId' IN (${Prisma.join(quoteIds)})`
+      : Prisma.empty;
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT DISTINCT "gstBreakup"->>'sourceDocumentId' AS id
+      FROM invoices
+      WHERE "companyId" = ${companyId}
+        AND "gstBreakup"->>'sourceDocumentType' = 'QUOTATION'
+        AND "gstBreakup"->>'sourceDocumentId' IS NOT NULL
+        ${filter}
+    `;
+    return rows.map(row => row.id);
+  }
+
   async findAll(query: QuotationQueryDto) {
     const companyId = CompanyContext.getCompanyId();
     if (!companyId) {
@@ -23,11 +39,14 @@ export class QuotationsService {
     }
 
     const { skip, take } = getPagination(query);
+    const convertedIds = query.status ? await this.convertedQuotationIds(companyId) : undefined;
 
     const where: Prisma.QuotationWhereInput = {
       companyId,
       deletedAt: null,
-      ...(query.status ? { status: query.status } : {}),
+      ...(query.status === DocumentStatus.CONVERTED
+        ? { AND: [{ OR: [{ status: DocumentStatus.CONVERTED }, { id: { in: convertedIds } }] }] }
+        : query.status ? { status: query.status, id: { notIn: convertedIds } } : {}),
       ...(query.search
         ? {
             OR: [
@@ -53,7 +72,10 @@ export class QuotationsService {
       this.prisma.quotation.count({ where }),
     ]);
 
-    return toPaginatedResult(data, total, query);
+    const converted = new Set(convertedIds ?? await this.convertedQuotationIds(companyId, data.map(row => row.id)));
+    return toPaginatedResult(data.map(row => converted.has(row.id)
+      ? { ...row, status: DocumentStatus.CONVERTED }
+      : row), total, query);
   }
 
   async getSummary() {
@@ -161,8 +183,17 @@ export class QuotationsService {
     }
 
     const breakup = (quotation.gstBreakup as any) || {};
+    const [convertedId] = await this.convertedQuotationIds(companyId, [id]);
     return {
       ...quotation,
+      status: convertedId ? DocumentStatus.CONVERTED : quotation.status,
+      items: quotation.items.filter(item => !item.deletedAt).map(item => ({
+        ...item,
+        ...breakup.lineDetails?.[item.id],
+      })),
+      currency: breakup.currency,
+      autoRoundOff: breakup.autoRoundOff,
+      invoiceCategoryId: breakup.invoiceCategoryId,
       notes: breakup.notes || '',
       termsConditions: breakup.termsConditions || '',
       salesperson: breakup.salesperson || null,
@@ -220,6 +251,7 @@ export class QuotationsService {
       let totalSgst = 0;
       let totalIgst = 0;
       const itemsToCreate = [];
+      const lineDetails: Record<string, { discount: number; discountType: string; unit: string; taxPreference: string }> = {};
 
       for (const item of dto.items) {
         const product = await tx.product.findFirst({
@@ -251,7 +283,13 @@ export class QuotationsService {
         totalSgst += gstResult.sgstAmount;
         totalIgst += gstResult.igstAmount;
 
+        const lineId = randomUUID();
+        lineDetails[lineId] = {
+          discount, discountType: item.discountType || '%', unit: item.unit || '',
+          taxPreference: gstResult.taxPreference,
+        };
         itemsToCreate.push({
+          id: lineId,
           productId: product.id,
           description: item.description || product.name,
           qty,
@@ -279,6 +317,8 @@ export class QuotationsService {
           placeOfSupply: supplyLocation(dto.placeOfSupply, customer.placeOfSupply, customer.state, company?.state),
           companyStateCode: companyState || null,
           customerStateCode: supplyState || null,
+          billingAddress: dto.billingAddress,
+          shippingAddress: dto.shippingAddress,
           subTotal,
           taxTotal,
           grandTotal,
@@ -288,6 +328,9 @@ export class QuotationsService {
           cessAmount: 0,
           totalTaxAmount: taxTotal,
           gstBreakup: {
+            currency: dto.currency || 'INR',
+            autoRoundOff: dto.autoRoundOff ?? false,
+            lineDetails,
             notes: dto.notes || '',
             termsConditions: dto.termsConditions || '',
             invoiceCategoryId: dto.invoiceCategoryId || null,
@@ -314,6 +357,21 @@ export class QuotationsService {
     }
 
     const quotation = await this.findOne(id);
+    const previous = (quotation.gstBreakup as Prisma.JsonObject | null) ?? {};
+    const details: Prisma.InputJsonObject = {
+      ...previous,
+      notes: dto.notes ?? quotation.notes,
+      termsConditions: dto.termsConditions ?? quotation.termsConditions,
+      invoiceCategoryId: dto.invoiceCategoryId ?? quotation.invoiceCategoryId ?? null,
+      currency: dto.currency ?? quotation.currency ?? 'INR',
+      autoRoundOff: dto.autoRoundOff ?? quotation.autoRoundOff ?? false,
+      salesperson: dto.salesperson ?? quotation.salesperson,
+      salespersonId: dto.salespersonId ?? quotation.salespersonId,
+      referenceNo: dto.referenceNo ?? quotation.referenceNo,
+      subject: dto.subject ?? quotation.subject,
+      adjustment: dto.adjustment ?? quotation.adjustment,
+      expiryDate: dto.expiryDate ?? dto.dueDate ?? quotation.expiryDate,
+    };
 
     return this.prisma.$transaction(async (tx) => {
       // If items are being updated:
@@ -339,6 +397,7 @@ export class QuotationsService {
         let totalSgst = 0;
         let totalIgst = 0;
         const itemsToCreate = [];
+        const lineDetails: Record<string, { discount: number; discountType: string; unit: string; taxPreference: string }> = {};
 
         for (const item of dto.items) {
           const product = await tx.product.findFirst({
@@ -351,7 +410,8 @@ export class QuotationsService {
 
           const rate = Number(item.rate);
           const qty = Number(item.qty);
-          const lineTotal = rate * qty;
+          const discount = Number(item.discount || 0);
+          const lineTotal = Math.max(0, rate * qty - (item.discountType === 'fixed' ? discount : rate * qty * discount / 100));
           const taxRate = item.taxPercent !== undefined ? Number(item.taxPercent) : Number(product.gstRate || 18);
 
           const gstResult = GSTEngine.calculate({
@@ -368,7 +428,13 @@ export class QuotationsService {
           totalSgst += gstResult.sgstAmount;
           totalIgst += gstResult.igstAmount;
 
+          const lineId = randomUUID();
+          lineDetails[lineId] = {
+            discount, discountType: item.discountType || '%', unit: item.unit || '',
+            taxPreference: gstResult.taxPreference,
+          };
           itemsToCreate.push({
+            id: lineId,
             productId: product.id,
             description: item.description || product.name,
             qty,
@@ -397,16 +463,14 @@ export class QuotationsService {
             ...(dto.placeOfSupply && { placeOfSupply: dto.placeOfSupply }),
             subTotal,
             taxTotal,
-            grandTotal: subTotal + taxTotal,
+            grandTotal: Math.max(0, subTotal + taxTotal + Number(details.adjustment)),
             cgstAmount: totalCgst,
             sgstAmount: totalSgst,
             igstAmount: totalIgst,
             totalTaxAmount: taxTotal,
-            gstBreakup: {
-              notes: dto.notes || '',
-              termsConditions: dto.termsConditions || '',
-              invoiceCategoryId: dto.invoiceCategoryId || null,
-            },
+            billingAddress: dto.billingAddress,
+            shippingAddress: dto.shippingAddress,
+            gstBreakup: { ...details, lineDetails },
             items: {
               create: itemsToCreate,
             },
@@ -425,6 +489,10 @@ export class QuotationsService {
           ...(dto.templateId !== undefined && { templateId: dto.templateId }),
           ...(dto.customerId && { businessPartnerId: dto.customerId }),
           ...(dto.businessPartnerId && { businessPartnerId: dto.businessPartnerId }),
+          billingAddress: dto.billingAddress,
+          shippingAddress: dto.shippingAddress,
+          grandTotal: Math.max(0, Number(quotation.subTotal) + Number(quotation.taxTotal) + Number(details.adjustment)),
+          gstBreakup: details,
         },
         include: { items: { include: { product: true } }, businessPartner: true },
       });

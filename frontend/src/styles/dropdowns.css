@@ -80,6 +80,11 @@ select:disabled {
     appearance: base-select;
   }
 
+  /* Center the selected value in the same way as the background chevron. */
+  select:not([multiple]):is(:not([size]), [size="1"]) {
+    align-items: center;
+  }
+
   /* The trigger already has a chevron, including on browsers using the fallback. */
   select::picker-icon { display: none; }
 
@@ -136,7 +141,7 @@ select:disabled {
     outline-offset: -2px;
   }
   select:not([multiple]):is(:not([size]), [size="1"]) option:disabled { color: #778397; cursor: not-allowed; }
-  select optgroup::legend {
+  select optgroup > legend {
     color: #536580;
     font-size: 0.75rem;
     padding: 0.5rem 0.625rem 0.25rem;

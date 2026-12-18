@@ -378,7 +378,7 @@ export const SalesDashboard = () => {
   }, [paymentToRevert, queryClient]);
 
   const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val);
   };
 
   // Compute form totals watch

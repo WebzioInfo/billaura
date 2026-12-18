@@ -936,14 +936,16 @@ export class PurchasesService {
         tcsAmount = dto.tdsTcsAmount !== undefined ? Number(dto.tdsTcsAmount) : (subTotal * Number(dto.tdsTcsRate || 0)) / 100;
       }
 
-      const autoRoundOff = dto.autoRoundOff ?? (purchase.gstBreakup as any)?.autoRoundOff ?? false;
+      const existingMeta = (purchase.gstBreakup as any) || {};
+      const autoRoundOff = dto.autoRoundOff ?? existingMeta.autoRoundOff ?? (
+        Number.isInteger(Number(purchase.grandTotal)) && Boolean(Number(existingMeta.roundOff))
+      );
       const discount = Math.min(subTotal, Math.max(0, Number(dto.discountAmount || 0)));
       const { finalTotal: grandTotal, roundOff } = computeRoundOff(
         subTotal - discount + taxTotal + adjustment - tdsAmount + tcsAmount, autoRoundOff,
       );
       const newDocStatus = dto.status === 'DRAFT' ? 'DRAFT' : 'SENT';
 
-      const existingMeta = (purchase.gstBreakup as any) || {};
       const metaBundle = {
         ...existingMeta,
         ...(typeof dto.gstBreakup === 'object' ? dto.gstBreakup : {}),

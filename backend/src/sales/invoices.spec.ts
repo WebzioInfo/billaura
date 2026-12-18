@@ -7,7 +7,7 @@ import { CommissionsService } from '../commissions/commissions.service';
 import { SequenceService } from '../shared/sequence/sequence.service';
 import { PdfEngineService } from './pdf-engine.service';
 import { CompanyContext } from '../common/context/company-context';
-import { BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
+import { BadRequestException, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { CreateInvoiceDto } from './dto/invoice.dto';
 
 describe('InvoicesService - Production Test Matrix (Phase 15)', () => {
@@ -76,8 +76,18 @@ describe('InvoicesService - Production Test Matrix (Phase 15)', () => {
 
     mockTx = {
       $executeRaw: jest.fn(),
+      quotation: {
+        findFirst: jest.fn().mockResolvedValue({ businessPartnerId: mockCustomer.id, status: 'ACCEPTED' }),
+      },
+      department: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'lab', code: 'LAB' }),
+      },
       invoice: {
         findFirst: jest.fn().mockImplementation(({ where }) => {
+          if (where?.gstBreakup) {
+            return Promise.resolve(createdInvoices.find(i => i.companyId === where.companyId
+              && i.gstBreakup?.sourceDocumentId === where.gstBreakup.equals) || null);
+          }
           if (where?.OR && Array.isArray(where.OR)) {
             const idMatch = where.OR.find((cond: any) => cond.id)?.id;
             const invoiceNoMatch = where.OR.find((cond: any) => cond.invoiceNo)?.invoiceNo;
@@ -304,6 +314,7 @@ describe('InvoicesService - Production Test Matrix (Phase 15)', () => {
         delete: jest.fn().mockResolvedValue({ id: 'comm-1' }),
       },
       documentSequence: {
+        findMany: jest.fn().mockResolvedValue([]),
         upsert: jest.fn().mockResolvedValue({}),
         findUnique: jest.fn().mockResolvedValue(null),
         findFirst: jest.fn().mockResolvedValue(null),
@@ -438,6 +449,83 @@ describe('InvoicesService - Production Test Matrix (Phase 15)', () => {
     const pdf = PdfDataBuilder.fromInvoiceModel({ ...invoice, items: [], amountPaid: 25 }, mockCompany);
     expect(pdf.totals).toMatchObject({ grandTotal: total, roundOff, balanceDue: total - 25 });
     expect(journalTransactions[0].lines.reduce((sum: number, line: any) => sum + line.debit - line.credit, 0)).toBeCloseTo(0);
+  });
+
+  it('converts a quotation with mixed discounts, GST, addresses and currency exactly once', async () => {
+    const dto: CreateInvoiceDto = {
+      customerId: mockCustomer.id,
+      date: '2026-12-18',
+      sourceDocumentId: 'quote-1',
+      sourceDocumentType: 'QUOTATION',
+      invoiceNo: 'B2BF/quoted-sale',
+      invoiceType: 'TAX_INVOICE',
+      status: 'DRAFT',
+      placeOfSupply: '27',
+      autoRoundOff: false,
+      adjustment: 0.75,
+      currency: 'USD',
+      billingAddress: 'Billing address',
+      shippingAddress: 'Shipping address',
+      notes: 'Quotation notes',
+      termsConditions: 'Quotation terms',
+      items: [
+        { productId: mockProduct.id, qty: 2, rate: 100, discount: 10, discountType: '%', taxPercent: 18 },
+        { productId: mockServiceProduct.id, qty: 1, rate: 100, discount: 20, discountType: 'amount', taxPercent: 18, unit: 'Hours' },
+      ],
+    };
+    const invoice = await service.create(dto);
+    expect(invoice).toMatchObject({
+      status: 'DRAFT', subTotal: 260, taxTotal: 46.8, grandTotal: 307.55,
+      billingAddress: dto.billingAddress, shippingAddress: dto.shippingAddress,
+      gstBreakup: {
+        currency: 'USD', sourceDocumentId: 'quote-1', sourceDocumentType: 'QUOTATION',
+        notes: dto.notes, termsConditions: dto.termsConditions, autoRoundOff: false,
+      },
+    });
+    expect(mockTx.$executeRaw).toHaveBeenCalled();
+    const persistedLines = mockTx.invoice.create.mock.calls[0][0].data.items.create;
+    const pdf = PdfDataBuilder.fromInvoiceModel({ ...invoice, items: persistedLines }, mockCompany);
+    expect(pdf.totals.currency).toBe('$');
+    expect(pdf.items[1].unit).toBe('Hours');
+    await expect(service.create({ ...dto, invoiceNo: 'B2BF/another-number' })).rejects.toThrow('already been converted');
+    expect(createdInvoices).toHaveLength(1);
+  });
+
+  it('allows retry after invoice creation fails and rejects conversion of an unavailable quotation', async () => {
+    const dto: CreateInvoiceDto = {
+      customerId: mockCustomer.id, date: '2026-12-18', status: 'DRAFT',
+      sourceDocumentId: 'quote-2', sourceDocumentType: 'QUOTATION',
+      invoiceNo: 'B2BF/retry-sale',
+      items: [{ qty: 1, rate: 99, taxPercent: 0 }],
+    };
+    mockTx.quotation.findFirst.mockResolvedValueOnce(null);
+    await expect(service.create(dto)).rejects.toThrow('Source quotation was not found');
+    mockTx.invoice.create.mockRejectedValueOnce(new Error('Database error'));
+    await expect(service.create(dto)).rejects.toThrow('Database error');
+    expect(createdInvoices).toHaveLength(0);
+    await expect(service.create(dto)).resolves.toMatchObject({ invoiceNo: dto.invoiceNo });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(3);
+  });
+
+  it('requires internal access for department series and reserves custom internal prefixes', async () => {
+    const dto: CreateInvoiceDto = {
+      customerId: mockCustomer.id, date: '2026-12-18', status: 'DRAFT',
+      items: [{ qty: 1, rate: 99, taxPercent: 0 }],
+    };
+    mockTx.documentSequence.findMany.mockResolvedValue([{ prefix: 'LAB/', suffix: '' }]);
+    await CompanyContext.run(mockCompanyId, mockUserId, async () => {
+      CompanyContext.setInternalAccess(false);
+      await expect(service.create({ ...dto, internalDepartmentId: 'lab' })).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.create({ ...dto, invoiceNo: 'LAB/005' })).rejects.toBeInstanceOf(ForbiddenException);
+
+      CompanyContext.setInternalAccess(true, 'Invoice');
+      mockTx.documentSequence.findMany.mockResolvedValue([]);
+      mockTx.documentSequence.findUnique.mockImplementation(({ where }: any) =>
+        where.companyId_documentType.documentType === 'INTERNAL:lab'
+          ? { prefix: 'LAB/', suffix: '', currentNumber: 4, padding: 3, resetLogic: 'NEVER', lastGeneratedAt: new Date() }
+          : null);
+      await expect(service.create({ ...dto, internalDepartmentId: 'lab' })).resolves.toMatchObject({ invoiceNo: 'LAB/005' });
+    });
   });
 
   // TEST 2: B2B GST invoice, CGST + SGST (intra-state)

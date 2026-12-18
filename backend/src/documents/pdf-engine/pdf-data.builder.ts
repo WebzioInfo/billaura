@@ -1,7 +1,12 @@
+import { savedSalesRoundOff } from '../../common/utils/round-off.util';
 import { PdfDocumentData, PdfTaxBreakupItem, PdfLineItem } from './pdf-document.types';
 
-export function numberToWordsIndian(num: number): string {
-  if (isNaN(num) || num === 0) return 'Indian Rupee Zero Only';
+export function numberToWordsIndian(num: number, currency = 'INR'): string {
+  const currencyNames: Record<string, string> = { INR: 'Indian Rupee', USD: 'US Dollar', EUR: 'Euro', GBP: 'British Pound' };
+  const fractionNames: Record<string, string> = { INR: 'Paise', USD: 'Cents', EUR: 'Cents', GBP: 'Pence' };
+  const currencyName = currencyNames[currency] || currency;
+  const fractionName = fractionNames[currency] || 'Hundredths';
+  if (isNaN(num) || num === 0) return `${currencyName} Zero Only`;
 
   const ones = [
     '', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
@@ -46,10 +51,10 @@ export function numberToWordsIndian(num: number): string {
   if (rem > 0) result += convertThreeDigits(rem) + ' ';
 
   const intWords = result.trim() || 'Zero';
-  let finalStr = `Indian Rupee ${intWords}`;
+  let finalStr = `${currencyName} ${intWords}`;
 
   if (decimalPart > 0) {
-    finalStr += ' and ' + convertTwoDigits(decimalPart) + ' Paise';
+    finalStr += ' and ' + convertTwoDigits(decimalPart) + ' ' + fractionName;
   }
 
   return finalStr + ' Only';
@@ -69,6 +74,8 @@ export class PdfDataBuilder {
   static fromInvoiceModel(invoice: any, company: any, template?: any): PdfDocumentData {
     const docType = invoice.invoiceType || 'TAX_INVOICE';
     const gstBreakup: any = invoice.gstBreakup || {};
+    const currency: string = gstBreakup.currency || 'INR';
+    const symbols: Record<string, string> = { INR: '₹', USD: '$', EUR: '€', GBP: '£' };
     
     // Resolve logo based on template settings
     let logoSrc = company?.settings?.logoBase64 || company?.logo || null;
@@ -83,6 +90,11 @@ export class PdfDataBuilder {
     }
 
     const grandTotal = Number(invoice.grandTotal || 0);
+    const roundOff = gstBreakup.roundOff ?? (
+      invoice.subTotal != null && invoice.taxTotal != null
+        ? savedSalesRoundOff(Number(invoice.subTotal), Number(invoice.taxTotal), grandTotal, gstBreakup).roundOff
+        : 0
+    );
     const amountPaid = Number(invoice.amountPaid || 0);
     const balanceDue = Math.max(0, grandTotal - amountPaid);
 
@@ -121,7 +133,7 @@ export class PdfDataBuilder {
       const itemTotal = Number(item.total || 0);
       const taxPercent = Number(item.taxPercent || 0);
       const hsn = item.hsn || item.product?.hsnCode || item.product?.eInvoiceHsn || undefined;
-      const unit = item.unit || item.product?.unit || 'NOS';
+      const unit = gstBreakup.lineDetails?.[item.id]?.unit || item.unit || item.product?.unit || 'NOS';
 
       return {
         index: idx + 1,
@@ -236,12 +248,12 @@ export class PdfDataBuilder {
         adjustment: Number(gstBreakup.adjustment || 0),
         tdsTcsType: gstBreakup.tdsTcsType,
         tdsTcsAmount: Number(gstBreakup.tdsTcsAmount || 0),
-        roundOff: Number(gstBreakup.roundOff || 0),
+        roundOff: Number(roundOff),
         grandTotal,
         amountPaid,
         balanceDue,
-        amountInWords: numberToWordsIndian(grandTotal),
-        currency: '₹',
+        amountInWords: numberToWordsIndian(grandTotal, currency),
+        currency: symbols[currency] || currency,
       },
       taxBreakup: taxBreakup.length > 0 && taxTotal > 0 ? taxBreakup : undefined,
       template,

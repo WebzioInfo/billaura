@@ -46,7 +46,9 @@ const invoiceItemSchema = z.object({
   qty: z.coerce.number().min(0.0001, 'Qty must be greater than zero'),
   rate: z.coerce.number().min(0, 'Rate must be >= 0'),
   taxPercent: z.coerce.number().min(0).default(0),
-  discount: z.coerce.number().min(0).max(100, 'Discount must be <= 100').default(0),
+  discount: z.coerce.number().min(0).default(0),
+  discountType: z.enum(['%', 'amount']).optional(),
+  taxPreference: z.string().optional(),
   unit: z.string().optional(),
 });
 
@@ -70,6 +72,8 @@ const invoiceSchema = z.object({
   expectedShipmentDate: z.string().optional(),
   deliveryMethod: z.string().optional(),
   currency: z.string().default('INR'),
+  billingAddress: z.string().optional(),
+  shippingAddress: z.string().optional(),
   placeOfSupply: z.string().optional(),
   notes: z.string().optional(),
   termsConditions: z.string().optional(),
@@ -116,6 +120,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   const duplicateId = searchParams.get('duplicateId');
   const salesOrderId = searchParams.get('salesOrderId');
+  const quotationId = !isEditMode && initialDocType === 'INVOICE' ? searchParams.get('quotationId') : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [customerDrawerOpen, setCustomerDrawerOpen] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'DRAFT' | 'SENT'>('SENT');
@@ -245,11 +250,18 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const unlocked = useInternalAccess(state => Boolean(state.token));
   const newInvoice = docType === 'INVOICE' && !isEditMode;
   const internalId = unlocked && newInvoice ? watchedValues.internalDepartmentId : undefined;
+  useEffect(() => {
+    if (!unlocked && watchedValues.internalDepartmentId) {
+      setValue('internalDepartmentId', '');
+      setValue('invoiceNo', '');
+      setManualInvoice(false);
+    }
+  }, [unlocked, watchedValues.internalDepartmentId, setValue]);
   const [departmentChoice, setDepartmentChoice] = useState('');
   const [numberTab, setNumberTab] = useState<'Official' | 'Internal'>('Official');
   const departments = useQuery({
-    queryKey: ['invoice-departments'],
-    enabled: unlocked && newInvoice && (Boolean(internalId) || (isSettingsOpen && numberTab === 'Internal')),
+    queryKey: ['invoice-departments', owner?.companyId ?? owner?.tenantId, owner?.id],
+    enabled: unlocked && newInvoice,
     queryFn: async () => {
       const res = await apiClient.get<any>('/sequences/invoice-departments');
       const rows = res?.data?.data ?? res?.data ?? res;
@@ -285,7 +297,6 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     enabled: !isEditMode,
   });
 
-  const customers = useMemo(() => ensureArray(customersData), [customersData]);
   const products = useMemo(() => ensureArray(productsData), [productsData]);
   const employees = useMemo(() => ensureArray(employeesData), [employeesData]);
   const revenueAccounts = useMemo(() => ensureArray(revenueAccountsData), [revenueAccountsData]);
@@ -308,20 +319,95 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     staleTime: 0,
   });
 
+  const quoteQuery = useQuery({
+    queryKey: ['quotation-conversion', owner?.companyId ?? owner?.tenantId, quotationId],
+    enabled: Boolean(quotationId),
+    queryFn: async () => {
+      const res = await apiClient.get<any>(`/sales/quotations/${encodeURIComponent(quotationId!)}`);
+      const quote = res?.data?.data ?? res?.data ?? res;
+      if (quote?.id !== quotationId) throw new Error('Unable to load the source quotation.');
+      if (['CONVERTED', 'INVOICED'].includes(quote.status)) {
+        throw new Error('This quotation has already been converted into an invoice.');
+      }
+      return quote;
+    },
+  });
+  const quote = quoteQuery.data;
+  const quoteCustomer = quote?.businessPartner;
+  const customers = useMemo(() => {
+    const rows = ensureArray(customersData);
+    return quoteCustomer && !rows.some(row => row.id === quoteCustomer.id) ? [quoteCustomer, ...rows] : rows;
+  }, [customersData, quoteCustomer]);
+  const appliedQuote = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!quote || appliedQuote.current === quote.id) return;
+    appliedQuote.current = quote.id;
+    setValue('customerId', quote.businessPartnerId);
+    if (quote.placeOfSupply) {
+      setValue('placeOfSupply', supplyState(quote.placeOfSupply), { shouldDirty: true });
+    }
+    setValue('currency', quote.currency || quote.gstBreakup?.currency || quote.businessPartner?.currency || 'INR');
+    setValue('billingAddress', quote.billingAddress ?? quote.businessPartner?.address ?? undefined);
+    setValue('shippingAddress', quote.shippingAddress ?? quote.businessPartner?.shippingAddress ?? undefined);
+    setValue('referenceNo', quote.referenceNo || '');
+    setValue('orderNumber', quote.referenceNo || '');
+    setValue('subject', quote.subject || '');
+    setValue('salesperson', quote.salesperson || '');
+    setValue('invoiceCategoryId', quote.invoiceCategoryId || undefined);
+    if (quote.gstBreakup?.paymentTerms) setValue('paymentTerms', quote.gstBreakup.paymentTerms);
+    setValue('notes', quote.notes || '');
+    setValue('termsConditions', quote.termsConditions || '');
+    setValue('adjustment', Number(quote.adjustment ?? 0));
+    setValue('items', (quote.items || []).map((item: any) => {
+      const qty = Number(item.qty);
+      const rate = Number(item.rate);
+      const taxAmount = Number(item.taxAmount);
+      const taxable = Number(item.total) - taxAmount;
+      // Older quotes stored the discounted total but did not store the discount itself.
+      const previousDiscount = Math.max(0, Number((qty * rate - taxable).toFixed(2)));
+      const discount = Number(item.discount ?? (previousDiscount > 0.01 ? previousDiscount : 0));
+      const taxPercent = Number(item.taxPercent ?? 0);
+      const taxPreference = item.taxPreference ?? (taxAmount > 0 ? 'TAXABLE'
+        : taxable * taxPercent / 100 >= 0.01 ? 'EXEMPT' : undefined);
+      const taxExempt = ['EXEMPT', 'NIL_RATED', 'ZERO_RATED', 'NOT_APPLICABLE', 'NON_GST'].includes(taxPreference);
+      return {
+        productId: item.productId ?? '',
+        name: item.product?.name || item.description || '',
+        description: item.description || '',
+        qty,
+        rate,
+        taxPercent: taxExempt ? 0 : taxPercent,
+        taxPreference,
+        discount,
+        discountType: item.discountType === '%' ? '%' : 'amount',
+        unit: item.unit || item.product?.unit || 'Pcs',
+      };
+    }));
+  }, [quote, setValue]);
+
   const defaultTemplate = availableTemplates.find((t: any) => t.isDefault) ?? availableTemplates[0];
   const [requestedTemplate, setSelectedTemplateId] = useDraftValue<string>(draftData?.templateId ?? '', id);
   const selectedTemplateId = requestedTemplate && (!availableTemplates.length || availableTemplates.some((t: any) => t.id === requestedTemplate))
     ? requestedTemplate : defaultTemplate?.id ?? '';
-  const [autoRoundOff, setAutoRoundOff] = useDraftValue<boolean>(
-    draftData?.autoRoundOff ?? draftData?.gstBreakup?.autoRoundOff ?? true, id
+  const [rounding, setRounding] = useDraftValue(
+    {
+      auto: draftData
+        ? (draftData.autoRoundOff ?? draftData.gstBreakup?.autoRoundOff ?? false)
+        : (quote?.autoRoundOff ?? !quotationId),
+      manual: Number(draftData?.roundOff ?? draftData?.gstBreakup?.roundOff ?? 0),
+    },
+    id ?? quotationId,
   );
+  const autoRoundOff = rounding.auto;
+  const manualRoundOff = autoRoundOff ? 0 : rounding.manual;
 
   const isLoading =
     meLoading ||
     custLoading ||
     prodLoading ||
     (!isEditMode && docType !== 'INVOICE' && nextNoLoading) ||
-    (isEditMode && draftLoading);
+    (isEditMode && draftLoading) ||
+    (Boolean(quotationId) && quoteQuery.isPending);
 
   const numPadding = docType === 'INVOICE' ? nextNoData?.padding ?? 1 : 5;
   const numSuffix = docType === 'INVOICE' && docClassification === 'OFFICIAL' ? nextNoData?.resolvedSuffix ?? '' : '';
@@ -368,7 +454,11 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       if (draftData.placeOfSupply) setValue('placeOfSupply', draftData.placeOfSupply);
       if (draftData.date) setValue('date', new Date(draftData.date).toISOString().split('T')[0]);
       if (draftData.dueDate) setValue('dueDate', new Date(draftData.dueDate).toISOString().split('T')[0]);
-      if (draftData.currency) setValue('currency', draftData.currency);
+      setValue('billingAddress', draftData.billingAddress ?? undefined);
+      setValue('shippingAddress', draftData.shippingAddress ?? undefined);
+      if (draftData.currency || draftData.gstBreakup?.currency) {
+        setValue('currency', draftData.currency || draftData.gstBreakup.currency);
+      }
 
       const extraMeta =
         typeof draftData.gstBreakup === 'string'
@@ -404,8 +494,10 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
             qty: Number(it.qty ?? 1),
             rate: Number(it.rate || 0),
             taxPercent: Number(it.taxPercent ?? 18),
-            discount: 0,
-            unit: it.product?.unit || 'Pcs',
+            discount: Number(draftData.gstBreakup?.lineDetails?.[it.id]?.discount ?? 0),
+            discountType: draftData.gstBreakup?.lineDetails?.[it.id]?.discountType,
+            taxPreference: draftData.gstBreakup?.lineDetails?.[it.id]?.taxPreference,
+            unit: draftData.gstBreakup?.lineDetails?.[it.id]?.unit || it.product?.unit || 'Pcs',
           }))
         );
       }
@@ -457,7 +549,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   // Restore only once, before auto-saving further edits.
   const [savedFormState, setSavedFormState] = useState<any>(() => {
-    if (!isEditMode && !duplicateId && !salesOrderId) {
+    if (!isEditMode && !duplicateId && !salesOrderId && !quotationId) {
       try {
         const raw = sessionStorage.getItem(FORM_STORAGE_KEY);
         if (raw) {
@@ -508,8 +600,8 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   // Never persist internal details in browser storage.
   useEffect(() => {
-    if (unlocked) return;
-    if (!isEditMode && !duplicateId && !salesOrderId) {
+    if (unlocked || watchedValues.internalDepartmentId || /^INT-/i.test(watchedValues.invoiceNo || '')) return;
+    if (!isEditMode && !duplicateId && !salesOrderId && !quotationId) {
       const hasData =
         watchedValues.customerId ||
         (watchedValues.items && watchedValues.items.some((it: any) => it.productId || it.rate > 0));
@@ -517,7 +609,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         sessionStorage.setItem(FORM_STORAGE_KEY, JSON.stringify({ ...watchedValues, manualInvoice }));
       }
     }
-  }, [watchedValues, manualInvoice, isEditMode, duplicateId, salesOrderId, FORM_STORAGE_KEY]);
+  }, [watchedValues, manualInvoice, isEditMode, duplicateId, salesOrderId, quotationId, FORM_STORAGE_KEY, unlocked]);
 
   const customerId = watchedValues.customerId;
   const selectedPlaceOfSupply = watchedValues.placeOfSupply;
@@ -545,10 +637,10 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   const tenantState = supplyState(companyProfile?.state);
   useEffect(() => {
-    if (isEditMode || salesOrderData?.placeOfSupply || form.getFieldState('placeOfSupply').isDirty) return;
+    if (isEditMode || quote?.placeOfSupply || salesOrderData?.placeOfSupply || form.getFieldState('placeOfSupply').isDirty) return;
     const customer = customers.find(c => c.id === customerId);
     setValue('placeOfSupply', supplyState(customer?.placeOfSupply, customer?.state, tenantState));
-  }, [customerId, customers, tenantState, isEditMode, salesOrderData?.placeOfSupply, form, setValue]);
+  }, [customerId, customers, tenantState, isEditMode, quote?.placeOfSupply, salesOrderData?.placeOfSupply, form, setValue]);
 
   const selectedCustomer = useMemo(() => {
     return customers.find((c: any) => c.id === customerId);
@@ -584,11 +676,11 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       if (!item) return;
       const qty = Number(item.qty) || 0;
       const rate = Number(item.rate) || 0;
-      const discountPercent = Number(item.discount) || 0;
+      const discount = Number(item.discount) || 0;
       const taxRate = Number(item.taxPercent) || 0;
 
-      const lineTotal = rate * qty;
-      const lineDiscount = lineTotal * (discountPercent / 100);
+      const lineTotal = Number((rate * qty).toFixed(2));
+      const lineDiscount = item.discountType === 'amount' ? discount : Number((lineTotal * discount / 100).toFixed(2));
       const taxableValue = Math.max(0, Number((lineTotal - lineDiscount).toFixed(2)));
 
       const isNonGst =
@@ -629,7 +721,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       exactGrandTotal += Number(tdsTcsAmount || 0);
     }
 
-    const { finalTotal: roundedGrandTotal, roundOff } = computeRoundOff(Math.max(0, exactGrandTotal), autoRoundOff);
+    const exact = computeRoundOff(Math.max(0, exactGrandTotal), false).finalTotal;
+    const { finalTotal: roundedGrandTotal } = computeRoundOff(Math.max(0, exact + manualRoundOff), autoRoundOff);
+    const roundOff = Number((roundedGrandTotal - exact).toFixed(2));
 
     return {
       rawSubTotal,
@@ -652,6 +746,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     docType,
     adjustmentValue,
     autoRoundOff,
+    manualRoundOff,
     tdsTcsType,
     tdsTcsAmount,
   ]);
@@ -664,7 +759,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       const rate = Number(it.rate) || 0;
       const discount = Number(it.discount) || 0;
       const base = qty * rate;
-      const discountVal = (base * discount) / 100;
+      const discountVal = it.discountType === 'amount' ? discount : base * discount / 100;
       return {
         id: String(idx),
         productId: it.productId,
@@ -673,7 +768,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         quantity: qty,
         rate,
         discount,
-        discountType: '%',
+        discountType: it.discountType ?? '%',
         taxRate: Number(it.taxPercent) || 0,
         amount: Math.max(0, base - discountVal),
       };
@@ -682,11 +777,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
   const handleZohoItemsChange = (newRows: ZohoItemRow[]) => {
     const mapped = newRows.map((row) => {
-      let discPercent = Number(row.discount) || 0;
-      if (row.discountType === 'amount') {
-        const lineTotal = (Number(row.quantity) || 1) * (Number(row.rate) || 0);
-        discPercent = lineTotal > 0 ? ((Number(row.discount) || 0) / lineTotal) * 100 : 0;
-      }
+      const previous = items[Number(row.id)];
+      const sameProduct = previous?.productId === (row.productId || '');
+      const discount = Math.max(0, Number(row.discount) || 0);
       return {
         productId: row.productId || '',
         name: row.name ?? '',
@@ -694,8 +787,10 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         qty: Number(row.quantity) || 1,
         rate: Number(row.rate) || 0,
         taxPercent: Number(row.taxRate ?? 18),
-        discount: discPercent,
-        unit: 'Pcs',
+        discount: row.discountType === 'amount' ? discount : Math.min(100, discount),
+        discountType: row.discountType,
+        taxPreference: sameProduct ? previous?.taxPreference : undefined,
+        unit: (sameProduct ? previous?.unit : undefined) || 'Pcs',
       };
     });
     setValue('items', mapped, { shouldValidate: true, shouldDirty: true });
@@ -764,7 +859,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   };
 
   // Form Submission
-  const handleFormSubmit = async (data: InvoiceFormValues, allowNegativeStock = false) => {
+  const handleFormSubmit = async (data: InvoiceFormValues, allowNegativeStock = false, requestedStatus = submitStatus) => {
     setIsSubmitting(true);
     try {
       const isInvoiceDoc =
@@ -788,7 +883,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         return;
       }
       // Stock availability validation for stock-tracked products
-      if (!allowNegativeStock && submitStatus !== 'DRAFT' && docType !== 'QUOTATION' && docType !== 'CREDIT_NOTE') {
+      if (!allowNegativeStock && requestedStatus !== 'DRAFT' && docType !== 'QUOTATION' && docType !== 'CREDIT_NOTE') {
         const aggregatedQty = new Map<string, number>();
         for (const item of data.items) {
           if (item.productId) {
@@ -845,6 +940,12 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         customerId: data.customerId,
         businessPartnerId: data.customerId,
         templateId: selectedTemplateId || undefined,
+        ...((docType === 'INVOICE' || docType === 'QUOTATION') && {
+          currency: data.currency,
+          billingAddress: data.billingAddress,
+          shippingAddress: data.shippingAddress,
+        }),
+        ...(quotationId && { sourceDocumentType: 'QUOTATION', sourceDocumentId: quotationId }),
         invoiceNo: explicitNumber,
         documentNo: explicitNumber,
         date: data.date && !isNaN(new Date(data.date).getTime())
@@ -856,7 +957,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         invoiceType: backendType,
         salesAccountId: data.salesAccountId || undefined,
         placeOfSupply: data.placeOfSupply,
-        status: submitStatus,
+        status: requestedStatus,
         invoiceCategoryId: data.invoiceCategoryId,
         taxTreatmentId: data.taxTreatmentId,
         numberingSeriesId: data.numberingSeriesId,
@@ -873,23 +974,26 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         deliveryMethod: data.deliveryMethod || undefined,
         adjustment: data.adjustment,
         autoRoundOff,
+        ...((docType === 'INVOICE' && manualRoundOff) ? { roundOff: manualRoundOff } : {}),
         tdsTcsType: data.tdsTcsType,
         tdsTcsAmount: data.tdsTcsAmount,
         items: data.items.map((item) => {
-          const discountPercent = Number(item.discount) || 0;
+          const discount = Number(item.discount) || 0;
           const rate = Number(item.rate);
-          const originalLineTotal = rate * Number(item.qty);
-          const lineDiscount = originalLineTotal * (discountPercent / 100);
-          const finalTaxableRate = (originalLineTotal - lineDiscount) / Number(item.qty);
-
+          const qty = Number(item.qty);
+          const lineDiscount = item.discountType === 'amount' ? discount : rate * qty * discount / 100;
+          const supportsDiscount = docType === 'INVOICE' || docType === 'QUOTATION';
           return {
-            productId: item.productId,
-            description:
-              discountPercent > 0
-                ? `${item.description || item.name || ''} (Discount ${discountPercent}%)`
-                : (item.description || item.name || ''),
-            qty: Number(item.qty),
-            rate: finalTaxableRate,
+            productId: item.productId || undefined,
+            description: item.description || item.name || '',
+            qty,
+            rate: supportsDiscount ? rate : Math.max(0, rate - lineDiscount / qty),
+            ...(supportsDiscount && {
+              discount,
+              discountType: item.discountType === 'amount' && docType === 'QUOTATION' ? 'fixed' : item.discountType,
+              unit: item.unit,
+            }),
+            ...(docType === 'INVOICE' && { taxPreference: item.taxPreference }),
             taxPercent:
               data.invoiceType === 'NO_TAX' ||
                 docType === 'BILL_OF_SUPPLY' ||
@@ -941,7 +1045,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         await queryClient.invalidateQueries({ queryKey: ['stocks'] });
         sessionStorage.removeItem(FORM_STORAGE_KEY);
         notification.success(
-          submitStatus === 'DRAFT'
+          requestedStatus === 'DRAFT'
             ? 'Draft updated successfully!'
             : 'Draft finalized and document issued successfully!'
         );
@@ -951,12 +1055,19 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
 
       const createdDoc: any = await apiClient.post(endpoint, actualPayload);
       resPayload = createdDoc?.data?.data || createdDoc?.data || createdDoc;
-      sessionStorage.removeItem(FORM_STORAGE_KEY);
+      if (quotationId) {
+        await queryClient.invalidateQueries({ queryKey: ['quotation', quotationId] });
+        await queryClient.invalidateQueries({ queryKey: ['quotations-list-pane'] });
+        await queryClient.invalidateQueries({ queryKey: ['quotations'] });
+        await queryClient.invalidateQueries({ queryKey: ['quotation-conversion'] });
+      } else {
+        sessionStorage.removeItem(FORM_STORAGE_KEY);
+      }
 
       if (docType === 'QUOTATION') {
         await queryClient.invalidateQueries({ queryKey: ['quotations'] });
         notification.success(
-          submitStatus === 'DRAFT' ? 'Quote draft saved successfully!' : 'Quote created and issued!'
+          requestedStatus === 'DRAFT' ? 'Quote draft saved successfully!' : 'Quote created and issued!'
         );
         navigate(resPayload?.id ? `/quotations/${resPayload.id}` : '/quotations');
       } else if (docType === 'SALES_ORDER') {
@@ -972,7 +1083,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
         await queryClient.invalidateQueries({ queryKey: ['products'] });
         await queryClient.invalidateQueries({ queryKey: ['stocks'] });
         notification.success(
-          submitStatus === 'DRAFT'
+          requestedStatus === 'DRAFT'
             ? 'Invoice draft saved successfully!'
             : 'Invoice created and issued successfully!'
         );
@@ -1023,6 +1134,16 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
     );
   }
 
+  if (quotationId && quoteQuery.isError) {
+    return (
+      <div className="p-6 space-y-3" role="alert">
+        <p>{quoteQuery.error.message || 'Unable to load the source quotation.'}</p>
+        <button type="button" className="text-blue-700" onClick={() => void quoteQuery.refetch()}>Retry</button>
+        <button type="button" className="ml-4 text-blue-700" onClick={() => navigate(`/quotations/${quotationId}`)}>Back to quotation</button>
+      </div>
+    );
+  }
+
   // Header Band
   const headerBand = (
     <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -1039,6 +1160,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
             value: c.id,
             description: c.phone || c.email || (c.city ? `${c.city}, ${c.state || ''}` : c.state) || undefined,
           })}
+          disabled={Boolean(quotationId)}
           placeholder="Select or add a customer"
           searchPlaceholder="Search"
           error={errors.customerId?.message as string}
@@ -1067,7 +1189,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                 </div>
                 <div className="text-[#21263C] leading-relaxed whitespace-pre-line">
                   {[
-                    selectedCustomer.billingAddress || selectedCustomer.address,
+                    watchedValues.billingAddress || selectedCustomer.billingAddress || selectedCustomer.address,
                     [selectedCustomer.city, selectedCustomer.state, selectedCustomer.pinCode || selectedCustomer.pincode]
                       .filter(Boolean)
                       .join(', '),
@@ -1108,9 +1230,9 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                   Shipping Address
                 </div>
                 <div className="text-[#21263C] leading-relaxed whitespace-pre-line">
-                  {selectedCustomer.shippingAddress ||
+                  {watchedValues.shippingAddress || selectedCustomer.shippingAddress ||
                     [
-                      selectedCustomer.billingAddress || selectedCustomer.address,
+                      watchedValues.billingAddress || selectedCustomer.billingAddress || selectedCustomer.address,
                       [selectedCustomer.city, selectedCustomer.state, selectedCustomer.pinCode || selectedCustomer.pincode]
                         .filter(Boolean)
                         .join(', '),
@@ -1219,13 +1341,13 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                 <div>
                   <div className="text-[11px] text-[#64697D] mb-0.5">Billing Address</div>
                   <div className="text-[#21263C] whitespace-pre-line">
-                    {selectedCustomer.billingAddress || selectedCustomer.address || '—'}
+                    {watchedValues.billingAddress || selectedCustomer.billingAddress || selectedCustomer.address || '—'}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11px] text-[#64697D] mb-0.5">Shipping Address</div>
                   <div className="text-[#21263C] whitespace-pre-line">
-                    {selectedCustomer.shippingAddress || 'No Shipping Address'}
+                    {watchedValues.shippingAddress || selectedCustomer.shippingAddress || 'No Shipping Address'}
                   </div>
                 </div>
               </div>
@@ -1651,16 +1773,27 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
                 {docType === 'INVOICE' && !isEditMode && invoiceType !== 'NO_TAX' ? (
                   <span className="flex items-center gap-2 text-slate-800">
                     Invoice series
-                    <select aria-label="Invoice series" value={invoiceType}
+                    <select aria-label="Invoice series" value={internalId ? `INTERNAL:${internalId}` : invoiceType}
                       className="rounded border border-blue-200 bg-blue-50 px-2 py-1 text-blue-800"
                       onChange={e => {
-                        const type = e.target.value as 'B2B' | 'B2C';
-                        setSeriesChoice({ customerId, type });
-                        setValue('invoiceType', type, { shouldDirty: true });
+                        const value = e.target.value;
+                        const departmentId = unlocked && value.startsWith('INTERNAL:') ? value.slice(9) : '';
+                        setValue('internalDepartmentId', departmentId, { shouldDirty: true });
+                        if (value === 'B2B' || value === 'B2C') {
+                          setSeriesChoice({ customerId, type: value });
+                          setValue('invoiceType', value, { shouldDirty: true });
+                        }
                         setManualInvoice(false);
                       }}>
                       <option value="B2B">B2B</option>
                       <option value="B2C">B2C</option>
+                      {unlocked && Boolean(departments.data?.length) && (
+                        <optgroup label="Internal">
+                          {departments.data?.map(row => (
+                            <option key={row.id} value={`INTERNAL:${row.id}`}>{row.name}</option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                   </span>
                 ) : <span>Invoice# <span className="text-[#DC2626]">*</span></span>}
@@ -1913,7 +2046,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
       onAdjustmentChange={(val) => setValue('adjustment', val)}
       roundOff={totals.roundOff}
       autoRoundOff={autoRoundOff}
-      onAutoRoundOffChange={setAutoRoundOff}
+      onAutoRoundOffChange={auto => setRounding({ auto, manual: 0 })}
       total={totals.grandTotal}
       currencySymbol={currencySymbol}
     />
@@ -1993,7 +2126,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
               : 'Save and Send ▾',
           onClick: () => {
             setSubmitStatus('SENT');
-            handleSubmit(onSubmit)();
+            handleSubmit(data => handleFormSubmit(data, false, 'SENT'))();
           },
           loading: isSubmitting && submitStatus === 'SENT',
           disabled: isSubmitting,
@@ -2004,7 +2137,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
           label: 'Save as Draft',
           onClick: () => {
             setSubmitStatus('DRAFT');
-            handleSubmit(onSubmit)();
+            handleSubmit(data => handleFormSubmit(data, false, 'DRAFT'))();
           },
           disabled: isSubmitting,
         },

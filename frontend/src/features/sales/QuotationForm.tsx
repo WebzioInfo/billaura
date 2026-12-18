@@ -221,7 +221,7 @@ export const QuotationForm: React.FC = () => {
                 rate: Number(it.rate || 0),
                 discount: Number(it.discount || 0),
                 discountType: it.discountType || '%',
-                taxPercent: Number(it.taxPercent || 18),
+                taxPercent: Number(it.taxPercent ?? 18),
                 taxName: it.taxName || `GST ${it.taxPercent || 18}% (${it.taxPercent || 18}%)`,
                 amount: Number(it.total || 0),
                 unit: it.unit || it.product?.unit || 'pcs',

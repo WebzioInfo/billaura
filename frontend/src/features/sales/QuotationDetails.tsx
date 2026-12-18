@@ -181,7 +181,7 @@ export const QuotationDetails: React.FC = () => {
   // Actions
   const handleConvertToInvoice = () => {
     if (!quotation) return;
-    navigate(`/invoices/new?customerId=${quotation.businessPartnerId}&quotationId=${quotation.id}`);
+    navigate(`/invoices/new?quotationId=${encodeURIComponent(quotation.id)}`);
   };
 
   const handlePrint = () => {
@@ -218,7 +218,7 @@ export const QuotationDetails: React.FC = () => {
 
   const bp = quotation?.businessPartner || {};
   const items: any[] = quotation?.items || [];
-  const status = (quotation?.status || 'DRAFT').toUpperCase();
+  const status = quotation?.status === 'CONVERTED' ? 'INVOICED' : (quotation?.status || 'DRAFT').toUpperCase();
   const gstBreakup = quotation?.gstBreakup || {};
 
   // Status Badge Colors (Part 1d)

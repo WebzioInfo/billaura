@@ -104,6 +104,10 @@ export class CreateInvoiceDto {
 
   @IsString()
   @IsOptional()
+  currency?: string;
+
+  @IsString()
+  @IsOptional()
   shippingAddress?: string;
 
   @IsNumber()

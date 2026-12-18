@@ -271,7 +271,9 @@ export const BillForm: React.FC = () => {
       if (existingBill.termsConditions) setValue('termsConditions', existingBill.termsConditions);
       setValue('discount', Number(existingBill.discount || 0));
       setValue('discountType', existingBill.discountType || '%');
-      setAutoRoundOff(existingBill.gstBreakup?.autoRoundOff ?? true);
+      setAutoRoundOff(existingBill.gstBreakup?.autoRoundOff ?? (
+        Number.isInteger(Number(existingBill.grandTotal)) && Boolean(Number(existingBill.gstBreakup?.roundOff))
+      ));
       if (existingBill.adjustment !== undefined) setValue('adjustment', Number(existingBill.adjustment));
       if (existingBill.tdsTcsType) setValue('tdsTcsType', existingBill.tdsTcsType);
       if (existingBill.tdsTcsRate) setValue('tdsTcsRate', Number(existingBill.tdsTcsRate));

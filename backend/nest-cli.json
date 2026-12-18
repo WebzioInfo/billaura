@@ -5,7 +5,8 @@
   "compilerOptions": {
     "deleteOutDir": false,
     "webpack": false,
-    "tsConfigPath": "tsconfig.build.json"
+    "tsConfigPath": "tsconfig.build.json",
+    "assets": ["documents/pdf-engine/load-react-pdf.cjs"]
   }
 }
 

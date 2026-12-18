@@ -72,7 +72,10 @@ async function bootstrap() {
   }
 
   try {
-    AppModule = require(path.join(resolvedBase, 'app.module.js')).AppModule;
+    // Trace the normal deployment entry and its dependency graph.
+    AppModule = resolvedBase === path.resolve(__dirname, '../dist')
+      ? require('../dist/app.module.js').AppModule
+      : require(path.join(resolvedBase, 'app.module.js')).AppModule;
     AllExceptionsFilter = require(path.join(resolvedBase, 'common/filters/all-exceptions.filter.js')).AllExceptionsFilter;
     ResponseEnvelopeInterceptor = require(path.join(resolvedBase, 'common/interceptors/response-envelope.interceptor.js')).ResponseEnvelopeInterceptor;
     RequestContextInterceptor = require(path.join(resolvedBase, 'common/interceptors/request-context.interceptor.js')).RequestContextInterceptor;

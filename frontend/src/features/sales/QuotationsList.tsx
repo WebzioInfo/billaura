@@ -21,7 +21,7 @@ const QUOTE_VIEWS: ZohoViewOption[] = [
   { id: 'DRAFT', label: 'Draft' },
   { id: 'SENT', label: 'Sent' },
   { id: 'ACCEPTED', label: 'Accepted' },
-  { id: 'INVOICED', label: 'Invoiced' },
+  { id: 'CONVERTED', label: 'Invoiced' },
   { id: 'DECLINED', label: 'Declined' },
 ];
 
@@ -324,7 +324,7 @@ export const QuotationsList: React.FC = () => {
   };
 
   const handleConvertToInvoice = (quote: any) => {
-    navigate(`/invoices/new?customerId=${quote.businessPartnerId || quote.customerId}&quotationId=${quote.id}`);
+    navigate(`/invoices/new?quotationId=${encodeURIComponent(quote.id)}`);
   };
 
   // Open Customize Columns dialog
@@ -388,14 +388,16 @@ export const QuotationsList: React.FC = () => {
                 <span>Print</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => handleConvertToInvoice(selectedQuote)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#408DFB] hover:bg-[#2563EB] text-white rounded-[4px] text-xs font-semibold cursor-pointer shadow-none transition-colors"
-              >
-                <FileCheck className="w-3.5 h-3.5" />
-                <span>Convert to Invoice</span>
-              </button>
+              {!['CONVERTED', 'INVOICED'].includes(selectedQuote.status) && (
+                <button
+                  type="button"
+                  onClick={() => handleConvertToInvoice(selectedQuote)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#408DFB] hover:bg-[#2563EB] text-white rounded-[4px] text-xs font-semibold cursor-pointer shadow-none transition-colors"
+                >
+                  <FileCheck className="w-3.5 h-3.5" />
+                  <span>Convert to Invoice</span>
+                </button>
+              )}
 
               <button
                 type="button"

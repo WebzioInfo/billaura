@@ -1,6 +1,7 @@
-import { salesTotals } from '../common/utils/round-off.util';
+import { randomUUID } from 'node:crypto';
+import { salesTotals, savedSalesRoundOff } from '../common/utils/round-off.util';
 import { supplyLocation } from '../common/utils/supply-state';
-import { invoiceSeries, isInvoiceSeries } from '../shared/sequence/invoice-series';
+import { invoiceSeries, isInvoiceSeries, matchesInternalInvoiceNumber } from '../shared/sequence/invoice-series';
 import { Injectable, NotFoundException, ConflictException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 import { Response } from 'express';
 import { PrismaService } from '../database/prisma.service';
@@ -595,6 +596,7 @@ export class InvoicesService {
 
     return {
       ...invoice,
+      ...savedSalesRoundOff(Number(invoice.subTotal), Number(invoice.taxTotal), Number(invoice.grandTotal), gstBreakupParsed),
       paymentTerms: (invoice as any).paymentTerms || gstBreakupParsed?.paymentTerms || 'Due on Receipt',
       ...archiveInfo,
       journalEntries,
@@ -1222,10 +1224,39 @@ export class InvoicesService {
     const execute = async (tx: Prisma.TransactionClient) => {
       const docType = this.normalizeInvoiceType(dto.invoiceType || dto.documentType);
 
+      if (dto.sourceDocumentType?.toUpperCase() === 'QUOTATION') {
+        if (!dto.sourceDocumentId || !['TAX_INVOICE', 'RETAIL_INVOICE'].includes(docType)) {
+          throw new BadRequestException('Select a quotation to convert into an invoice.');
+        }
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'quote-invoice:' + companyId + ':' + dto.sourceDocumentId}, 0))`;
+        const quote = await tx.quotation.findFirst({
+          where: { id: dto.sourceDocumentId, companyId, deletedAt: null },
+          select: { businessPartnerId: true, status: true },
+        });
+        if (!quote) throw new NotFoundException('Source quotation was not found.');
+        if (quote.businessPartnerId !== partnerId) {
+          throw new BadRequestException('Use the customer from the source quotation.');
+        }
+        const converted = await CompanyContext.withCompleteNumbers(() => tx.invoice.findFirst({
+          where: {
+            companyId,
+            gstBreakup: { path: ['sourceDocumentId'], equals: dto.sourceDocumentId },
+            AND: { gstBreakup: { path: ['sourceDocumentType'], equals: 'QUOTATION' } },
+          },
+          select: { id: true },
+        }));
+        if (converted || quote.status === 'CONVERTED') {
+          throw new ConflictException('This quotation has already been converted into an invoice.');
+        }
+      }
+
       // 1. Concurrency-Safe Document Sequence Allocation
       let invoiceNo = (dto.invoiceNo || dto.documentNo || dto.docNo)?.trim();
       if (dto.internalDepartmentId) {
-        if (invoiceNo) throw new BadRequestException('Department numbers are assigned automatically.');
+        if (!CompanyContext.access()?.unlocked) throw new ForbiddenException('Internal access required');
+        if (!['TAX_INVOICE', 'RETAIL_INVOICE'].includes(docType) || invoiceNo) {
+          throw new BadRequestException('Department numbers are assigned automatically to B2B and B2C invoices.');
+        }
         invoiceNo = (await invoiceSeries(tx, companyId, `INTERNAL:${dto.internalDepartmentId}`, 'allocate')).nextNumber;
       } else if (!invoiceNo && isInvoiceSeries(docType)) {
         invoiceNo = (await invoiceSeries(tx, companyId, docType, 'allocate')).nextNumber;
@@ -1237,6 +1268,10 @@ export class InvoicesService {
         );
         invoiceNo = nextResult.nextNumber;
       } else {
+        if (CompanyContext.access()?.unlocked === false &&
+          (/^INT-/i.test(invoiceNo) || await matchesInternalInvoiceNumber(tx, companyId, invoiceNo))) {
+          throw new ForbiddenException('Internal access required');
+        }
         // Validate uniqueness if manually provided (including archived/soft-deleted records due to statutory audit trail)
         const existing = await tx.invoice.findFirst({
           where: { companyId, invoiceNo },
@@ -1327,6 +1362,7 @@ export class InvoicesService {
       let totalIgst = 0;
       let totalCess = 0;
       const itemsToCreate = [];
+      const lineDetails: Record<string, Prisma.InputJsonObject> = {};
       const lineAccountingDetails: {
         productId?: string | null;
         productName?: string;
@@ -1401,7 +1437,15 @@ export class InvoicesService {
         totalIgst += gstResult.igstAmount;
         totalCess += gstResult.cessAmount;
 
+        const lineId = randomUUID();
+        lineDetails[lineId] = {
+          discount: Number(item.discount || 0),
+          discountType: item.discountType === 'amount' ? 'amount' : '%',
+          taxPreference: lineTaxPref,
+          unit: item.unit || null,
+        };
         itemsToCreate.push({
+          id: lineId,
           productId: product?.id || null,
           description: item.description || product?.name || 'Item',
           qty,
@@ -1431,7 +1475,7 @@ export class InvoicesService {
       const taxTotal = isInterState
         ? Number((totalIgst + totalCess).toFixed(2))
         : Number((totalCgst + totalSgst + totalCess).toFixed(2));
-      const totals = salesTotals(subTotal, taxTotal, dto);
+      const totals = salesTotals(subTotal, taxTotal, { ...dto, roundOff: undefined });
       let grandTotal = totals.grandTotal;
       // Older clients sent a total or an explicit adjustment instead of the switch.
       if (dto.autoRoundOff == null) {
@@ -1500,6 +1544,8 @@ export class InvoicesService {
             commissionRecordId,
             templateId: dto.templateId || undefined,
             invoiceNo: invoiceNo || '',
+            billingAddress: dto.billingAddress,
+            shippingAddress: dto.shippingAddress,
             invoiceType: docType,
             placeOfSupply: supplyLocation(dto.placeOfSupply, customer.placeOfSupply, customer.state, company?.state),
             date: invoiceDate,
@@ -1523,7 +1569,9 @@ export class InvoicesService {
               paymentReference: dto.paymentReference,
               paymentTerms: dto.paymentTerms,
               sourceDocumentId: dto.sourceDocumentId,
-              sourceDocumentType: dto.sourceDocumentType,
+              sourceDocumentType: dto.sourceDocumentType?.toUpperCase(),
+              currency: dto.currency,
+              lineDetails,
               reason: dto.reason,
               subject: dto.subject,
               salesperson: dto.salesperson,
@@ -2223,7 +2271,8 @@ export class InvoicesService {
         qty: Number(it.qty),
         rate: Number(it.rate),
         taxPercent: Number(it.taxPercent),
-        taxPreference: it.taxPreference,
+        ...((invoice.gstBreakup as any)?.lineDetails?.[it.id] || {}),
+        taxPreference: (invoice.gstBreakup as any)?.lineDetails?.[it.id]?.taxPreference ?? it.taxPreference,
       }))) || [];
 
       if (!itemsSource || itemsSource.length === 0) {
@@ -2231,6 +2280,7 @@ export class InvoicesService {
       }
 
       const itemsToCreate: any[] = [];
+      const lineDetails: Record<string, Prisma.InputJsonObject> = {};
       const lineAccountingDetails: {
         productId?: string | null;
         productName?: string;
@@ -2260,7 +2310,12 @@ export class InvoicesService {
           });
         }
 
-        const lineTotal = Number((qty * rate).toFixed(2));
+        const rawLineTotal = Number((qty * rate).toFixed(2));
+        const discount = 'discount' in item ? Number(item.discount || 0) : 0;
+        const lineDiscount = 'discountType' in item && item.discountType === 'amount'
+          ? discount
+          : Number((rawLineTotal * discount / 100).toFixed(2));
+        const lineTotal = Math.max(0, Number((rawLineTotal - lineDiscount).toFixed(2)));
         let lineTaxPref = item.taxPreference || overrideTaxPref || product?.taxPreference || bpTaxPreference;
         if (docType === 'BILL_OF_SUPPLY') {
           lineTaxPref = 'EXEMPT';
@@ -2288,7 +2343,15 @@ export class InvoicesService {
         totalIgst += gstResult.igstAmount;
         totalCess += gstResult.cessAmount;
 
+        const lineId = randomUUID();
+        lineDetails[lineId] = {
+          discount: Number(item.discount || 0),
+          discountType: item.discountType === 'amount' ? 'amount' : '%',
+          taxPreference: lineTaxPref,
+          unit: item.unit || null,
+        };
         itemsToCreate.push({
+          id: lineId,
           productId: product?.id || null,
           description: item.description || product?.name || 'Item',
           qty,
@@ -2318,7 +2381,11 @@ export class InvoicesService {
       const taxTotal = isInterState
         ? Number((totalIgst + totalCess).toFixed(2))
         : Number((totalCgst + totalSgst + totalCess).toFixed(2));
-      const { grandTotal, metadata } = salesTotals(subTotal, taxTotal, dto, (invoice.gstBreakup as any) || {});
+      const { grandTotal, metadata } = salesTotals(subTotal, taxTotal, dto, {
+        ...((invoice.gstBreakup as any) || {}),
+        autoRoundOff: invoice.autoRoundOff,
+        roundOff: invoice.roundOff,
+      });
 
       if (Number(invoice.amountPaid) > 0 && grandTotal < Number(invoice.amountPaid)) {
         throw new BadRequestException(
@@ -2346,6 +2413,8 @@ export class InvoicesService {
         data: {
           businessPartnerId: partnerId,
           templateId: dto.templateId !== undefined ? dto.templateId : undefined,
+          billingAddress: dto.billingAddress,
+          shippingAddress: dto.shippingAddress,
           placeOfSupply: dto.placeOfSupply || invoice.placeOfSupply,
           date: invoiceDate,
           dueDate: dueDate,
@@ -2367,6 +2436,8 @@ export class InvoicesService {
             notes: dto.notes ?? (invoice.gstBreakup as any)?.notes,
             termsConditions: dto.termsConditions ?? (invoice.gstBreakup as any)?.termsConditions,
             paymentTerms: dto.paymentTerms ?? (invoice.gstBreakup as any)?.paymentTerms,
+            currency: dto.currency ?? (invoice.gstBreakup as any)?.currency,
+            lineDetails,
           },
           categorySnapshot: categorySnapshot as unknown as Prisma.InputJsonValue,
           taxSnapshot: (taxSnapshot || {
