@@ -2610,7 +2610,7 @@ export class InvoicesService {
       }
 
       return updated;
-    });
+    }, { timeout: 35000, maxWait: 10000 });
   }
 
   async restore(id: string, userId?: string, reason?: string) {
