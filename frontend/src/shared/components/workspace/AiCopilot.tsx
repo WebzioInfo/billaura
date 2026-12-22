@@ -29,7 +29,7 @@ export const AiCopilot = () => {
           <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-4 text-white flex justify-between items-center">
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5" />
-              <h3 className="font-semibold">Bill Aura Copilot</h3>
+              <h3 className="font-semibold">BillZio Copilot</h3>
             </div>
             <button onClick={() => setIsOpen(false)} className="text-white/80 hover:text-white">
               <X className="w-5 h-5" />

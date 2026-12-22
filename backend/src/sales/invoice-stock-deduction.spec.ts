@@ -26,7 +26,7 @@ describe('Invoice Stock Deduction & Inventory Integration Test Suite', () => {
 
   const mockCompany = {
     id: mockCompanyId,
-    companyName: 'Bill Aura Corp',
+    companyName: 'BillZio Corp',
     state: '27',
   };
 

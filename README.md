@@ -1,5 +1,5 @@
 # Name
-### billaura-apps
+### billzio-apps
 
 # Synopsis
 
@@ -9,7 +9,7 @@
 # Example
 
 # Install:
-`npm install billaura-apps`
+`npm install billzio-apps`
 
 # Test:
 `npm test`

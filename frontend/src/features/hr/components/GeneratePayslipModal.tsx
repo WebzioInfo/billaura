@@ -41,7 +41,7 @@ export const GeneratePayslipModal: React.FC<GeneratePayslipModalProps> = ({ isOp
     if (action === 'Download PDF') {
       const element = document.createElement("a");
       const file = new Blob([
-        `BILL AURA ERP - PAYSLIP\nEmployee: ${employee.name}\nDesignation: ${employee.designation?.name || 'Staff'}\nBasic: ${basicSalary}\nGross: ${grossSalary}\nNet Salary: ${netSalary}`
+        `BILLZIO ERP - PAYSLIP\nEmployee: ${employee.name}\nDesignation: ${employee.designation?.name || 'Staff'}\nBasic: ${basicSalary}\nGross: ${grossSalary}\nNet Salary: ${netSalary}`
       ], {type: 'text/plain'});
       element.href = URL.createObjectURL(file);
       element.download = `Payslip_${employee.employeeCode || 'EMP'}_${periodType}.pdf`;

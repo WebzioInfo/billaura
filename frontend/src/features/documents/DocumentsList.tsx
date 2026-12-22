@@ -79,7 +79,7 @@ export const DocumentsList: React.FC = () => {
   const [activeFolder, setActiveFolder] = useState<string>('All Documents');
   const [documents, setDocuments] = useState<DocumentItem[]>(() => {
     try {
-      const saved = localStorage.getItem('billaura_documents');
+      const saved = localStorage.getItem('billzio_documents');
       return saved ? JSON.parse(saved) : DEFAULT_DOCUMENTS;
     } catch {
       return DEFAULT_DOCUMENTS;
@@ -98,7 +98,7 @@ export const DocumentsList: React.FC = () => {
   const saveDocuments = (items: DocumentItem[]) => {
     setDocuments(items);
     try {
-      localStorage.setItem('billaura_documents', JSON.stringify(items));
+      localStorage.setItem('billzio_documents', JSON.stringify(items));
     } catch { console.warn('Unable to save local preferences.'); }
   };
 

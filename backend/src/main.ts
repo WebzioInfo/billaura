@@ -34,7 +34,7 @@ async function bootstrap() {
 
   app.setGlobalPrefix(config.getOrThrow<string>("API_PREFIX"));
   
-  const rawOrigins = config.get<string>("ALLOWED_ORIGINS") || "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,https://billaura.webziotech.in,https://billaura.webziointernational.in,https://billaura-sage.vercel.app";
+  const rawOrigins = config.get<string>("ALLOWED_ORIGINS") || "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,https://billzio.webziotech.in,https://billzio.webziointernational.in,https://billzio-sage.vercel.app";
   const allowedOrigins = rawOrigins
     .split(',')
     .map((origin) => origin.trim())
@@ -127,7 +127,7 @@ async function bootstrap() {
   );
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle("Bill Aura API")
+    .setTitle("BillZio API")
     .setDescription("Enterprise migration API foundation")
     .setVersion("0.1.0")
     .addBearerAuth()

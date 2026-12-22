@@ -181,7 +181,7 @@ export const BillDocumentUpload: React.FC<BillDocumentUploadProps> = ({
           </div>
           <h4 className="text-base font-bold text-foreground">{stepMessage}</h4>
           <p className="text-xs text-muted-foreground mt-1 max-w-md">
-            Bill Aura is parsing header fields, tax breakups, and line entries with precision.
+            BillZio is parsing header fields, tax breakups, and line entries with precision.
           </p>
           <div className="flex items-center gap-2 mt-4 text-[11px] text-muted-foreground font-mono">
             <span className={stepState === 'UPLOADING' ? 'text-primary font-bold' : 'text-emerald-500'}>1. Upload</span>

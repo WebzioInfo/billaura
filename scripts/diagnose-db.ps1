@@ -4,7 +4,7 @@ $endpoints = @(
   @{ Name = 'Prisma Direct'; Host = 'db.prisma.io'; Port = 5432 }
 )
 
-Write-Host "=== Bill Aura DB Connectivity Diagnostic ($(Get-Date -Format o)) ==="
+Write-Host "=== BillZio DB Connectivity Diagnostic ($(Get-Date -Format o)) ==="
 foreach ($ep in $endpoints) {
   Write-Host "`n[$($ep.Name)] $($ep.Host):$($ep.Port)"
   try {

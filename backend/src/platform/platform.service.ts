@@ -219,7 +219,7 @@ export class PlatformService {
     return logs.map((l) => ({
       id: l.id,
       userName: l.user?.name || "System",
-      userEmail: l.user?.email || "system@billaura.com",
+      userEmail: l.user?.email || "system@billzio.com",
       companyName: l.company?.companyName || "Platform",
       action: l.action,
       description: l.description,

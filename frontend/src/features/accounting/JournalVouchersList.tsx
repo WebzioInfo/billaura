@@ -108,7 +108,7 @@ export const JournalVouchersList: React.FC = () => {
 
   // Local drafts stored per tenant
   const localDrafts = useLocalDrafts<JournalEntry>(
-    companyId && page === 1 ? 'billaura_manual_journal_drafts_' + companyId : null,
+    companyId && page === 1 ? 'billzio_manual_journal_drafts_' + companyId : null,
   );
 
   const journalEntries: JournalEntry[] = useMemo(() => {
@@ -150,7 +150,7 @@ export const JournalVouchersList: React.FC = () => {
     if (journal.status === 'DRAFT') {
       if (companyId) {
         try {
-          const storageKey = `billaura_manual_journal_drafts_${companyId}`;
+          const storageKey = `billzio_manual_journal_drafts_${companyId}`;
           const raw = localStorage.getItem(storageKey);
           if (raw) {
             const list = JSON.parse(raw);

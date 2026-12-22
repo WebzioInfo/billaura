@@ -391,12 +391,12 @@ async function runMigration() {
       // 5. Opening Stock & Movement History Migration
       console.log("Step 5: Stock & Inventory Migration...");
       for (const s of stockLegacy) {
-        const billauraProductId = legacyProductIdMap[s.productId];
-        if (!billauraProductId) continue;
+        const billzioProductId = legacyProductIdMap[s.productId];
+        if (!billzioProductId) continue;
 
         const qty = parseFloat(s.quantity || "0");
         const existingStock = await tx.stock.findFirst({
-          where: { companyId, productId: billauraProductId, warehouseId: null }
+          where: { companyId, productId: billzioProductId, warehouseId: null }
         });
 
         if (existingStock) {
@@ -408,7 +408,7 @@ async function runMigration() {
           await tx.stock.create({
             data: {
               companyId,
-              productId: billauraProductId,
+              productId: billzioProductId,
               quantity: qty,
               availableQuantity: qty
             }
@@ -418,14 +418,14 @@ async function runMigration() {
       }
 
       for (const log of stockLogsLegacy) {
-        const billauraProductId = legacyProductIdMap[log.productId];
-        if (!billauraProductId) continue;
+        const billzioProductId = legacyProductIdMap[log.productId];
+        if (!billzioProductId) continue;
 
         const movementType = log.type === 'REMOVE' ? StockMovementType.SALE : StockMovementType.ADJUSTMENT;
         await tx.stockLedger.create({
           data: {
             companyId,
-            productId: billauraProductId,
+            productId: billzioProductId,
             type: movementType,
             quantityBefore: parseFloat(log.quantityBefore || "0"),
             quantityChange: parseFloat(log.quantityChange || "0"),

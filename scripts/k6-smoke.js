@@ -3,7 +3,7 @@ import { check, sleep } from 'k6';
 
 const BASE_URL = __ENV.API_URL || 'http://localhost:4000/api';
 
-if (BASE_URL.includes('billauraapi.webziotech.in') || BASE_URL.includes('billaura.webziotech.in')) {
+if (BASE_URL.includes('billzioapi.webziotech.in') || BASE_URL.includes('billzio.webziotech.in')) {
   throw new Error('REFUSING TO RUN LOAD TEST AGAINST PRODUCTION URL');
 }
 

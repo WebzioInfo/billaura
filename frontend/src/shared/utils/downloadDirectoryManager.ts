@@ -1,7 +1,7 @@
 import { resolveDocumentFolder } from './documentFolderResolver';
 import { sanitizeFilename } from './sanitizeFilename';
 
-const DB_NAME = 'BillAuraStorage';
+const DB_NAME = 'BillZioStorage';
 const DB_VERSION = 1;
 const STORE_NAME = 'handles';
 const HANDLE_KEY = 'downloadsDir';
@@ -125,14 +125,14 @@ export class DownloadDirectoryManager {
   /**
    * Saves a document Blob.
    * If File System Access API is available and permission is granted, automatically
-   * organizes the file under: Downloads/Bill Aura/<Folder>/<SafeFilename>.pdf
+   * organizes the file under: Downloads/BillZio/<Folder>/<SafeFilename>.pdf
    * Otherwise falls back seamlessly to browser Blob download.
    */
   static async saveDocument(options: SaveDocumentOptions): Promise<SaveResult> {
     const { blob, docType, docTitle, filename, forcePicker = false } = options;
     const safeFileName = sanitizeFilename(filename, '.pdf');
     const folderName = resolveDocumentFolder(docType, docTitle);
-    const relativePath = `Bill Aura/${folderName}/${safeFileName}`;
+    const relativePath = `BillZio/${folderName}/${safeFileName}`;
 
     if (this.isFileSystemAccessSupported()) {
       try {
@@ -152,8 +152,8 @@ export class DownloadDirectoryManager {
         }
 
         if (rootHandle && valid) {
-          // 1. Create/Get 'Bill Aura' directory
-          const billAuraDir = await rootHandle.getDirectoryHandle('Bill Aura', { create: true });
+          // 1. Create/Get 'BillZio' directory
+          const billAuraDir = await rootHandle.getDirectoryHandle('BillZio', { create: true });
           
           // 2. Create/Get subfolder (e.g. 'Invoices', 'Receipts')
           const subDir = await billAuraDir.getDirectoryHandle(folderName, { create: true });

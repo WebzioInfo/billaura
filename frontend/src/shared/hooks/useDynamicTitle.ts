@@ -9,7 +9,7 @@ export function useDynamicTitle(title?: string | null) {
   useEffect(() => {
     if (title) {
       updateTabTitle(location.pathname + location.search, title);
-      document.title = `${title} | Bill Aura`;
+      document.title = `${title} | BillZio`;
     }
   }, [title, location.pathname, location.search, updateTabTitle]);
 }

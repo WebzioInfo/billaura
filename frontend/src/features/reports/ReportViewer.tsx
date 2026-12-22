@@ -287,7 +287,7 @@ const ReportContent: React.FC = () => {
   // Favorite toggle
   const [isFavorite, setIsFavorite] = useState<boolean>(() => {
     try {
-      const stored = localStorage.getItem('billaura_reports_favorites');
+      const stored = localStorage.getItem('billzio_reports_favorites');
       const set = stored ? new Set(JSON.parse(stored)) : new Set();
       return reportKey ? set.has(reportKey) : false;
     } catch {
@@ -372,7 +372,7 @@ const ReportContent: React.FC = () => {
   const handleToggleFavorite = () => {
     if (!reportKey) return;
     try {
-      const stored = localStorage.getItem('billaura_reports_favorites');
+      const stored = localStorage.getItem('billzio_reports_favorites');
       const set: Set<string> = stored ? new Set(JSON.parse(stored)) : new Set();
       if (set.has(reportKey)) {
         set.delete(reportKey);
@@ -383,7 +383,7 @@ const ReportContent: React.FC = () => {
         setIsFavorite(true);
         notification.success('Added to favorite reports');
       }
-      localStorage.setItem('billaura_reports_favorites', JSON.stringify(Array.from(set)));
+      localStorage.setItem('billzio_reports_favorites', JSON.stringify(Array.from(set)));
     } catch (e) {
       console.error(e);
     }
@@ -1646,7 +1646,7 @@ const ReportContent: React.FC = () => {
                     INR
                   </span>
                 </div>
-                <span>Bill Aura Financial Telemetry</span>
+                <span>BillZio Financial Telemetry</span>
               </div>
             </div>
           )}

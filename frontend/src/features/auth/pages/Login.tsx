@@ -65,7 +65,7 @@ export const Login = () => {
       {/* Brand Header */}
       <div className="flex flex-col items-center justify-center text-center space-y-3">
         <Link to="/" className="inline-block transition-transform hover:scale-95">
-          <img src="/logo.png" alt="Bill Aura" className="h-7 w-auto object-contain" />
+          <img src="/logo.png" alt="BillZio" className="h-7 w-auto object-contain" />
         </Link>
         <div className="space-y-0.5">
           <h2 className="text-xs font-bold tracking-[0.2em] text-slate-800 uppercase font-mono">

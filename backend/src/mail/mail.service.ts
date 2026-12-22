@@ -147,7 +147,7 @@ export class MailService {
         <div class="wrapper">
           <div class="container">
             <div class="header">
-              <a href="#" class="logo">BILL AURA</a>
+              <a href="#" class="logo">BILLZIO</a>
             </div>
             <div class="content">
               <h1>${greeting}</h1>
@@ -161,13 +161,13 @@ export class MailService {
               <p style="font-size: 14px; color: #64748b;">This verification code is valid for <strong>${validity}</strong>. If you did not make this request, please ignore this email or secure your credentials.</p>
               
               <div class="warning">
-                <strong>Security Alert:</strong> Never share this code with anyone. Bill Aura support representatives will never ask for your OTP.
+                <strong>Security Alert:</strong> Never share this code with anyone. BillZio support representatives will never ask for your OTP.
               </div>
             </div>
             <div class="footer">
               &copy; 2026 Webzio Technology. All rights reserved.<br>
               Corporate Office: Webzio Info, Tech Park Tower A, SF, US.<br>
-              Need assistance? <a href="mailto:support@billaura.com">Contact Support</a>
+              Need assistance? <a href="mailto:support@billzio.com">Contact Support</a>
             </div>
           </div>
         </div>
@@ -177,9 +177,9 @@ export class MailService {
   }
 
   async sendVerificationOtp(email: string, name: string, code: string): Promise<boolean> {
-    const title = 'Verify your email - Bill Aura';
+    const title = 'Verify your email - BillZio';
     const greeting = `Welcome, ${name}!`;
-    const intro = 'Thank you for registering with Bill Aura. To activate your multi-tenant accounting workspace, please verify your email address by entering the 6-digit verification code below:';
+    const intro = 'Thank you for registering with BillZio. To activate your multi-tenant accounting workspace, please verify your email address by entering the 6-digit verification code below:';
     const validity = '10 minutes';
     const actionText = 'Email Verification Code';
 
@@ -187,7 +187,7 @@ export class MailService {
 
     try {
       await this.transporter.sendMail({
-        from: `"Bill Aura Accounts" <${this.fromEmail}>`,
+        from: `"BillZio Accounts" <${this.fromEmail}>`,
         to: email,
         subject: title,
         html,
@@ -202,7 +202,7 @@ export class MailService {
   }
 
   async sendResetPasswordOtp(email: string, name: string, code: string): Promise<boolean> {
-    const title = 'Reset your password - Bill Aura';
+    const title = 'Reset your password - BillZio';
     const greeting = `Hello, ${name}`;
     const intro = 'We received a request to reset your password. Use the verification code below to authorize your password recovery. If you did not request a password reset, you can safely disregard this email.';
     const validity = '10 minutes';
@@ -212,7 +212,7 @@ export class MailService {
 
     try {
       await this.transporter.sendMail({
-        from: `"Bill Aura Accounts" <${this.fromEmail}>`,
+        from: `"BillZio Accounts" <${this.fromEmail}>`,
         to: email,
         subject: title,
         html,

@@ -51,7 +51,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
 }) => {
   const queryClient = useQueryClient();
   const companyId = useSessionStore(state => state.user?.companyId);
-  const draftsKey = companyId ? 'billaura_adjustment_drafts_' + companyId : null;
+  const draftsKey = companyId ? 'billzio_adjustment_drafts_' + companyId : null;
   const [mode, setMode] = useState<'QUANTITY' | 'VALUE'>(initialMode);
   const [referenceNumber, setReferenceNumber] = useState<string>(() => {
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
@@ -347,7 +347,7 @@ export const InventoryAdjustmentForm: React.FC<InventoryAdjustmentFormProps> = (
     try {
       if (isDraft) {
         if (!draftsKey) throw new Error('Select a company before saving a draft');
-        const draftKey = `billaura_adj_draft_${Date.now()}`;
+        const draftKey = `billzio_adj_draft_${Date.now()}`;
         const draftData = {
           id: draftKey,
           referenceNumber,

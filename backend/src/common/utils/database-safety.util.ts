@@ -26,13 +26,13 @@ const KNOWN_PRODUCTION_HOST_PATTERNS = [
   'render.com',
   'fly.dev',
   'cockroachlabs.cloud',
-  'billaura-prod',
+  'billzio-prod',
   'production',
 ];
 
 const KNOWN_PRODUCTION_DB_NAMES = [
-  'billaura_prod',
-  'billaura_production',
+  'billzio_prod',
+  'billzio_production',
   'production',
   'prod_db',
   'postgres_prod',

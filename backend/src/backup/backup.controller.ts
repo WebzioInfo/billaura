@@ -92,7 +92,7 @@ export class BackupController {
 
     res.download(
       this.storage.getFilePath(job.fileUrl),
-      `BillAura_Backup_${job.name}.zip`,
+      `BillZio_Backup_${job.name}.zip`,
     );
   }
 }

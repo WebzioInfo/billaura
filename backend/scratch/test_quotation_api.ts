@@ -11,7 +11,7 @@ async function main() {
       role: 'ADMIN',
       globalRole: 'ADMIN',
     },
-    process.env.JWT_SECRET || 'billaura_super_secret_jwt_key_2026',
+    process.env.JWT_SECRET || 'billzio_super_secret_jwt_key_2026',
     { expiresIn: '1h' }
   );
 

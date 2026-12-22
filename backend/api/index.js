@@ -1,9 +1,9 @@
 const DEFAULT_ORIGINS = [
   'http://localhost:5173',
   'http://localhost:3000',
-  'https://billaura.webziotech.in',
-  'https://billaura.webziointernational.in',
-  'https://billaura-sage.vercel.app'
+  'https://billzio.webziotech.in',
+  'https://billzio.webziointernational.in',
+  'https://billzio-sage.vercel.app'
 ];
 
 let isInitialized = false;

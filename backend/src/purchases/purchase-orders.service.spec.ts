@@ -32,7 +32,7 @@ describe('PurchaseOrdersService - Zoho Purchase Order Functionality', () => {
       create: jest.fn(),
     },
     user: {
-      findUnique: jest.fn().mockResolvedValue({ id: mockUserId, name: 'Admin User', email: 'admin@billaura.com' }),
+      findUnique: jest.fn().mockResolvedValue({ id: mockUserId, name: 'Admin User', email: 'admin@billzio.com' }),
     },
     auditLog: {
       create: jest.fn().mockResolvedValue({ id: 'audit-1' }),

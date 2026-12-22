@@ -30,7 +30,7 @@ describe('InvoicesService - Production Test Matrix (Phase 15)', () => {
 
   const mockCompany = {
     id: mockCompanyId,
-    companyName: 'Bill Aura Corp',
+    companyName: 'BillZio Corp',
     state: '27',
   };
 

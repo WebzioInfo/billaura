@@ -1,4 +1,4 @@
-# Billzio (BillAura) — Full Audit Checklist
+# Billzio (BillZio) — Full Audit Checklist
 
 **Progress: 5/23**
 

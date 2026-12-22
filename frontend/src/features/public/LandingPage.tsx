@@ -24,7 +24,7 @@ export const LandingPage = () => {
       <div className="flex-none pt-2.5 sm:pt-3.5 px-4 w-full flex justify-center z-30">
         <header className="w-full sm:w-auto max-w-full sm:max-w-fit mx-auto h-13 sm:h-14 px-3.5 sm:px-5 rounded-2xl sm:rounded-full border border-[#E2E2D8] dark:border-[#1E2330] bg-[#FAFAF7]/95 dark:bg-[#0E1117]/95 shadow-[0_4px_18px_-4px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_22px_-4px_rgba(0,0,0,0.5)] backdrop-blur-md flex items-center justify-between sm:justify-start gap-3 sm:gap-5">
           
-          {/* Left: Webzio Technology Brand + Bill Aura Relationship */}
+          {/* Left: Webzio Technology Brand + BillZio Relationship */}
           <div className="flex items-center gap-2.5 sm:gap-3.5">
             <a
               href="https://www.webziotech.in/"
@@ -59,9 +59,9 @@ export const LandingPage = () => {
                 to="/"
                 className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#121316] dark:text-white hover:text-[#8F6827] dark:hover:text-[#C99C48] transition-colors"
               >
-                <img src="/logo.png" alt="Bill Aura Logo" className="h-3 w-auto dark:hidden" />
-                <img src="/logo2.png" alt="Bill Aura Logo" className="h-3 w-auto hidden dark:block" />
-                <span className="tracking-tight">Bill Aura</span>
+                <img src="/logo.png" alt="BillZio Logo" className="h-3 w-auto dark:hidden" />
+                <img src="/logo2.png" alt="BillZio Logo" className="h-3 w-auto hidden dark:block" />
+                <span className="tracking-tight">BillZio</span>
               </Link>
             </div>
           </div>
@@ -144,7 +144,7 @@ export const LandingPage = () => {
               onClick={() => setMobileNavOpen(false)}
               className="block text-xs font-medium text-[#4B4E57] dark:text-[#A0A4B0] py-1"
             >
-              About Webzio & Bill Aura
+              About Webzio & BillZio
             </Link>
             <Link
               to="/contact"
@@ -249,7 +249,7 @@ export const LandingPage = () => {
 
           </section>
 
-          {/* ────────── RIGHT: BILL AURA (The Product) ────────── */}
+          {/* ────────── RIGHT: BILLZIO (The Product) ────────── */}
           <section className="lg:col-span-7 flex flex-col justify-center text-left lg:pl-14 space-y-5">
             
             {/* Prominent Webzio Branding Badge near Product Identity (Opens https://www.webziotech.in/) */}
@@ -259,7 +259,7 @@ export const LandingPage = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#F0EFEA] dark:bg-[#141822] border border-[#E1E0D7] dark:border-[#222736] hover:border-[#8F6827]/40 dark:hover:border-[#C99C48]/40 transition-colors cursor-pointer shadow-2xs"
-                title="Webzio Technology — Company Behind Bill Aura"
+                title="Webzio Technology — Company Behind BillZio"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-[#8F6827] dark:bg-[#C99C48]" />
                 <span className="text-[10.5px] font-bold tracking-[0.14em] uppercase text-[#121316] dark:text-white font-mono group-hover:text-[#8F6827] dark:hover:text-[#C99C48] transition-colors">
@@ -268,7 +268,7 @@ export const LandingPage = () => {
                 <ArrowUpRight className="w-3 h-3 text-[#8F6827] dark:text-[#C99C48] opacity-70 group-hover:opacity-100 transition-opacity" />
               </a>
               <span className="text-[11px] font-mono font-medium text-[#7A7E8B] dark:text-[#8D929E]">
-                &bull; Bill Aura ERP
+                &bull; BillZio ERP
               </span>
             </div>
 
@@ -349,7 +349,7 @@ export const LandingPage = () => {
             Webzio Technology
           </a>
           <span className="text-stone-300 dark:text-stone-700">&bull;</span>
-          <span>Creators of Bill Aura</span>
+          <span>Creators of BillZio</span>
           <span className="text-stone-300 dark:text-stone-700">&bull;</span>
           <span className="font-mono text-[10px]">&copy; 2026</span>
         </div>

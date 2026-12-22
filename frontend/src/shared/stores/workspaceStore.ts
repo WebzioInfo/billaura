@@ -119,7 +119,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       }))
     }),
     {
-      name: 'billaura-workspace-storage',
+      name: 'billzio-workspace-storage',
     }
   )
 );

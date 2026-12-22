@@ -12,8 +12,8 @@ export function TopNavigation() {
       <div className="flex h-12 items-center justify-between px-4">
         <div className="flex items-center gap-3">
           <div className="font-bold text-foreground tracking-tight flex items-center gap-2">
-            <img src="/logo.png" alt="Bill Aura" className="w-6 h-6 object-contain" />
-            Bill Aura
+            <img src="/logo.png" alt="BillZio" className="w-6 h-6 object-contain" />
+            BillZio
           </div>
         </div>
         

@@ -64,7 +64,7 @@ async function request(method, pathUrl, body = null) {
 
 async function runTests() {
   console.log('====================================================');
-  console.log('BILL AURA EXPENSES MODULE — FULL QA & AUDIT');
+  console.log('BILLZIO EXPENSES MODULE — FULL QA & AUDIT');
   console.log('====================================================\n');
 
   // Find a category, bank account, and vendor
@@ -370,8 +370,8 @@ async function runTests() {
     await page.goto('http://localhost:5173/login', { waitUntil: 'networkidle2' });
     await page.evaluate((authData) => {
       localStorage.setItem('auth_token', authData.token);
-      localStorage.setItem('billaura_access_token', authData.token);
-      localStorage.setItem('billaura_refresh_token', authData.token);
+      localStorage.setItem('billzio_access_token', authData.token);
+      localStorage.setItem('billzio_refresh_token', authData.token);
       const userObj = {
         id: authData.userId,
         email: authData.email,
@@ -382,18 +382,18 @@ async function runTests() {
         onboardingStep: 'COMPLETED',
       };
       localStorage.setItem('user', JSON.stringify(userObj));
-      localStorage.setItem('billaura_user', JSON.stringify(userObj));
+      localStorage.setItem('billzio_user', JSON.stringify(userObj));
       localStorage.setItem('company', JSON.stringify({
         id: authData.companyId,
         name: 'BIOFIX TECHNOLOGY LLP',
         state: 'Kerala',
       }));
-      localStorage.setItem('billaura_tenant', JSON.stringify({
+      localStorage.setItem('billzio_tenant', JSON.stringify({
         id: authData.companyId,
         name: 'BIOFIX TECHNOLOGY LLP',
         state: 'Kerala',
       }));
-      localStorage.setItem('billaura_session', JSON.stringify({
+      localStorage.setItem('billzio_session', JSON.stringify({
         state: {
           user: userObj,
           isAuthenticated: true,

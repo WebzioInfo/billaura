@@ -45,7 +45,7 @@ export function usePagination<T = any>(options: UsePaginationOptions<T> = {}): U
   // Read saved limit from localStorage or fallback
   const getStoredLimit = useCallback((): number => {
     try {
-      const stored = localStorage.getItem(`billaura_limit_${tableKey}`);
+      const stored = localStorage.getItem(`billzio_limit_${tableKey}`);
       if (stored) {
         const parsed = parseInt(stored, 10);
         if ([10, 25, 50, 100].includes(parsed)) {
@@ -113,7 +113,7 @@ export function usePagination<T = any>(options: UsePaginationOptions<T> = {}): U
 
   const setLimit = useCallback((newLimit: number) => {
     try {
-      localStorage.setItem(`billaura_limit_${tableKey}`, String(newLimit));
+      localStorage.setItem(`billzio_limit_${tableKey}`, String(newLimit));
     } catch {
       // Ignore storage errors
     }

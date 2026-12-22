@@ -126,7 +126,7 @@ const LoadingFallback = () => (
     <div className="flex flex-col items-center space-y-4 animate-fade-in relative z-10">
       <img 
         src="/logo.png" 
-        alt="Bill Aura" 
+        alt="BillZio" 
         className="w-24 h-auto animate-pulse" 
       />
       <div className="text-center">

@@ -5,7 +5,7 @@ import { BankService } from '../finance/bank.service';
 import { HrService } from '../hr/hr.service';
 import { GSTEngine } from '../common/utils/gst-engine.util';
 
-describe('BILL AURA — GOD-LEVEL ERP-WIDE ACCOUNTING INTEGRATION TEST SUITE', () => {
+describe('BILLZIO — GOD-LEVEL ERP-WIDE ACCOUNTING INTEGRATION TEST SUITE', () => {
   let accountingEngine: AccountingEngineService;
   let bankService: BankService;
   let hrService: HrService;

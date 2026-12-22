@@ -31,7 +31,7 @@ export default function AuthLayout() {
           <span>&bull;</span>
           <span>A Product by Webzio</span>
         </div>
-        <p>&copy; {new Date().getFullYear()} Bill Aura ERP. All rights reserved.</p>
+        <p>&copy; {new Date().getFullYear()} BillZio ERP. All rights reserved.</p>
       </footer>
     </div>
   );

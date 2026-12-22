@@ -33,8 +33,8 @@ export default function PublicLayout() {
           {/* Logo and Tagline */}
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2 group">
-              <img src="/logo.png" alt="Bill Aura" className="h-5 w-auto dark:hidden transition-transform duration-200 group-hover:scale-95" />
-              <img src="/logo2.png" alt="Bill Aura" className="h-5 w-auto hidden dark:block transition-transform duration-200 group-hover:scale-95" />
+              <img src="/logo.png" alt="BillZio" className="h-5 w-auto dark:hidden transition-transform duration-200 group-hover:scale-95" />
+              <img src="/logo2.png" alt="BillZio" className="h-5 w-auto hidden dark:block transition-transform duration-200 group-hover:scale-95" />
               <span className="hidden sm:inline-block text-[9px] tracking-wider text-slate-400 dark:text-slate-500 font-bold uppercase font-mono border-l border-slate-200 dark:border-slate-800 pl-3">
                 A Product by Webzio
               </span>
@@ -133,8 +133,8 @@ export default function PublicLayout() {
             <div className="col-span-2 md:col-span-1 space-y-4">
               <div className="flex flex-col">
                 <span className="flex items-center gap-2">
-                  <img src="/logo.png" alt="Bill Aura Logo" className="h-5 w-auto dark:hidden" />
-                  <img src="/logo2.png" alt="Bill Aura Logo" className="h-5 w-auto hidden dark:block" />
+                  <img src="/logo.png" alt="BillZio Logo" className="h-5 w-auto dark:hidden" />
+                  <img src="/logo2.png" alt="BillZio Logo" className="h-5 w-auto hidden dark:block" />
                 </span>
                 <span className="text-[9px] uppercase tracking-widest text-slate-400 dark:text-slate-500 font-bold font-mono mt-1">
                   A Product by Webzio
@@ -165,7 +165,7 @@ export default function PublicLayout() {
             <div className="space-y-3">
               <h3 className="text-[9px] font-bold uppercase tracking-widest text-[#111111] dark:text-white mb-4">Webzio</h3>
               <p className="text-xs text-slate-550 dark:text-slate-400 leading-relaxed">
-                Bill Aura is designed and developed by <a href="https://www.webziotech.in/" target="_blank" rel="noreferrer" className="text-black dark:text-white font-bold hover:underline">Webzio Technology</a>.
+                BillZio is designed and developed by <a href="https://www.webziotech.in/" target="_blank" rel="noreferrer" className="text-black dark:text-white font-bold hover:underline">Webzio Technology</a>.
               </p>
               <div className="inline-block px-2 py-0.5 rounded bg-slate-200/50 dark:bg-slate-900 border border-slate-350/20 dark:border-slate-800 text-[9px] text-slate-450 dark:text-slate-500 font-mono">
                 Version: 4.0.0-enterprise
@@ -174,7 +174,7 @@ export default function PublicLayout() {
           </div>
 
           <div className="border-t border-slate-200/40 dark:border-slate-900 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-450 dark:text-slate-500">
-            <p>&copy; {new Date().getFullYear()} Bill Aura. All rights reserved. Powered by Webzio.</p>
+            <p>&copy; {new Date().getFullYear()} BillZio. All rights reserved. Powered by Webzio.</p>
             <div className="flex gap-6">
               <a href="#" className="hover:text-black dark:hover:text-white">Privacy Policy</a>
               <a href="#" className="hover:text-black dark:hover:text-white">Terms of Service</a>

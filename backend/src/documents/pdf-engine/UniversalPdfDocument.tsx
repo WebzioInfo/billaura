@@ -873,7 +873,7 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
             {isValidLogo && logoPos === 'left' ? (
               <Image src={company.logoUrl} style={[styles.logo, { maxWidth: logoWidth }]} />
             ) : null}
-            <Text style={styles.companyName}>{company.name || 'BILL AURA ERP'}</Text>
+            <Text style={styles.companyName}>{company.name || 'BILLZIO ERP'}</Text>
             {company.address ? <Text style={styles.companySubText}>{company.address}</Text> : null}
             {company.gstin ? (
               <Text style={styles.companySubText}>
@@ -1212,7 +1212,7 @@ export const UniversalPdfDocument: React.FC<{ data: PdfDocumentData; pdf?: React
         <Text
           style={styles.pageFooter}
           render={({ pageNumber, totalPages }: { pageNumber: number; totalPages: number }) =>
-            `This is a computer generated invoice. ${company.name || 'Bill Aura ERP'} | Page ${pageNumber} of ${totalPages}`
+            `This is a computer generated invoice. ${company.name || 'BillZio ERP'} | Page ${pageNumber} of ${totalPages}`
           }
           fixed
         />

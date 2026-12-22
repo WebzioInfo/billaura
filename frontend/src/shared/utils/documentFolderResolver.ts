@@ -1,5 +1,5 @@
 /**
- * Maps application document types and titles to target folder names inside "Bill Aura".
+ * Maps application document types and titles to target folder names inside "BillZio".
  *
  * Folder Mapping:
  * - TAX INVOICE / INVOICE -> Invoices

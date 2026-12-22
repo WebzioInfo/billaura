@@ -1281,7 +1281,7 @@ function TemplateEditor() {
             <DocumentRenderer
               template={currentTemplateSnapshot}
               data={{
-                companyName: 'Bill Aura ERP Pvt Ltd',
+                companyName: 'BillZio ERP Pvt Ltd',
                 invoiceNo: 'INV-2026-0042',
                 date: '16/10/2026',
                 customerName: 'Global Enterprises Inc.',

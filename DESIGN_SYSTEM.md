@@ -1,4 +1,4 @@
-# BILL AURA — DESIGN SYSTEM
+# BILLZIO — DESIGN SYSTEM
 
 - **Primary Action:** `#408DFB` (hover `#3078E0`, active `#2563EB`)
 - **Topbar:** `#1E2540`

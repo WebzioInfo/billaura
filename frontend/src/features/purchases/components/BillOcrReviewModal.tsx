@@ -399,7 +399,7 @@ export const BillOcrReviewModal: React.FC<BillOcrReviewModalProps> = ({
                       <div className="p-3 bg-muted/20 border border-border rounded-lg space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-medium text-muted-foreground">
-                            This item was not found in your Bill Aura product catalog.
+                            This item was not found in your BillZio product catalog.
                           </span>
                           <button
                             type="button"

@@ -39,10 +39,10 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 }) => {
   const navigate = useNavigate();
 
-  // Set document title to "<Title> - Bill Aura"
+  // Set document title to "<Title> - BillZio"
   useEffect(() => {
     if (title) {
-      document.title = `${title} - Bill Aura`;
+      document.title = `${title} - BillZio`;
     }
   }, [title]);
 

@@ -26,11 +26,11 @@ export const useSessionStore = create<SessionStore>()(
           previous.user.companyId === user.companyId && previous.user.tenantId === user.tenantId;
         if (!sameAccount) lockInternal(false);
         const permissions = providedPermissions ?? (sameAccount ? previous.permissions : []);
-        localStorage.setItem('billaura_user', JSON.stringify(user));
+        localStorage.setItem('billzio_user', JSON.stringify(user));
         const tenant = user.tenantId || user.companyId;
-        if (tenant) localStorage.setItem('billaura_tenant', JSON.stringify({ id: tenant }));
-        else localStorage.removeItem('billaura_tenant');
-        localStorage.setItem('billaura_permissions', JSON.stringify(permissions));
+        if (tenant) localStorage.setItem('billzio_tenant', JSON.stringify({ id: tenant }));
+        else localStorage.removeItem('billzio_tenant');
+        localStorage.setItem('billzio_permissions', JSON.stringify(permissions));
 
         set((state) => ({
           user,
@@ -44,9 +44,9 @@ export const useSessionStore = create<SessionStore>()(
       clearSession: () => {
         lockInternal(false);
         TokenService.clearTokens();
-        localStorage.removeItem('billaura_user');
-        localStorage.removeItem('billaura_tenant');
-        localStorage.removeItem('billaura_permissions');
+        localStorage.removeItem('billzio_user');
+        localStorage.removeItem('billzio_tenant');
+        localStorage.removeItem('billzio_permissions');
         
         set({
           user: null,
@@ -58,7 +58,7 @@ export const useSessionStore = create<SessionStore>()(
       },
     }),
     {
-      name: 'billaura_session', // unique name
+      name: 'billzio_session', // unique name
       storage: createJSONStorage(() => localStorage),
       // We don't need to persist isLoading or accessToken (TokenService handles it)
       partialize: (state) => ({ 

@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { IconSearch as Search, IconStar as Star, IconFolder as Folder, IconHome as Home, IconX as X } from '@tabler/icons-react';
 import { REPORT_CATALOG, REPORT_CATEGORIES } from './reportRegistry';
 
-const FAVORITES_STORAGE_KEY = 'billaura_reports_favorites';
-const LAST_VISITED_STORAGE_KEY = 'billaura_reports_last_visited';
+const FAVORITES_STORAGE_KEY = 'billzio_reports_favorites';
+const LAST_VISITED_STORAGE_KEY = 'billzio_reports_last_visited';
 
 export const ReportsCenter: React.FC = () => {
   const navigate = useNavigate();

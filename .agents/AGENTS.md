@@ -1,6 +1,6 @@
-# BILL AURA ERP – MANDATORY SAAS ARCHITECTURE RULES (NON-NEGOTIABLE)
+# BILLZIO ERP – MANDATORY SAAS ARCHITECTURE RULES (NON-NEGOTIABLE)
 
-Before making any change, remember that Bill Aura is a **multi-tenant SaaS ERP**, not a single-company accounting application.
+Before making any change, remember that BillZio is a **multi-tenant SaaS ERP**, not a single-company accounting application.
 
 Every implementation, optimization, bug fix, database query, API endpoint, frontend component, report, and workflow must preserve SaaS architecture.
 
@@ -81,7 +81,7 @@ Prevent:
 Audit every controller and service for tenant enforcement.
 
 ## SCALABILITY
-Design every implementation so Bill Aura can support enterprise-scale concurrent users and operations.
+Design every implementation so BillZio can support enterprise-scale concurrent users and operations.
 Optimize database queries, indexes, pagination, and React Query usage.
 
 ## CODE QUALITY

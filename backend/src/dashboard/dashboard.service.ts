@@ -644,7 +644,7 @@ export class DashboardService {
 
     const summaryResult = {
       company: {
-        name: company?.companyName || 'Bill Aura Workspace',
+        name: company?.companyName || 'BillZio Workspace',
         financialYear: `${currentFyStart.getFullYear()}-${currentFyEnd.getFullYear()}`,
         today: now.toISOString(),
       },

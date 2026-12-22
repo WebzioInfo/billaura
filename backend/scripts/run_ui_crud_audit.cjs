@@ -97,7 +97,7 @@ async function clickButtonByText(page, text) {
 
 (async () => {
   console.log(`=======================================================`);
-  console.log(`BILL AURA ITEMS MODULE: COMPLETE REAL UI CRUD AUDIT`);
+  console.log(`BILLZIO ITEMS MODULE: COMPLETE REAL UI CRUD AUDIT`);
   console.log(`Tenant: BIOFIX TECHNOLOGY LLP (${companyId})`);
   console.log(`Run Prefix: ${RUN_ID}`);
   console.log(`=======================================================\n`);
@@ -142,11 +142,11 @@ async function clickButtonByText(page, text) {
 
   // Pre-seed localStorage before navigation
   await page.evaluateOnNewDocument((token, userObj) => {
-    localStorage.setItem('billaura_access_token', token);
-    localStorage.setItem('billaura_user', JSON.stringify(userObj));
-    localStorage.setItem('billaura_tenant', JSON.stringify({ id: userObj.companyId }));
+    localStorage.setItem('billzio_access_token', token);
+    localStorage.setItem('billzio_user', JSON.stringify(userObj));
+    localStorage.setItem('billzio_tenant', JSON.stringify({ id: userObj.companyId }));
     localStorage.setItem(
-      'billaura_session',
+      'billzio_session',
       JSON.stringify({
         state: { user: userObj, permissions: [], isAuthenticated: true },
         version: 0,

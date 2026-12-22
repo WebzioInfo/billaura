@@ -1,5 +1,5 @@
-const ACCESS_TOKEN_KEY = 'billaura_access_token';
-const REFRESH_TOKEN_KEY = 'billaura_refresh_token';
+const ACCESS_TOKEN_KEY = 'billzio_access_token';
+const REFRESH_TOKEN_KEY = 'billzio_refresh_token';
 
 function readCookie(name: string): string | null {
   const prefix = `${name}=`;
@@ -16,7 +16,7 @@ export class TokenService {
 
   static getCsrfToken(): string | null {
     // The API cookie can be host-only on a sibling domain.
-    return localStorage.getItem("billaura_csrf") || readCookie("ba_csrf");
+    return localStorage.getItem("billzio_csrf") || readCookie("ba_csrf");
   }
 
   static setAccessToken(token: string): void {
@@ -25,20 +25,20 @@ export class TokenService {
 
   static setTokens(accessToken: string, csrfToken?: string | null): void {
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-    if (csrfToken) localStorage.setItem("billaura_csrf", csrfToken);
-    else localStorage.removeItem("billaura_csrf");
+    if (csrfToken) localStorage.setItem("billzio_csrf", csrfToken);
+    else localStorage.removeItem("billzio_csrf");
     localStorage.removeItem(REFRESH_TOKEN_KEY);
   }
 
   static clearTokens(): void {
-    localStorage.removeItem("billaura_csrf");
+    localStorage.removeItem("billzio_csrf");
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     
     // As per user requirements, clear individual keys on logout
-    localStorage.removeItem('billaura_user');
-    localStorage.removeItem('billaura_tenant');
-    localStorage.removeItem('billaura_permissions');
+    localStorage.removeItem('billzio_user');
+    localStorage.removeItem('billzio_tenant');
+    localStorage.removeItem('billzio_permissions');
   }
 }
 

@@ -1,4 +1,4 @@
-# Billzio (BillAura) — Supabase Free Plan Optimisation Checklist
+# Billzio (BillZio) — Supabase Free Plan Optimisation Checklist
 
 **Progress: 3/24**
 

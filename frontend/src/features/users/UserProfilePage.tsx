@@ -193,7 +193,7 @@ export const UserProfilePage = () => {
                   {
                     key: 'platformAdminEmails' as const,
                     title: 'Platform Admin Emails',
-                    desc: 'Important announcements, security notices, and platform updates from BillAura Admin.',
+                    desc: 'Important announcements, security notices, and platform updates from BillZio Admin.',
                   },
                   {
                     key: 'promotionalEmails' as const,

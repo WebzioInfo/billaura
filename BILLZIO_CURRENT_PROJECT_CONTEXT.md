@@ -1,7 +1,7 @@
 # BILLZIO — CURRENT PROJECT CONTEXT
 
 **Generated:** 2026-12-12  
-**Scope:** Read-only discovery of the repository (`d:\Webzio\billaura\apps`). Live database queries were **not** executed; live DB state is noted where unverified.
+**Scope:** Read-only discovery of the repository (`d:\Webzio\billzio\apps`). Live database queries were **not** executed; live DB state is noted where unverified.
 
 ---
 

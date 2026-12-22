@@ -137,7 +137,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   const [bulkSearch, setBulkSearch] = useState('');
   const [selectedBulkIds, setSelectedBulkIds] = useState<string[]>([]);
   const owner = useSessionStore(state => state.user);
-  const FORM_STORAGE_KEY = ['billaura_sales_form_draft', owner?.companyId ?? owner?.tenantId, owner?.id, docType].join(':');
+  const FORM_STORAGE_KEY = ['billzio_sales_form_draft', owner?.companyId ?? owner?.tenantId, owner?.id, docType].join(':');
   const [insufficientStockModal, setInsufficientStockModal] = useState<{
     items: { name: string; available: number; requested: number; shortage: number }[];
     formData: InvoiceFormValues;

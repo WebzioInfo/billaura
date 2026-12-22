@@ -49,7 +49,7 @@ export const InvoicePaymentPage: React.FC = () => {
     enabled: Boolean(id),
   });
 
-  useDynamicTitle(invoice?.invoiceNo ? `Payment for ${invoice.invoiceNo} — Bill Aura` : 'Record Payment — Bill Aura');
+  useDynamicTitle(invoice?.invoiceNo ? `Payment for ${invoice.invoiceNo} — BillZio` : 'Record Payment — BillZio');
 
   // 2. Fetch Next Receipt Sequence Number
   const {

@@ -39,7 +39,7 @@ export const useFavoritesStore = create<FavoritesState>()(
       clearFavorites: () => set({ items: [] }),
     }),
     {
-      name: 'billaura-favorites',
+      name: 'billzio-favorites',
     }
   )
 );

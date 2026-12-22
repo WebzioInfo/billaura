@@ -40,7 +40,7 @@ export class DocumentsController {
 
       const pdfData: PdfDocumentData = {
         company: {
-          name: dbCompany?.companyName || 'BILL AURA ERP',
+          name: dbCompany?.companyName || 'BILLZIO ERP',
           address: dbCompany?.address || '',
           gstin: dbCompany?.gstin || '',
           pan: dbCompany?.pan || '',
@@ -111,7 +111,7 @@ export class DocumentsController {
 
       const pdfData: PdfDocumentData = {
         company: {
-          name: dbCompany?.companyName || 'BILL AURA ERP',
+          name: dbCompany?.companyName || 'BILLZIO ERP',
           address: dbCompany?.address || '',
           gstin: dbCompany?.gstin || '',
           pan: dbCompany?.pan || '',

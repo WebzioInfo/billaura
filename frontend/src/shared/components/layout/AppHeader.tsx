@@ -91,7 +91,7 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
   const appsGridRef = useRef<HTMLDivElement>(null);
 
   // Keep navigation history separate for each account on shared devices.
-  const historyKey = ['billaura_recent_history', user?.companyId, user?.id].join(':');
+  const historyKey = ['billzio_recent_history', user?.companyId, user?.id].join(':');
   const [recentItems, setRecentItems] = useState<RecentItem[]>([]);
   const readHistory = () => {
     try {
@@ -220,14 +220,14 @@ export const AppHeader: React.FC<AppHeaderProps> = () => {
         >
           <img
             src="/logo.png"
-            alt="BillAura"
+            alt="BillZio"
             className="w-5 h-5 object-contain"
             onError={(e) => {
               (e.currentTarget as HTMLElement).style.display = 'none';
             }}
           />
           <span className="font-bold text-sm tracking-wide text-white">
-            BillAura
+            BillZio
           </span>
         </div>
 

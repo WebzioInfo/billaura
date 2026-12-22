@@ -16,7 +16,7 @@ export const env = {
   })(),
 
   // App Meta
-  APP_NAME: import.meta.env.VITE_APP_NAME ?? 'BillAura',
+  APP_NAME: import.meta.env.VITE_APP_NAME ?? 'BillZio',
   COMPANY_NAME: import.meta.env.VITE_COMPANY_NAME ?? 'Webzio',
   ENVIRONMENT: import.meta.env.VITE_ENVIRONMENT ?? 'development',
 

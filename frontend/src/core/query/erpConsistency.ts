@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 
 /**
- * BILL AURA ERP — Cross-Module Data Consistency & Live Reflection Engine
+ * BILLZIO ERP — Cross-Module Data Consistency & Live Reflection Engine
  * 
  * Provides centralized, authoritative, and surgical React Query cache invalidation
  * for every financial and inventory lifecycle transaction across the ERP.

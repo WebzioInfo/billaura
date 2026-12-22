@@ -73,7 +73,7 @@ export const QuotationsList: React.FC = () => {
   const [columnSearch, setColumnSearch] = useState('');
   const [selectedColumnKeys, setSelectedColumnKeys] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem('billaura_quote_columns');
+      const saved = localStorage.getItem('billzio_quote_columns');
       return saved ? JSON.parse(saved) : DEFAULT_SELECTED_COLUMNS;
     } catch {
       return DEFAULT_SELECTED_COLUMNS;
@@ -336,7 +336,7 @@ export const QuotationsList: React.FC = () => {
 
   const handleSaveColumns = () => {
     setSelectedColumnKeys(tempSelectedColumns);
-    localStorage.setItem('billaura_quote_columns', JSON.stringify(tempSelectedColumns));
+    localStorage.setItem('billzio_quote_columns', JSON.stringify(tempSelectedColumns));
     setIsCustomizeColumnsOpen(false);
     notification.success('Table columns updated successfully');
   };

@@ -898,7 +898,7 @@ export function PlatformDashboard() {
                     <label className="block font-semibold mb-1">SMTP User</label>
                     <input
                       type="text"
-                      placeholder="alerts@billaura.com"
+                      placeholder="alerts@billzio.com"
                       value={smtpSettings.SMTP_USER}
                       onChange={(e) => setSmtpSettings({ ...smtpSettings, SMTP_USER: e.target.value })}
                       className="w-full p-2.5 border border-slate-200 rounded-xl"

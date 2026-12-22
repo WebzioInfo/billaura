@@ -64,7 +64,7 @@ async function request(method, pathUrl, body = null) {
 
 async function runQa() {
   console.log('======================================================================');
-  console.log('BILL AURA PURCHASE ORDERS MODULE — FULL END-TO-END QA & INTEGRATION AUDIT');
+  console.log('BILLZIO PURCHASE ORDERS MODULE — FULL END-TO-END QA & INTEGRATION AUDIT');
   console.log('======================================================================');
   console.log(`Target Company: Biofix Technology LLP (${companyId})`);
   console.log(`Backend API:    http://localhost:4000/api`);
@@ -395,8 +395,8 @@ async function runQa() {
       await page.evaluate(
         (authData) => {
           localStorage.setItem('auth_token', authData.token);
-          localStorage.setItem('billaura_access_token', authData.token);
-          localStorage.setItem('billaura_refresh_token', authData.token);
+          localStorage.setItem('billzio_access_token', authData.token);
+          localStorage.setItem('billzio_refresh_token', authData.token);
           localStorage.setItem('token', authData.token);
           localStorage.setItem('active_company_id', authData.companyId);
           localStorage.setItem('company_id', authData.companyId);
@@ -410,18 +410,18 @@ async function runQa() {
             onboardingStep: 'COMPLETED',
           };
           localStorage.setItem('user', JSON.stringify(userObj));
-          localStorage.setItem('billaura_user', JSON.stringify(userObj));
+          localStorage.setItem('billzio_user', JSON.stringify(userObj));
           localStorage.setItem('company', JSON.stringify({
             id: authData.companyId,
             name: 'BIOFIX TECHNOLOGY LLP',
             state: 'Kerala',
           }));
-          localStorage.setItem('billaura_tenant', JSON.stringify({
+          localStorage.setItem('billzio_tenant', JSON.stringify({
             id: authData.companyId,
             name: 'BIOFIX TECHNOLOGY LLP',
             state: 'Kerala',
           }));
-          localStorage.setItem('billaura_session', JSON.stringify({
+          localStorage.setItem('billzio_session', JSON.stringify({
             state: {
               user: userObj,
               isAuthenticated: true,

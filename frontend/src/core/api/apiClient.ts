@@ -113,7 +113,7 @@ export class ApiClient {
             useNetworkStore.getState().setServerUnreachable(true);
             
             // Create a user-friendly error response
-            const friendlyError = new Error("We couldn't reach the Bill Aura server. Please check your connection or wait for auto-reconnect.");
+            const friendlyError = new Error("We couldn't reach the BillZio server. Please check your connection or wait for auto-reconnect.");
             (friendlyError as any).response = { data: { message: friendlyError.message } };
             return Promise.reject(friendlyError);
           }

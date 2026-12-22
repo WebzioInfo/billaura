@@ -115,7 +115,7 @@ export interface PayrollCalculationResult {
 export class PayrollEngine {
   /**
    * Centralized Enterprise Payroll Calculation Engine.
-   * Single source of truth for all payroll calculations across Bill Aura ERP.
+   * Single source of truth for all payroll calculations across BillZio ERP.
    */
   static calculatePayroll(input: PayrollCalculationInput): PayrollCalculationResult {
     const {

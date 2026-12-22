@@ -61,7 +61,7 @@ export class InvoicesController {
     const today = new Date().toISOString().split('T')[0];
     res.set({
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="BillAura_Invoices_${today}.csv"`,
+      'Content-Disposition': `attachment; filename="BillZio_Invoices_${today}.csv"`,
     });
     res.end(csvContent);
   }

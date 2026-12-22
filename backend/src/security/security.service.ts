@@ -20,7 +20,7 @@ export class SecurityService {
   ) {}
 
   private withPepper(passcode: string): string {
-    const pepper = process.env.STEP_UP_PEPPER || 'billaura-step-up-pepper';
+    const pepper = process.env.STEP_UP_PEPPER || 'billzio-step-up-pepper';
     return crypto.createHmac('sha256', pepper).update(passcode).digest('hex');
   }
 

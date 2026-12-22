@@ -30,7 +30,7 @@ export const useRecentItemsStore = create<RecentItemsState>()(
       clearRecentItems: () => set({ items: [] }),
     }),
     {
-      name: 'billaura-recent-items',
+      name: 'billzio-recent-items',
     }
   )
 );

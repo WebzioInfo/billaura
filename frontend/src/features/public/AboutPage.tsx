@@ -25,10 +25,10 @@ export const AboutPage = () => {
             Platform Identity &bull; Webzio Engine
           </span>
           <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#111111] dark:text-white leading-tight">
-            About Bill Aura
+            About BillZio
           </h1>
           <p className="text-sm sm:text-base text-slate-550 dark:text-slate-400 leading-relaxed font-medium">
-            Bill Aura is a secure, multi-tenant enterprise Accounting & ERP platform designed and maintained by <strong className="text-slate-800 dark:text-white">Webzio</strong>.
+            BillZio is a secure, multi-tenant enterprise Accounting & ERP platform designed and maintained by <strong className="text-slate-800 dark:text-white">Webzio</strong>.
           </p>
         </div>
 
@@ -42,7 +42,7 @@ export const AboutPage = () => {
               We believe that enterprise financial applications should not be complex, slow, or difficult to manage. Our mission is to combine the transactional robustness of traditional ERP systems with the speed and elegance of modern single-page applications. 
             </p>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-              By working closely with accounting divisions and compliance agencies, Webzio engineered Bill Aura to guarantee strict security, absolute data privacy, and sub-second reporting generation.
+              By working closely with accounting divisions and compliance agencies, Webzio engineered BillZio to guarantee strict security, absolute data privacy, and sub-second reporting generation.
             </p>
           </div>
           <div className="p-6 rounded-2xl border border-slate-150 dark:border-slate-900 bg-slate-50/30 dark:bg-slate-950/20 space-y-4">
@@ -70,7 +70,7 @@ export const AboutPage = () => {
             Enterprise Technology Stack
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Bill Aura is constructed using only industry-standard open source frameworks, avoiding proprietary dependencies and ensuring lifetime maintainability.
+            BillZio is constructed using only industry-standard open source frameworks, avoiding proprietary dependencies and ensuring lifetime maintainability.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             {techStack.map((tech, idx) => (
@@ -90,7 +90,7 @@ export const AboutPage = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
             <div>
               <p className="text-slate-400 dark:text-slate-550 uppercase tracking-wider text-[9px]">Product Code</p>
-              <p className="text-slate-800 dark:text-slate-200 mt-1 font-bold">BILLAURA-ENT-4.0</p>
+              <p className="text-slate-800 dark:text-slate-200 mt-1 font-bold">BILLZIO-ENT-4.0</p>
             </div>
             <div>
               <p className="text-slate-400 dark:text-slate-550 uppercase tracking-wider text-[9px]">Development Team</p>
@@ -106,7 +106,7 @@ export const AboutPage = () => {
             </div>
           </div>
           <p className="text-[10px] text-slate-450 dark:text-slate-500 leading-relaxed border-t border-slate-200/50 dark:border-slate-900 pt-3">
-            &copy; {new Date().getFullYear()} Webzio Labs. Bill Aura is a registered trademark of Webzio Labs. All rights reserved. Reverse engineering, database schema extraction, or unauthorized distribution of this application context is strictly prohibited under federal compliance statutes.
+            &copy; {new Date().getFullYear()} Webzio Labs. BillZio is a registered trademark of Webzio Labs. All rights reserved. Reverse engineering, database schema extraction, or unauthorized distribution of this application context is strictly prohibited under federal compliance statutes.
           </p>
         </div>
       </div>

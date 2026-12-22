@@ -1,5 +1,5 @@
 {
-  "name": "billaura-apps",
+  "name": "billzio-apps",
   "private": true,
   "scripts": {
     "postinstall": "npm --prefix backend install",

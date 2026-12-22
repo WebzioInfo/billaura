@@ -98,8 +98,8 @@ export function TopBar() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // localStorage persistence keys
-  const RECENT_KEY = 'billaura-recent-searches';
-  const FREQ_KEY = 'billaura-freq-searches';
+  const RECENT_KEY = 'billzio-recent-searches';
+  const FREQ_KEY = 'billzio-freq-searches';
 
   // Master Data Hooks
   useEffect(() => {
@@ -285,11 +285,11 @@ export function TopBar() {
             <img src={logoBase64} alt="Company Logo" className="h-6 w-auto max-w-[100px] object-contain rounded-sm" />
           ) : (
             <>
-              <img src="/logo.png" alt="BillAura" className="h-6 w-auto object-contain dark:hidden" />
-              <img src="/logo2.png" alt="BillAura" className="h-6 w-auto object-contain hidden dark:block" />
+              <img src="/logo.png" alt="BillZio" className="h-6 w-auto object-contain dark:hidden" />
+              <img src="/logo2.png" alt="BillZio" className="h-6 w-auto object-contain hidden dark:block" />
             </>
           )}
-          {!logoBase64 && <span className="font-bold tracking-tight text-sm">BillAura</span>}
+          {!logoBase64 && <span className="font-bold tracking-tight text-sm">BillZio</span>}
         </div>
 
         <div className="w-[1px] h-5 bg-primary-foreground/20"></div>

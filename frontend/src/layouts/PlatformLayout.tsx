@@ -56,7 +56,7 @@ export default function PlatformLayout() {
       `}>
         <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800">
           <div className="flex items-center gap-2 font-bold text-lg tracking-tight">
-            <img src="/logo2.png" alt="Bill Aura Logo" className="h-8 w-auto object-contain" />
+            <img src="/logo2.png" alt="BillZio Logo" className="h-8 w-auto object-contain" />
             <span><span className="text-indigo-400 text-xs uppercase tracking-widest ml-1">Platform</span></span>
           </div>
           <button 

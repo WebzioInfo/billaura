@@ -15,7 +15,7 @@ export type ContactPreferences = typeof contactDefaults;
 
 export function useContactPreferenceKey() {
   const organization = useSessionStore(s => s.user?.companyId || s.user?.tenantId);
-  return organization ? 'billaura:contact-preferences:' + organization : null;
+  return organization ? 'billzio:contact-preferences:' + organization : null;
 }
 
 export function readContactPreferences(key: string | null): ContactPreferences {

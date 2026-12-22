@@ -235,7 +235,7 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
             </div>
           )}
           <h2 className="text-[17px] font-bold text-[#1e293b] leading-tight">
-            {data.companyName || 'Bill Aura ERP Pvt Ltd'}
+            {data.companyName || 'BillZio ERP Pvt Ltd'}
           </h2>
           <div className="mt-1 text-[12px] text-[#475569] space-y-0.5 leading-snug">
             <p>123 Business Avenue, Tech Hub, Mumbai 400001</p>
@@ -249,7 +249,7 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
                 <span className="font-semibold text-[#1e293b]">PAN: </span>AABCB1234F
               </p>
             )}
-            <p>Phone: +91 98765 43210 &bull; Email: accounts@billaura.com</p>
+            <p>Phone: +91 98765 43210 &bull; Email: accounts@billzio.com</p>
           </div>
         </div>
 
@@ -535,7 +535,7 @@ export function DocumentRenderer({ template, data = {} }: DocumentRendererProps)
 
       {footerConfig.showPoweredBy && (
         <div className="mt-6 pt-2 border-t border-[#f1f5f9] text-center text-[10px] text-[#94a3b8]">
-          Powered by Bill Aura ERP
+          Powered by BillZio ERP
         </div>
       )}
     </div>

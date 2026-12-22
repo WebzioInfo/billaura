@@ -712,7 +712,7 @@ function JournalEditor({ companyId, draftId }: { companyId?: string | null; draf
   const [draft] = useState(() => {
     if (!draftId || !companyId) return null;
     try {
-      const raw = localStorage.getItem('billaura_manual_journal_drafts_' + companyId);
+      const raw = localStorage.getItem('billzio_manual_journal_drafts_' + companyId);
       return raw ? JSON.parse(raw).find((d: any) => d.id === draftId) : null;
     } catch { return null; }
   });
@@ -1129,7 +1129,7 @@ function JournalEditor({ companyId, draftId }: { companyId?: string | null; draf
       const companyId = useSessionStore.getState().user?.companyId;
       if (draftId && companyId) {
         try {
-          const storageKey = `billaura_manual_journal_drafts_${companyId}`;
+          const storageKey = `billzio_manual_journal_drafts_${companyId}`;
           const raw = localStorage.getItem(storageKey);
           if (raw) {
             const list = JSON.parse(raw);
@@ -1219,7 +1219,7 @@ function JournalEditor({ companyId, draftId }: { companyId?: string | null; draf
       };
 
       try {
-        const storageKey = `billaura_manual_journal_drafts_${companyId}`;
+        const storageKey = `billzio_manual_journal_drafts_${companyId}`;
         const raw = localStorage.getItem(storageKey);
         const existing = raw ? JSON.parse(raw) : [];
         const filtered = existing.filter((d: any) => d.id !== draftId);

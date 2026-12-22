@@ -290,7 +290,7 @@ export class BillMatcherService {
       warnings?.push({
         field: 'invoice.invoiceNumber',
         code: 'DUPLICATE_BILL',
-        message: `Possible duplicate bill: Invoice #${invoiceNo} already exists in Bill Aura (Bill No: ${existing.purchaseNo}, Date: ${formattedDate}${isSameVendor ? ', same vendor' : ''}).`,
+        message: `Possible duplicate bill: Invoice #${invoiceNo} already exists in BillZio (Bill No: ${existing.purchaseNo}, Date: ${formattedDate}${isSameVendor ? ', same vendor' : ''}).`,
         severity: 'warning',
       });
 

@@ -36,7 +36,7 @@ export interface AdjustmentRecord {
 export const InventoryAdjustmentsList: React.FC = () => {
   const queryClient = useQueryClient();
   const companyId = useSessionStore(state => state.user?.companyId);
-  const draftsKey = companyId ? 'billaura_adjustment_drafts_' + companyId : null;
+  const draftsKey = companyId ? 'billzio_adjustment_drafts_' + companyId : null;
 
   // State
   const [selectedAdjustmentId, setSelectedAdjustmentId] = useState<string | null>(null);

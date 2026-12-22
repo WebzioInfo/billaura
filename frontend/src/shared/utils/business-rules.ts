@@ -1,5 +1,5 @@
 /**
- * Centralized Business Rule Engine for Bill Aura ERP
+ * Centralized Business Rule Engine for BillZio ERP
  * Provides enterprise-grade validation helpers for GST, PAN, HSN, Financials, and Product Types.
  */
 

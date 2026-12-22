@@ -23,7 +23,7 @@ export function WorkspaceLayout() {
   const [isCollapsed, setIsCollapsed] = useState(() => {
     return (
       localStorage.getItem('sidebar-collapsed') === 'true' ||
-      localStorage.getItem('billaura_sidebar_collapsed') === 'true'
+      localStorage.getItem('billzio_sidebar_collapsed') === 'true'
     );
   });
   const [isMobileOpen, setIsMobileOpen] = useDraftValue(false, location.pathname);
@@ -32,7 +32,7 @@ export function WorkspaceLayout() {
     setIsCollapsed(prev => {
       const next = !prev;
       localStorage.setItem('sidebar-collapsed', String(next));
-      localStorage.setItem('billaura_sidebar_collapsed', String(next));
+      localStorage.setItem('billzio_sidebar_collapsed', String(next));
       return next;
     });
   };

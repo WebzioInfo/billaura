@@ -9,11 +9,11 @@ export const helpArticles: HelpArticle[] = [
     category: 'GETTING_STARTED',
     persona: 'ALL',
     tags: ['start', 'login', 'setup', 'onboarding'],
-    excerpt: 'The essential first steps to get your company up and running on Bill Aura.',
+    excerpt: 'The essential first steps to get your company up and running on BillZio.',
     routeMapping: ['/dashboard'],
     content: (
       <div className="space-y-4 text-sm">
-        <h2 className="text-xl font-bold">Welcome to Bill Aura ERP</h2>
+        <h2 className="text-xl font-bold">Welcome to BillZio ERP</h2>
         <p>This guide covers the 4 essential steps to start billing immediately.</p>
         
         <div className="bg-muted/30 p-4 rounded-lg border border-border mt-4">
@@ -44,12 +44,12 @@ export const helpArticles: HelpArticle[] = [
     category: 'ACCOUNTING_GUIDE',
     persona: 'ACCOUNTANT',
     tags: ['accounting', 'debit', 'credit', 'journal', 'ledger'],
-    excerpt: 'Understand how Bill Aura handles Debits and Credits automatically behind the scenes.',
+    excerpt: 'Understand how BillZio handles Debits and Credits automatically behind the scenes.',
     routeMapping: ['/accounting', '/journal-entries'],
     content: (
       <div className="space-y-4 text-sm">
         <h2 className="text-xl font-bold">Debits and Credits Explained</h2>
-        <p>Bill Aura is a strict double-entry accounting system. Every transaction affects at least two ledgers, ensuring the accounting equation (Assets = Liabilities + Equity) always remains balanced.</p>
+        <p>BillZio is a strict double-entry accounting system. Every transaction affects at least two ledgers, ensuring the accounting equation (Assets = Liabilities + Equity) always remains balanced.</p>
         
         <h3 className="font-bold text-accent mt-4">The Golden Rules</h3>
         <ul className="list-disc pl-5 space-y-2 text-muted-foreground">
@@ -113,7 +113,7 @@ export const helpArticles: HelpArticle[] = [
     content: (
       <div className="space-y-4 text-sm">
         <h2 className="text-xl font-bold">Troubleshooting Trial Balance Mismatches</h2>
-        <p>By design, Bill Aura prevents unbalanced journal entries from being posted. If your Trial Balance shows a mismatch, it is usually due to one of the following reasons:</p>
+        <p>By design, BillZio prevents unbalanced journal entries from being posted. If your Trial Balance shows a mismatch, it is usually due to one of the following reasons:</p>
         
         <ol className="list-decimal pl-5 space-y-3 mt-4 text-muted-foreground">
           <li>
@@ -138,7 +138,7 @@ export const helpArticles: HelpArticle[] = [
     category: 'SHORTCUTS',
     persona: 'ALL',
     tags: ['keyboard', 'shortcuts', 'navigation', 'speed'],
-    excerpt: 'Master Bill Aura using keyboard shortcuts for lightning-fast navigation.',
+    excerpt: 'Master BillZio using keyboard shortcuts for lightning-fast navigation.',
     content: (
       <div className="space-y-4 text-sm">
         <h2 className="text-xl font-bold">Global Keyboard Shortcuts</h2>

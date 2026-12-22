@@ -53,7 +53,7 @@ async function findButtonByText(page, text) {
 
 (async () => {
   console.log('======================================================================');
-  console.log('BILL AURA SALES ORDERS LIVE QA & ACCOUNTING INTEGRATION VERIFICATION');
+  console.log('BILLZIO SALES ORDERS LIVE QA & ACCOUNTING INTEGRATION VERIFICATION');
   console.log(`Tenant: BIOFIX TECHNOLOGY LLP (${companyId})`);
   console.log(`Run Key: ${RUN_KEY}`);
   console.log('======================================================================\n');
@@ -92,11 +92,11 @@ async function findButtonByText(page, text) {
   await page.setViewport({ width: 1366, height: 850 });
 
   await page.evaluateOnNewDocument((tok, uObj) => {
-    localStorage.setItem('billaura_access_token', tok);
-    localStorage.setItem('billaura_user', JSON.stringify(uObj));
-    localStorage.setItem('billaura_tenant', JSON.stringify({ id: uObj.companyId }));
+    localStorage.setItem('billzio_access_token', tok);
+    localStorage.setItem('billzio_user', JSON.stringify(uObj));
+    localStorage.setItem('billzio_tenant', JSON.stringify({ id: uObj.companyId }));
     localStorage.setItem(
-      'billaura_session',
+      'billzio_session',
       JSON.stringify({
         state: { user: uObj, permissions: [], isAuthenticated: true },
         version: 0,

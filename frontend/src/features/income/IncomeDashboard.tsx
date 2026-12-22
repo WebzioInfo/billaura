@@ -40,7 +40,7 @@ export function IncomeDashboard() {
 
   // Set document/window title
   useEffect(() => {
-    document.title = `${selectedIncomeType} | Bill Aura`;
+    document.title = `${selectedIncomeType} | BillZio`;
   }, [selectedIncomeType]);
 
   // Fetch incomes to compute dynamic stats

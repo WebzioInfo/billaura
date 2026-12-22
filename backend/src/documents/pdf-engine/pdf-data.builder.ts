@@ -193,7 +193,7 @@ export class PdfDataBuilder {
 
     return {
       company: {
-        name: company?.companyName || company?.legalName || 'Bill Aura ERP',
+        name: company?.companyName || company?.legalName || 'BillZio ERP',
         legalName: company?.legalName || undefined,
         address: companyAddressParts.join(', ') || company?.address || '',
         state: company?.state || undefined,
@@ -292,7 +292,7 @@ export class PdfDataBuilder {
 
     return {
       company: {
-        name: company?.companyName || company?.legalName || 'Bill Aura ERP',
+        name: company?.companyName || company?.legalName || 'BillZio ERP',
         address: company?.address || '',
         gstin: company?.gstin || '',
         pan: company?.pan || '',

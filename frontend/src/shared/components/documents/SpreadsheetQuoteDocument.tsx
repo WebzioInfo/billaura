@@ -207,7 +207,7 @@ export const SpreadsheetQuoteDocument: React.FC<SpreadsheetQuoteDocumentProps> =
                 />
               ) : (
                 <div className="text-base font-bold uppercase tracking-wider text-center">
-                  {comp.companyName || comp.legalName || 'BILL AURA'}
+                  {comp.companyName || comp.legalName || 'BILLZIO'}
                 </div>
               )}
             </div>

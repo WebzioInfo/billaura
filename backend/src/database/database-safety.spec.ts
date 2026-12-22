@@ -54,7 +54,7 @@ describe('DatabaseSafety Utility', () => {
     it('should detect custom protected database host from env variable', () => {
       process.env.NODE_ENV = 'development';
       process.env.PROTECTED_DATABASE_HOSTS = 'my-custom-prod-db.internal';
-      const result = analyzeDatabaseTarget('postgres://user:pass@my-custom-prod-db.internal:5432/billaura');
+      const result = analyzeDatabaseTarget('postgres://user:pass@my-custom-prod-db.internal:5432/billzio');
       expect(result.isProduction).toBe(true);
       expect(result.reason).toContain('PROTECTED_DATABASE_HOSTS');
     });
@@ -76,7 +76,7 @@ describe('DatabaseSafety Utility', () => {
 
     it('should require exact confirmation string for reset operations in development', () => {
       process.env.NODE_ENV = 'development';
-      process.env.DATABASE_URL = 'postgres://user:pass@localhost:5432/billaura_dev';
+      process.env.DATABASE_URL = 'postgres://user:pass@localhost:5432/billzio_dev';
 
       // Attempting without confirmation token should throw
       delete process.env.DATABASE_RESET_CONFIRM;

@@ -90,7 +90,7 @@ describe('PrismaService (Step 3.1)', () => {
   it('reuses a single PrismaService instance', () => {
     const instance = new PrismaService(
       makeConfig({
-        DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/billaura_test',
+        DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/billzio_test',
         NODE_ENV: 'development',
       }),
     );
@@ -101,7 +101,7 @@ describe('PrismaService (Step 3.1)', () => {
     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
     new PrismaService(
       makeConfig({
-        DATABASE_URL: 'postgresql://myuser:supersecretpassword@localhost:5433/billaura_test',
+        DATABASE_URL: 'postgresql://myuser:supersecretpassword@localhost:5433/billzio_test',
         NODE_ENV: 'development',
       }),
     );
