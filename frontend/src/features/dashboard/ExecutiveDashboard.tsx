@@ -582,9 +582,14 @@ export const ExecutiveDashboard: React.FC = () => {
             {/* 3. Cash Flow Card (Full Width) */}
             <div className="md:col-span-2 bg-white border border-[#E5E7EB] rounded p-5 space-y-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
-                  Cash Flow
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+                    Cash Flow
+                  </span>
+                  <span className="text-[11px] text-gray-500 font-medium">
+                    (Cash &amp; Bank Total)
+                  </span>
+                </div>
                 <select
                   value={cashFlowRange}
                   onChange={(e) => setCashFlowRange(e.target.value)}
@@ -610,7 +615,7 @@ export const ExecutiveDashboard: React.FC = () => {
                       <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
                       <YAxis tickFormatter={formatShortK} tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
                       <RechartsTooltip
-                        formatter={(val: any) => [formatINR(val), 'Cash Balance']}
+                        formatter={(val: any) => [formatINR(val), 'Total Balance (Cash & Bank)']}
                         contentStyle={{ fontSize: '11px', borderRadius: '4px', borderColor: '#E5E7EB' }}
                       />
                       <Area
