@@ -98,6 +98,15 @@ export const InvoiceDetailPane: React.FC<InvoiceDetailPaneProps> = ({
 
   // 2. Fetch Company Profile
   const { data: company } = useCompanyProfile();
+  const [changingTemplate, setChangingTemplate] = useState(false);
+  const { data: invoiceTemplates = [] } = useQuery({
+    queryKey: ['document-templates', 'invoice'],
+    queryFn: async () => {
+      const res: any = await apiClient.get('/document-templates?docType=invoice');
+      return Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
   // Financial calculations
   const grandTotal = Number(invoice?.grandTotal || 0);
@@ -653,16 +662,63 @@ export const InvoiceDetailPane: React.FC<InvoiceDetailPaneProps> = ({
             </div>
           )}
 
-          {/* Template Info Link (Matching Zoho Screenshot) */}
-          <div className="text-right text-xs text-[#6B7280] pt-1">
-            <span>PDF Template: {invoice.template?.name || 'Company default'} </span>
-            <button
-              type="button"
-              onClick={() => navigate('/settings/templates?type=invoice')}
-              className="text-[#408DFB] hover:underline font-medium cursor-pointer"
-            >
-              Change
-            </button>
+          {/* Template Info & Inline Switcher */}
+          <div className="text-right text-xs text-[#6B7280] pt-1 flex items-center justify-end gap-2">
+            {changingTemplate ? (
+              <>
+                <span>PDF Template:</span>
+                <select
+                  value={invoice.templateId || ''}
+                  onChange={async (e) => {
+                    const newTemplateId = e.target.value;
+                    try {
+                      await apiClient.put(`/sales/invoices/${invoice.id}`, {
+                        templateId: newTemplateId || null,
+                      });
+                      queryClient.invalidateQueries({ queryKey: ['invoice', invoice.id] });
+                      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+                      notification.success('Invoice template updated');
+                      setChangingTemplate(false);
+                    } catch (err: any) {
+                      notification.error(err?.response?.data?.message || 'Failed to update template');
+                    }
+                  }}
+                  className="px-2 py-1 bg-white border border-[#CBD5E1] rounded text-xs text-[#2B2F36]"
+                >
+                  <option value="">Company Default</option>
+                  {invoiceTemplates.map((t: any) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}{t.isDefault ? ' (Default)' : ''}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setChangingTemplate(false)}
+                  className="text-[#6B7280] hover:text-[#2B2F36] text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <span>
+                  PDF Template:{' '}
+                  {invoice.template?.name ||
+                    (() => {
+                      const def = invoiceTemplates.find((t: any) => t.isDefault);
+                      return def ? `${def.name} (Default)` : 'Company default';
+                    })()}{' '}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setChangingTemplate(true)}
+                  className="text-[#408DFB] hover:underline font-medium cursor-pointer"
+                >
+                  Change
+                </button>
+              </>
+            )}
           </div>
 
           {/* 3. SECTION: MORE INFORMATION */}

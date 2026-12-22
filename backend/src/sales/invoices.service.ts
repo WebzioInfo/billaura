@@ -864,12 +864,32 @@ export class InvoicesService {
 
       // Create Receipt and Allocation record for payment history traceability if not already created
       if (partnerId) {
-        const receiptNo = await this.sequenceService.generateUniversalSequence(
-          companyId,
-          'PAYMENT_RECEIPT',
-          {},
-          tx
-        );
+        const existingAllocation = await tx.receiptAllocation.findFirst({
+          where: { invoiceId: invoice.id },
+        });
+
+        if (!existingAllocation) {
+          let receiptNo = await this.sequenceService.generateUniversalSequence(
+            companyId,
+            'PAYMENT_RECEIPT',
+            {},
+            tx
+          );
+
+          // Guard against out-of-sync sequence collisions
+          let collision = await tx.receipt.findFirst({
+            where: { companyId, receiptNo },
+            select: { id: true },
+          });
+          let suffix = 1;
+          while (collision) {
+            const candidate = `${receiptNo}-${suffix++}`;
+            collision = await tx.receipt.findFirst({
+              where: { companyId, receiptNo: candidate },
+              select: { id: true },
+            });
+            if (!collision) receiptNo = candidate;
+          }
 
         let validUserId = userId;
         if (!validUserId) {
@@ -914,6 +934,7 @@ export class InvoicesService {
               },
             },
           });
+        }
         }
       }
     }

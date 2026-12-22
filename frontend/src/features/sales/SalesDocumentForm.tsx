@@ -438,7 +438,15 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
   useEffect(() => {
     if (isEditMode && draftData) {
       if (draftData.businessPartnerId) setValue('customerId', draftData.businessPartnerId);
-      if (draftData.salesAccountId) setValue('salesAccountId', draftData.salesAccountId);
+      const resolvedSalesAccountId =
+        draftData.salesAccountId ||
+        draftData.salesAccount?.id ||
+        draftData.revenueAccountId ||
+        draftData.items?.[0]?.salesAccountId ||
+        draftData.items?.[0]?.product?.salesAccountId ||
+        draftData.invoiceCategory?.salesAccountId ||
+        '';
+      if (resolvedSalesAccountId) setValue('salesAccountId', resolvedSalesAccountId);
       if (draftData.invoiceType) {
         setValue(
           'invoiceType',
@@ -1900,6 +1908,7 @@ export const SalesDocumentForm: React.FC<SalesDocumentFormProps> = ({
               <div className="relative">
                 <select
                   {...register('salesAccountId')}
+                  value={watchedValues.salesAccountId || ''}
                   onChange={(e) => {
                     const newAccId = e.target.value;
                     setValue('salesAccountId', newAccId, { shouldValidate: true, shouldDirty: true });
